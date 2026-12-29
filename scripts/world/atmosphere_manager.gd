@@ -77,6 +77,7 @@ func apply_preset(preset: AtmospherePreset, duration: float = transition_time) -
 	_ambience.stream = preset.ambient_sound
 	if preset.ambient_sound:
 		_ambience.play()
+	Music.play(preset.music)
 	preset_applied.emit(preset)
 
 

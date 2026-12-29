@@ -29,7 +29,7 @@
 
 | Папка | Что внутри |
 |---|---|
-| `autoload/` | `Story`: ход кампании; `GameState`: деньги, репутация, дни, доска, партии, сохранение |
+| `autoload/` | `Music`: музыка по настроению; `Story`: ход кампании; `GameState`: деньги, репутация, дни, доска, партии, сохранение |
 | `scenes/` | `ForgeWorld`, `Player`, `Workpiece`, `stations/`, `models/`, `ui/` |
 | `scripts/` | Код: игрок, станции, заготовка, мир, интерфейс, классы ресурсов |
 | `data/` | Металлы, рецепты, заказы, пресеты атмосферы (`.tres`) |
@@ -76,3 +76,7 @@ mkdir -p build/web && godot --headless --path . --export-release Web build/web/i
 ```
 
 Для itch.io упакуйте содержимое `build/web` в zip, `index.html` должен лежать в корне архива. Сборка без потоков, поэтому SharedArrayBuffer включать не нужно.
+
+## Музыка
+
+Семь треков на одной теме лежат в `assets/music/` и собираются скриптом `tools/generate_music.py` (numpy и soundfile). Какой трек играет, задаёт поле `music` в `data/atmosphere/*.tres`. Любой `.ogg` можно заменить своей записью с тем же именем; `siege` и `battle` — бесшовные петли.

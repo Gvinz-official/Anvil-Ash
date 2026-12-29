@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="AtmospherePreset" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="AtmospherePreset" load_steps=4 format=3]
 
 [ext_resource type="AudioStream" path="res://assets/audio/loop_siege.wav" id="sound"]
 [ext_resource type="Script" path="res://scripts/resources/atmosphere_preset.gd" id="script"]
+[ext_resource type="AudioStream" path="res://assets/music/battle.ogg" id="m0"]
 
 [resource]
 script = ExtResource("script")
@@ -20,3 +21,4 @@ fog_density = 0.009
 rain = false
 siege = false
 ambient_sound = ExtResource("sound")
+music = Array[AudioStream]([ExtResource("m0")])

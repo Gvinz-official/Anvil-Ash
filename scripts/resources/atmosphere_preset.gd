@@ -27,3 +27,5 @@ extends Resource
 ## Пожары и огненные снаряды у замка.
 @export var siege: bool = false
 @export var ambient_sound: AudioStream
+## Играют по очереди, с паузами; трек-петля звучит без конца.
+@export var music: Array[AudioStream] = []

@@ -32,6 +32,7 @@ func _ready() -> void:
 		GameState.active_order = order
 		_check(GameState.active_order == order, "заказ %s выбран" % order.id)
 		_check(atmosphere.current_preset == order.atmosphere, "атмосфера %s" % order.id)
+		_check(Music.get_current_track() == order.atmosphere.music[0], "музыка %s" % order.id)
 		var recipe := order.recipe
 		_check(
 			recipe.get_optimal_temp_min() < recipe.get_optimal_temp_max()
@@ -53,6 +54,7 @@ func _ready() -> void:
 		_check(player.carried == null, "заготовка возвращена")
 
 	await _test_forging(player, stations)
+	_test_music()
 	_test_quenching()
 	await _test_full_cycle(player, stations)
 	_test_shop(player, stations)
@@ -371,6 +373,25 @@ func _test_story(world: Node, player: Player) -> void:
 	Story.reset()
 	Story.read_save(file)
 	_check(Story.index == 7 and Story.flags.has(&"told_ruta"), "кампания сохраняется")
+
+
+## Треки идут по очереди с паузами, петли не кончаются.
+func _test_music() -> void:
+	var before: Array[AudioStream] = Music._tracks
+	var day: AtmospherePreset = load("res://data/atmosphere/day.tres")
+	Music.play([] as Array[AudioStream])
+	Music.play(day.music)
+	_check(Music.get_current_track() == day.music[0], "первый трек дня")
+	Music._process(day.music[0].get_length() + 0.1)
+	_check(Music.get_current_track() == null, "между треками тишина")
+	Music._process(Music.GAP_MAX + 0.1)
+	_check(Music.get_current_track() == day.music[1], "потом второй трек")
+	for id: String in ["siege", "sortie"]:
+		var preset: AtmospherePreset = load("res://data/atmosphere/%s.tres" % id)
+		Music.play(preset.music)
+		Music._process(600.0)
+		_check(Music.get_current_track() == preset.music[0], "петля %s не кончается" % id)
+	Music.play(before)
 
 
 ## Вылазка: правила боя, поджог, потери, возвращение в кузницу.

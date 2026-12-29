@@ -206,6 +206,7 @@ func save_game() -> void:
 	Story.write_save(file)
 	file.set_value("settings", "mouse_sensitivity", mouse_sensitivity)
 	file.set_value("settings", "volume", volume)
+	file.set_value("settings", "music_volume", Music.volume)
 	file.save(SAVE_PATH)
 
 
@@ -215,6 +216,7 @@ func load_game() -> void:
 		return
 	mouse_sensitivity = file.get_value("settings", "mouse_sensitivity", mouse_sensitivity)
 	volume = file.get_value("settings", "volume", volume)
+	Music.volume = file.get_value("settings", "music_volume", Music.volume)
 	for key: String in SAVED_KEYS:
 		set(key, file.get_value("progress", key, get(key)))
 	Story.read_save(file)

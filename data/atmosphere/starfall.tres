@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="AtmospherePreset" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="AtmospherePreset" load_steps=4 format=3]
 
 [ext_resource type="AudioStream" path="res://assets/audio/loop_night.wav" id="sound"]
 [ext_resource type="Script" path="res://scripts/resources/atmosphere_preset.gd" id="script"]
+[ext_resource type="AudioStream" path="res://assets/music/star.ogg" id="m0"]
 
 [resource]
 script = ExtResource("script")
@@ -21,3 +22,4 @@ rain = false
 ambient_sound = ExtResource("sound")
 stars = 1.0
 falling_stars = true
+music = Array[AudioStream]([ExtResource("m0")])

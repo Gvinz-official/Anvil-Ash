@@ -7,6 +7,7 @@ signal closed
 @onready var _play: Button = $Center/Panel/Margin/Rows/Play
 @onready var _sensitivity: HSlider = $Center/Panel/Margin/Rows/Settings/Sensitivity
 @onready var _volume: HSlider = $Center/Panel/Margin/Rows/Settings/Volume
+@onready var _music: HSlider = $Center/Panel/Margin/Rows/Settings/Music
 @onready var _reset: Button = $Center/Panel/Margin/Rows/Buttons/Reset
 @onready var _skip: Button = $Center/Panel/Margin/Rows/Buttons/SkipSortie
 @onready var _quit: Button = $Center/Panel/Margin/Rows/Buttons/Quit
@@ -22,6 +23,7 @@ func _ready() -> void:
 	_quit.visible = not OS.has_feature("web")
 	_sensitivity.value_changed.connect(func(v: float) -> void: GameState.mouse_sensitivity = v)
 	_volume.value_changed.connect(func(v: float) -> void: GameState.volume = v)
+	_music.value_changed.connect(func(v: float) -> void: Music.volume = v)
 
 
 func open(is_title: bool = false) -> void:
@@ -31,6 +33,7 @@ func open(is_title: bool = false) -> void:
 	_skip.visible = get_tree().get_first_node_in_group("sortie") != null
 	_sensitivity.set_value_no_signal(GameState.mouse_sensitivity)
 	_volume.set_value_no_signal(GameState.volume)
+	_music.set_value_no_signal(Music.volume)
 
 
 func close() -> void:
