@@ -6,8 +6,7 @@ var _player: Player
 var _time := 0.0
 
 @onready var _figure: Node3D = $Figure
-@onready var _robe: MeshInstance3D = $Figure/Robe
-@onready var _shoulders: MeshInstance3D = $Figure/Shoulders
+@onready var _robe: MeshInstance3D = $Figure/Robe/Mesh
 @onready var _headwear: Array[Node3D] = [
 	$Figure/StrawHat, $Figure/Scarf, $Figure/Helmet, $Figure/Hood
 ]
@@ -58,6 +57,6 @@ func _refresh() -> void:
 		_headwear[i].visible = i == chapter.visitor_headwear
 	var material := StandardMaterial3D.new()
 	material.albedo_color = chapter.visitor_color
+	material.vertex_color_use_as_albedo = true
 	material.roughness = 0.95
 	_robe.material_override = material
-	_shoulders.material_override = material

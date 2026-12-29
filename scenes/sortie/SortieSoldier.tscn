@@ -1,159 +1,19 @@
-[gd_scene load_steps=41 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/sortie/sortie_soldier.gd" id="e1"]
-[ext_resource type="Material" path="res://assets/materials/leather.tres" id="e2"]
-[ext_resource type="Material" path="res://assets/materials/wood_dark.tres" id="e3"]
-[ext_resource type="Material" path="res://assets/materials/cloth_red.tres" id="e4"]
-[ext_resource type="Material" path="res://assets/materials/cloth_blue.tres" id="e5"]
-[ext_resource type="Material" path="res://assets/materials/iron.tres" id="e6"]
-[ext_resource type="Material" path="res://assets/materials/skin.tres" id="e7"]
-[ext_resource type="Material" path="res://assets/materials/ash.tres" id="e8"]
-[ext_resource type="Material" path="res://assets/materials/steel.tres" id="e9"]
-[ext_resource type="Material" path="res://assets/materials/gold.tres" id="e10"]
-[ext_resource type="Material" path="res://assets/materials/wood.tres" id="e11"]
 [ext_resource type="AudioStream" path="res://assets/audio/whoosh.wav" id="e12"]
+[ext_resource type="PackedScene" path="res://assets/models/soldier_body.glb" id="m_soldier_body"]
+[ext_resource type="PackedScene" path="res://assets/models/soldier_coat_ally.glb" id="m_soldier_coat_ally"]
+[ext_resource type="PackedScene" path="res://assets/models/soldier_coat_enemy.glb" id="m_soldier_coat_enemy"]
+[ext_resource type="PackedScene" path="res://assets/models/soldier_crest.glb" id="m_soldier_crest"]
+[ext_resource type="PackedScene" path="res://assets/models/soldier_shield.glb" id="m_soldier_shield"]
+[ext_resource type="PackedScene" path="res://assets/models/soldier_arm.glb" id="m_soldier_arm"]
+[ext_resource type="PackedScene" path="res://assets/models/soldier_sword.glb" id="m_soldier_sword"]
+[ext_resource type="PackedScene" path="res://assets/models/soldier_axe.glb" id="m_soldier_axe"]
 
 [sub_resource type="CapsuleShape3D" id="r1"]
 radius = 0.36
 height = 1.8
-
-[sub_resource type="BoxMesh" id="r2"]
-material = ExtResource("e2")
-size = Vector3(0.13, 0.62, 0.15)
-
-[sub_resource type="BoxMesh" id="r3"]
-material = ExtResource("e3")
-size = Vector3(0.14, 0.12, 0.27)
-
-[sub_resource type="CylinderMesh" id="r4"]
-material = ExtResource("e4")
-top_radius = 0.2
-bottom_radius = 0.28
-height = 0.4
-radial_segments = 8
-rings = 1
-
-[sub_resource type="CylinderMesh" id="r5"]
-material = ExtResource("e4")
-top_radius = 0.25
-bottom_radius = 0.2
-height = 0.5
-radial_segments = 8
-rings = 1
-
-[sub_resource type="CylinderMesh" id="r6"]
-material = ExtResource("e5")
-top_radius = 0.2
-bottom_radius = 0.28
-height = 0.4
-radial_segments = 8
-rings = 1
-
-[sub_resource type="CylinderMesh" id="r7"]
-material = ExtResource("e5")
-top_radius = 0.25
-bottom_radius = 0.2
-height = 0.5
-radial_segments = 8
-rings = 1
-
-[sub_resource type="CylinderMesh" id="r8"]
-material = ExtResource("e3")
-top_radius = 0.212
-bottom_radius = 0.215
-height = 0.07
-radial_segments = 8
-rings = 1
-
-[sub_resource type="BoxMesh" id="r9"]
-material = ExtResource("e6")
-size = Vector3(0.3, 0.3, 0.06)
-
-[sub_resource type="SphereMesh" id="r10"]
-material = ExtResource("e6")
-radius = 0.12
-height = 0.18
-radial_segments = 7
-rings = 4
-
-[sub_resource type="BoxMesh" id="r11"]
-material = ExtResource("e7")
-size = Vector3(0.22, 0.25, 0.23)
-
-[sub_resource type="BoxMesh" id="r12"]
-material = ExtResource("e8")
-size = Vector3(0.028, 0.035, 0.01)
-
-[sub_resource type="CylinderMesh" id="r13"]
-material = ExtResource("e9")
-top_radius = 0.07
-bottom_radius = 0.165
-height = 0.17
-radial_segments = 8
-rings = 1
-
-[sub_resource type="CylinderMesh" id="r14"]
-material = ExtResource("e6")
-top_radius = 0.18
-bottom_radius = 0.185
-height = 0.035
-radial_segments = 8
-rings = 1
-
-[sub_resource type="BoxMesh" id="r15"]
-material = ExtResource("e2")
-size = Vector3(0.1, 0.44, 0.12)
-
-[sub_resource type="BoxMesh" id="r16"]
-material = ExtResource("e10")
-size = Vector3(0.05, 0.22, 0.34)
-
-[sub_resource type="BoxMesh" id="r17"]
-material = ExtResource("e4")
-size = Vector3(0.5, 0.95, 0.04)
-
-[sub_resource type="BoxMesh" id="r18"]
-material = ExtResource("e11")
-size = Vector3(0.56, 0.78, 0.06)
-
-[sub_resource type="BoxMesh" id="r19"]
-material = ExtResource("e6")
-size = Vector3(0.62, 0.07, 0.07)
-
-[sub_resource type="SphereMesh" id="r20"]
-material = ExtResource("e6")
-radius = 0.1
-height = 0.2
-radial_segments = 7
-rings = 4
-
-[sub_resource type="BoxMesh" id="r21"]
-material = ExtResource("e2")
-size = Vector3(0.11, 0.5, 0.12)
-
-[sub_resource type="BoxMesh" id="r22"]
-material = ExtResource("e7")
-size = Vector3(0.09, 0.1, 0.1)
-
-[sub_resource type="BoxMesh" id="r23"]
-material = ExtResource("e9")
-size = Vector3(0.03, 0.07, 0.72)
-
-[sub_resource type="BoxMesh" id="r24"]
-material = ExtResource("e10")
-size = Vector3(0.05, 0.2, 0.04)
-
-[sub_resource type="CylinderMesh" id="r25"]
-material = ExtResource("e11")
-top_radius = 0.022
-bottom_radius = 0.022
-height = 1.1
-radial_segments = 6
-rings = 1
-
-[sub_resource type="BoxMesh" id="r26"]
-material = ExtResource("e9")
-size = Vector3(0.04, 0.4, 0.24)
 
 [sub_resource type="StandardMaterial3D" id="r27"]
 shading_mode = 0
@@ -175,144 +35,30 @@ shape = SubResource("r1")
 
 [node name="Figure" type="Node3D" parent="."]
 
-[node name="Leg" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r2")
-position = Vector3(-0.1, 0.36, 0)
-
-[node name="Boot" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r3")
-position = Vector3(-0.1, 0.06, 0.04)
-
-[node name="Leg2" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r2")
-position = Vector3(0.1, 0.36, 0)
-
-[node name="Boot2" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r3")
-position = Vector3(0.1, 0.06, 0.04)
-
-[node name="AllyCoat" type="Node3D" parent="Figure"]
-
-[node name="Skirt" type="MeshInstance3D" parent="Figure/AllyCoat"]
-mesh = SubResource("r4")
-position = Vector3(0, 0.78, 0)
-
-[node name="Chest" type="MeshInstance3D" parent="Figure/AllyCoat"]
-mesh = SubResource("r5")
-position = Vector3(0, 1.2, 0)
-
-[node name="EnemyCoat" type="Node3D" parent="Figure"]
-
-[node name="Skirt" type="MeshInstance3D" parent="Figure/EnemyCoat"]
-mesh = SubResource("r6")
-position = Vector3(0, 0.78, 0)
-
-[node name="Chest" type="MeshInstance3D" parent="Figure/EnemyCoat"]
-mesh = SubResource("r7")
-position = Vector3(0, 1.2, 0)
-
-[node name="Belt" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r8")
-position = Vector3(0, 0.98, 0)
-
-[node name="Plate" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r9")
-position = Vector3(0, 1.24, 0.21)
-
-[node name="Pauldron" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r10")
-position = Vector3(-0.27, 1.4, 0)
-
-[node name="Pauldron2" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r10")
-position = Vector3(0.27, 1.4, 0)
-
-[node name="Head" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r11")
-position = Vector3(0, 1.62, 0)
-
-[node name="Eye" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r12")
-position = Vector3(-0.052, 1.64, 0.118)
-
-[node name="Eye2" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r12")
-position = Vector3(0.052, 1.64, 0.118)
-
-[node name="Helm" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r13")
-position = Vector3(0, 1.8, 0)
-
-[node name="HelmRim" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r14")
-position = Vector3(0, 1.71, 0)
-
-[node name="LeftArm" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r15")
-position = Vector3(-0.3, 1.16, 0.05)
-rotation = Vector3(-0.3491, 0, -0.1047)
-
-[node name="Crest" type="Node3D" parent="Figure"]
-
-[node name="Plume" type="MeshInstance3D" parent="Figure/Crest"]
-mesh = SubResource("r16")
-position = Vector3(0, 1.97, -0.04)
-
-[node name="Cape" type="MeshInstance3D" parent="Figure/Crest"]
-mesh = SubResource("r17")
-position = Vector3(0, 1, -0.27)
-rotation = Vector3(0.1396, 0, 0)
-
-[node name="Shield" type="Node3D" parent="Figure"]
+[node name="Shield" parent="Figure" instance=ExtResource("m_soldier_shield")]
+visible = false
 position = Vector3(-0.2, 1.12, 0.36)
 
-[node name="Board" type="MeshInstance3D" parent="Figure/Shield"]
-mesh = SubResource("r18")
+[node name="Crest" parent="Figure" instance=ExtResource("m_soldier_crest")]
+visible = false
 
-[node name="Edge" type="MeshInstance3D" parent="Figure/Shield"]
-mesh = SubResource("r19")
-position = Vector3(0, 0.38, 0)
+[node name="EnemyCoat" parent="Figure" instance=ExtResource("m_soldier_coat_enemy")]
+visible = false
 
-[node name="Edge2" type="MeshInstance3D" parent="Figure/Shield"]
-mesh = SubResource("r19")
-position = Vector3(0, -0.38, 0)
+[node name="AllyCoat" parent="Figure" instance=ExtResource("m_soldier_coat_ally")]
 
-[node name="Boss" type="MeshInstance3D" parent="Figure/Shield"]
-mesh = SubResource("r20")
-position = Vector3(0, 0, 0.04)
+[node name="Body" parent="Figure" instance=ExtResource("m_soldier_body")]
 
 [node name="Arm" type="Node3D" parent="Figure"]
 position = Vector3(0.31, 1.38, 0)
 rotation = Vector3(-0.7, 0, 0)
 
-[node name="Sleeve" type="MeshInstance3D" parent="Figure/Arm"]
-mesh = SubResource("r21")
-position = Vector3(0, -0.23, 0)
+[node name="Axe" parent="Figure/Arm" instance=ExtResource("m_soldier_axe")]
+visible = false
 
-[node name="Hand" type="MeshInstance3D" parent="Figure/Arm"]
-mesh = SubResource("r22")
-position = Vector3(0, -0.52, 0)
+[node name="Sword" parent="Figure/Arm" instance=ExtResource("m_soldier_sword")]
 
-[node name="Sword" type="Node3D" parent="Figure/Arm"]
-
-[node name="Blade" type="MeshInstance3D" parent="Figure/Arm/Sword"]
-mesh = SubResource("r23")
-position = Vector3(0, -0.52, 0.46)
-
-[node name="Guard" type="MeshInstance3D" parent="Figure/Arm/Sword"]
-mesh = SubResource("r24")
-position = Vector3(0, -0.52, 0.09)
-
-[node name="Axe" type="Node3D" parent="Figure/Arm"]
-
-[node name="Haft" type="MeshInstance3D" parent="Figure/Arm/Axe"]
-mesh = SubResource("r25")
-position = Vector3(0, -0.52, 0.4)
-rotation = Vector3(1.571, 0, 0)
-
-[node name="Head" type="MeshInstance3D" parent="Figure/Arm/Axe"]
-mesh = SubResource("r26")
-position = Vector3(0, -0.62, 0.86)
+[node name="Sleeve" parent="Figure/Arm" instance=ExtResource("m_soldier_arm")]
 
 [node name="Flash" type="Node3D" parent="Figure/Arm"]
 visible = false

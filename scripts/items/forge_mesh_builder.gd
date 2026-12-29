@@ -2,8 +2,8 @@ class_name ForgeMeshBuilder
 extends RefCounted
 ## Строит low-poly меш заготовки по ForgeShape и прогрессу каждой зоны.
 
-const SEGMENTS := 24
-const CROSS_SEGMENTS := 6
+const SEGMENTS := 32
+const CROSS_SEGMENTS := 8
 
 ## Центры зон на верхней поверхности, в координатах меша.
 var zone_points: PackedVector3Array = []

@@ -64,7 +64,7 @@ func setup(recipe: CraftRecipe, quality: float) -> void:
 func _ready() -> void:
 	# Группа общая с вылазкой: по ней меню паузы предлагает пропустить бой.
 	add_to_group("sortie")
-	(fighter.get_node("Camera/Sword/Sleeve") as MeshInstance3D).material_override = LEATHER
+	(fighter.get_node("Camera/Sword/Sleeve/Mesh") as MeshInstance3D).material_override = LEATHER
 	fighter.make_current()
 	fighter.downed.connect(_on_downed)
 	fighter.guarded.connect(_on_guarded)

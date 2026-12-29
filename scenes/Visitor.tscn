@@ -1,146 +1,16 @@
-[gd_scene load_steps=33 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/world/visitor.gd" id="e1"]
-[ext_resource type="Material" path="res://assets/materials/leather.tres" id="e2"]
-[ext_resource type="Material" path="res://assets/materials/wood_dark.tres" id="e3"]
-[ext_resource type="Material" path="res://assets/materials/skin.tres" id="e4"]
-[ext_resource type="Material" path="res://assets/materials/ash.tres" id="e5"]
-[ext_resource type="Material" path="res://assets/materials/straw.tres" id="e6"]
-[ext_resource type="Material" path="res://assets/materials/cloth_red.tres" id="e7"]
-[ext_resource type="Material" path="res://assets/materials/steel.tres" id="e8"]
-[ext_resource type="Material" path="res://assets/materials/iron.tres" id="e9"]
-[ext_resource type="Material" path="res://assets/materials/cloth_blue.tres" id="e10"]
+[ext_resource type="PackedScene" path="res://assets/models/visitor_body.glb" id="m_visitor_body"]
+[ext_resource type="PackedScene" path="res://assets/models/visitor_robe.glb" id="m_visitor_robe"]
+[ext_resource type="PackedScene" path="res://assets/models/hat_straw.glb" id="m_hat_straw"]
+[ext_resource type="PackedScene" path="res://assets/models/hat_scarf.glb" id="m_hat_scarf"]
+[ext_resource type="PackedScene" path="res://assets/models/hat_helmet.glb" id="m_hat_helmet"]
+[ext_resource type="PackedScene" path="res://assets/models/hat_hood.glb" id="m_hat_hood"]
 
 [sub_resource type="CylinderShape3D" id="r1"]
 height = 1.75
 radius = 0.32
-
-[sub_resource type="BoxMesh" id="r2"]
-material = ExtResource("e2")
-size = Vector3(0.11, 0.1, 0.22)
-
-[sub_resource type="CylinderMesh" id="r3"]
-material = ExtResource("e2")
-top_radius = 0.2
-bottom_radius = 0.31
-height = 0.95
-radial_segments = 9
-rings = 1
-
-[sub_resource type="CylinderMesh" id="r4"]
-material = ExtResource("e3")
-top_radius = 0.232
-bottom_radius = 0.238
-height = 0.06
-radial_segments = 9
-rings = 1
-
-[sub_resource type="CylinderMesh" id="r5"]
-material = ExtResource("e2")
-top_radius = 0.12
-bottom_radius = 0.25
-height = 0.42
-radial_segments = 9
-rings = 1
-
-[sub_resource type="BoxMesh" id="r6"]
-material = ExtResource("e3")
-size = Vector3(0.1, 0.42, 0.12)
-
-[sub_resource type="BoxMesh" id="r7"]
-material = ExtResource("e4")
-size = Vector3(0.07, 0.09, 0.08)
-
-[sub_resource type="BoxMesh" id="r8"]
-material = ExtResource("e4")
-size = Vector3(0.1, 0.1, 0.1)
-
-[sub_resource type="BoxMesh" id="r9"]
-material = ExtResource("e4")
-size = Vector3(0.23, 0.26, 0.24)
-
-[sub_resource type="BoxMesh" id="r10"]
-material = ExtResource("e4")
-size = Vector3(0.045, 0.07, 0.05)
-
-[sub_resource type="BoxMesh" id="r11"]
-material = ExtResource("e5")
-size = Vector3(0.028, 0.035, 0.01)
-
-[sub_resource type="CylinderMesh" id="r12"]
-material = ExtResource("e6")
-top_radius = 0.29
-bottom_radius = 0.3
-height = 0.025
-radial_segments = 10
-rings = 1
-
-[sub_resource type="CylinderMesh" id="r13"]
-material = ExtResource("e6")
-top_radius = 0.12
-bottom_radius = 0.16
-height = 0.13
-radial_segments = 9
-rings = 1
-
-[sub_resource type="SphereMesh" id="r14"]
-material = ExtResource("e7")
-radius = 0.18
-height = 0.36
-radial_segments = 9
-rings = 5
-
-[sub_resource type="BoxMesh" id="r15"]
-material = ExtResource("e7")
-size = Vector3(0.1, 0.12, 0.06)
-
-[sub_resource type="CylinderMesh" id="r16"]
-material = ExtResource("e8")
-top_radius = 0.08
-bottom_radius = 0.17
-height = 0.16
-radial_segments = 9
-rings = 1
-
-[sub_resource type="CylinderMesh" id="r17"]
-material = ExtResource("e9")
-top_radius = 0.185
-bottom_radius = 0.19
-height = 0.035
-radial_segments = 9
-rings = 1
-
-[sub_resource type="BoxMesh" id="r18"]
-material = ExtResource("e8")
-size = Vector3(0.03, 0.14, 0.02)
-
-[sub_resource type="CylinderMesh" id="r19"]
-material = ExtResource("e8")
-top_radius = 0
-bottom_radius = 0.03
-height = 0.09
-radial_segments = 8
-rings = 1
-
-[sub_resource type="CylinderMesh" id="r20"]
-material = ExtResource("e10")
-top_radius = 0.03
-bottom_radius = 0.22
-height = 0.34
-radial_segments = 8
-rings = 1
-
-[sub_resource type="CylinderMesh" id="r21"]
-material = ExtResource("e10")
-top_radius = 0.2
-bottom_radius = 0.27
-height = 0.16
-radial_segments = 8
-rings = 1
-
-[sub_resource type="BoxMesh" id="r22"]
-material = ExtResource("e10")
-size = Vector3(0.27, 0.3, 0.07)
 
 [node name="Visitor" type="StaticBody3D"]
 collision_layer = 3
@@ -154,123 +24,17 @@ position = Vector3(0, 0.875, 0)
 
 [node name="Figure" type="Node3D" parent="."]
 
-[node name="Boot" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r2")
-position = Vector3(-0.09, 0.05, 0.03)
+[node name="Hood" parent="Figure" instance=ExtResource("m_hat_hood")]
+visible = false
 
-[node name="Boot2" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r2")
-position = Vector3(0.09, 0.05, 0.03)
+[node name="Helmet" parent="Figure" instance=ExtResource("m_hat_helmet")]
+visible = false
 
-[node name="Robe" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r3")
-position = Vector3(0, 0.56, 0)
+[node name="Scarf" parent="Figure" instance=ExtResource("m_hat_scarf")]
+visible = false
 
-[node name="Belt" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r4")
-position = Vector3(0, 0.93, 0)
+[node name="StrawHat" parent="Figure" instance=ExtResource("m_hat_straw")]
 
-[node name="Shoulders" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r5")
-position = Vector3(0, 1.24, 0)
+[node name="Robe" parent="Figure" instance=ExtResource("m_visitor_robe")]
 
-[node name="Sleeve" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r6")
-position = Vector3(-0.27, 1.12, 0.04)
-rotation = Vector3(-0.2443, 0, -0.1571)
-
-[node name="Hand" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r7")
-position = Vector3(-0.3, 0.88, 0.1)
-
-[node name="Sleeve2" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r6")
-position = Vector3(0.27, 1.12, 0.04)
-rotation = Vector3(-0.2443, 0, 0.1571)
-
-[node name="Hand2" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r7")
-position = Vector3(0.3, 0.88, 0.1)
-
-[node name="Neck" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r8")
-position = Vector3(0, 1.47, 0)
-
-[node name="Head" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r9")
-position = Vector3(0, 1.62, 0)
-
-[node name="Nose" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r10")
-position = Vector3(0, 1.6, 0.135)
-
-[node name="Eye" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r11")
-position = Vector3(-0.055, 1.645, 0.122)
-
-[node name="Eye2" type="MeshInstance3D" parent="Figure"]
-mesh = SubResource("r11")
-position = Vector3(0.055, 1.645, 0.122)
-
-[node name="StrawHat" type="Node3D" parent="Figure"]
-
-[node name="Brim" type="MeshInstance3D" parent="Figure/StrawHat"]
-mesh = SubResource("r12")
-position = Vector3(0, 1.76, 0)
-
-[node name="Crown" type="MeshInstance3D" parent="Figure/StrawHat"]
-mesh = SubResource("r13")
-position = Vector3(0, 1.83, 0)
-
-[node name="Scarf" type="Node3D" parent="Figure"]
-
-[node name="Cloth" type="MeshInstance3D" parent="Figure/Scarf"]
-mesh = SubResource("r14")
-position = Vector3(0, 1.69, -0.075)
-
-[node name="Knot" type="MeshInstance3D" parent="Figure/Scarf"]
-mesh = SubResource("r15")
-position = Vector3(0, 1.52, -0.17)
-
-[node name="Helmet" type="Node3D" parent="Figure"]
-
-[node name="Bowl" type="MeshInstance3D" parent="Figure/Helmet"]
-mesh = SubResource("r16")
-position = Vector3(0, 1.8, 0)
-
-[node name="Rim" type="MeshInstance3D" parent="Figure/Helmet"]
-mesh = SubResource("r17")
-position = Vector3(0, 1.72, 0)
-
-[node name="NoseGuard" type="MeshInstance3D" parent="Figure/Helmet"]
-mesh = SubResource("r18")
-position = Vector3(0, 1.66, 0.165)
-
-[node name="Spike" type="MeshInstance3D" parent="Figure/Helmet"]
-mesh = SubResource("r19")
-position = Vector3(0, 1.92, 0)
-
-[node name="Hood" type="Node3D" parent="Figure"]
-
-[node name="Cowl" type="MeshInstance3D" parent="Figure/Hood"]
-mesh = SubResource("r20")
-position = Vector3(0, 1.87, -0.05)
-rotation = Vector3(-0.2094, 0, 0)
-
-[node name="Collar" type="MeshInstance3D" parent="Figure/Hood"]
-mesh = SubResource("r21")
-position = Vector3(0, 1.44, -0.01)
-
-[node name="Back" type="MeshInstance3D" parent="Figure/Hood"]
-mesh = SubResource("r22")
-position = Vector3(0, 1.62, -0.15)
-
-[node name="SideL" type="MeshInstance3D" parent="Figure/Hood"]
-mesh = SubResource("r22")
-position = Vector3(-0.15, 1.62, -0.03)
-rotation = Vector3(0, 1.5708, 0)
-
-[node name="SideR" type="MeshInstance3D" parent="Figure/Hood"]
-mesh = SubResource("r22")
-position = Vector3(0.15, 1.62, -0.03)
-rotation = Vector3(0, 1.5708, 0)
+[node name="Body" parent="Figure" instance=ExtResource("m_visitor_body")]

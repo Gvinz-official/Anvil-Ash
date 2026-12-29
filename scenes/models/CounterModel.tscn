@@ -1,43 +1,8 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene format=3]
 
-[ext_resource type="Material" path="res://assets/materials/wood_light.tres" id="e1"]
-[ext_resource type="Material" path="res://assets/materials/wood.tres" id="e2"]
-[ext_resource type="Material" path="res://assets/materials/wood_dark.tres" id="e3"]
-[ext_resource type="Material" path="res://assets/materials/paper.tres" id="e4"]
 [ext_resource type="Material" path="res://assets/materials/cloth_red.tres" id="e5"]
-[ext_resource type="Material" path="res://assets/materials/gold.tres" id="e6"]
-
-[sub_resource type="BoxMesh" id="r1"]
-material = ExtResource("e1")
-size = Vector3(2.3, 0.07, 0.76)
-
-[sub_resource type="BoxMesh" id="r2"]
-material = ExtResource("e2")
-size = Vector3(2.16, 0.9, 0.06)
-
-[sub_resource type="BoxMesh" id="r3"]
-material = ExtResource("e3")
-size = Vector3(0.08, 0.92, 0.09)
-
-[sub_resource type="BoxMesh" id="r4"]
-material = ExtResource("e2")
-size = Vector3(0.06, 0.9, 0.6)
-
-[sub_resource type="BoxMesh" id="r5"]
-material = ExtResource("e2")
-size = Vector3(1.7, 1, 0.05)
-
-[sub_resource type="BoxMesh" id="r6"]
-material = ExtResource("e3")
-size = Vector3(1.8, 0.07, 0.08)
-
-[sub_resource type="BoxMesh" id="r7"]
-material = ExtResource("e3")
-size = Vector3(0.07, 1.08, 0.08)
-
-[sub_resource type="BoxMesh" id="r8"]
-material = ExtResource("e4")
-size = Vector3(0.34, 0.44, 0.01)
+[ext_resource type="PackedScene" path="res://assets/models/order_note.glb" id="m_order_note"]
+[ext_resource type="PackedScene" path="res://assets/models/counter.glb" id="m_counter"]
 
 [sub_resource type="SphereMesh" id="r9"]
 material = ExtResource("e5")
@@ -46,137 +11,30 @@ height = 0.036
 radial_segments = 7
 rings = 4
 
-[sub_resource type="CylinderMesh" id="r10"]
-material = ExtResource("e6")
-top_radius = 0.03
-bottom_radius = 0.03
-height = 0.06
-radial_segments = 8
-rings = 1
-
-[sub_resource type="CylinderMesh" id="r11"]
-material = ExtResource("e6")
-top_radius = 0.03
-bottom_radius = 0.03
-height = 0.036000000000000004
-radial_segments = 8
-rings = 1
-
-[sub_resource type="CylinderMesh" id="r12"]
-material = ExtResource("e6")
-top_radius = 0.03
-bottom_radius = 0.03
-height = 0.024
-radial_segments = 8
-rings = 1
-
-[sub_resource type="BoxMesh" id="r13"]
-material = ExtResource("e5")
-size = Vector3(0.24, 0.04, 0.32)
-
-[sub_resource type="BoxMesh" id="r14"]
-material = ExtResource("e4")
-size = Vector3(0.22, 0.03, 0.3)
-
 [node name="CounterModel" type="Node3D"]
 
-[node name="Top" type="MeshInstance3D" parent="."]
-mesh = SubResource("r1")
-position = Vector3(0, 0.965, 0)
+[node name="Body" parent="." instance=ExtResource("m_counter")]
 
-[node name="Front" type="MeshInstance3D" parent="."]
-mesh = SubResource("r2")
-position = Vector3(0, 0.47, 0.3)
+[node name="Paper3" parent="." instance=ExtResource("m_order_note")]
+position = Vector3(0.5, 2.12, -0.495)
+rotation = Vector3(0, 0, 0.1047)
 
-[node name="Slat" type="MeshInstance3D" parent="."]
-mesh = SubResource("r3")
-position = Vector3(-1.05, 0.47, 0.32)
+[node name="Paper2" parent="." instance=ExtResource("m_order_note")]
+position = Vector3(-0.05, 2.0, -0.495)
+rotation = Vector3(0, 0, -0.0524)
 
-[node name="Slat2" type="MeshInstance3D" parent="."]
-mesh = SubResource("r3")
-position = Vector3(-0.35, 0.47, 0.32)
-
-[node name="Slat3" type="MeshInstance3D" parent="."]
-mesh = SubResource("r3")
-position = Vector3(0.35, 0.47, 0.32)
-
-[node name="Slat4" type="MeshInstance3D" parent="."]
-mesh = SubResource("r3")
-position = Vector3(1.05, 0.47, 0.32)
-
-[node name="Side" type="MeshInstance3D" parent="."]
-mesh = SubResource("r4")
-position = Vector3(-1.05, 0.47, 0)
-
-[node name="Side2" type="MeshInstance3D" parent="."]
-mesh = SubResource("r4")
-position = Vector3(1.05, 0.47, 0)
-
-[node name="Board" type="MeshInstance3D" parent="."]
-mesh = SubResource("r5")
-position = Vector3(0, 1.95, -0.53)
-
-[node name="Frame" type="MeshInstance3D" parent="."]
-mesh = SubResource("r6")
-position = Vector3(0, 1.44, -0.52)
-
-[node name="Frame2" type="MeshInstance3D" parent="."]
-mesh = SubResource("r6")
-position = Vector3(0, 2.46, -0.52)
-
-[node name="FrameSide" type="MeshInstance3D" parent="."]
-mesh = SubResource("r7")
-position = Vector3(-0.87, 1.95, -0.52)
-
-[node name="FrameSide2" type="MeshInstance3D" parent="."]
-mesh = SubResource("r7")
-position = Vector3(0.87, 1.95, -0.52)
-
-[node name="Paper" type="MeshInstance3D" parent="."]
-mesh = SubResource("r8")
+[node name="Paper" parent="." instance=ExtResource("m_order_note")]
 position = Vector3(-0.55, 2.1, -0.495)
-rotation = Vector3(0, 0, 0.06981)
+rotation = Vector3(0, 0, 0.0698)
 
 [node name="Pin" type="MeshInstance3D" parent="."]
 mesh = SubResource("r9")
 position = Vector3(-0.55, 2.28, -0.485)
 
-[node name="Paper2" type="MeshInstance3D" parent="."]
-mesh = SubResource("r8")
-position = Vector3(-0.05, 2, -0.495)
-rotation = Vector3(0, 0, -0.05236)
-
 [node name="Pin2" type="MeshInstance3D" parent="."]
 mesh = SubResource("r9")
 position = Vector3(-0.05, 2.18, -0.485)
 
-[node name="Paper3" type="MeshInstance3D" parent="."]
-mesh = SubResource("r8")
-position = Vector3(0.5, 2.12, -0.495)
-rotation = Vector3(0, 0, 0.1047)
-
 [node name="Pin3" type="MeshInstance3D" parent="."]
 mesh = SubResource("r9")
 position = Vector3(0.5, 2.3, -0.485)
-
-[node name="Coins" type="MeshInstance3D" parent="."]
-mesh = SubResource("r10")
-position = Vector3(-0.85, 1.03, 0.1)
-
-[node name="Coins2" type="MeshInstance3D" parent="."]
-mesh = SubResource("r11")
-position = Vector3(-0.77, 1.018, 0.05)
-
-[node name="Coins3" type="MeshInstance3D" parent="."]
-mesh = SubResource("r12")
-position = Vector3(-0.86, 1.012, 0)
-
-[node name="Ledger" type="MeshInstance3D" parent="."]
-mesh = SubResource("r13")
-position = Vector3(0.75, 1.02, 0.05)
-rotation = Vector3(0, 0.2443, 0)
-
-[node name="Pages" type="MeshInstance3D" parent="."]
-mesh = SubResource("r14")
-position = Vector3(0.75, 1.045, 0.05)
-rotation = Vector3(0, 0.2443, 0)

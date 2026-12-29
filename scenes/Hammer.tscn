@@ -1,25 +1,7 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3]
 
-[sub_resource type="StandardMaterial3D" id="head_mat"]
-albedo_color = Color(0.2, 0.21, 0.24, 1)
-
-[sub_resource type="BoxMesh" id="head_mesh"]
-material = SubResource("head_mat")
-size = Vector3(0.055, 0.055, 0.12)
-
-[sub_resource type="StandardMaterial3D" id="handle_mat"]
-albedo_color = Color(0.5, 0.33, 0.18, 1)
-
-[sub_resource type="BoxMesh" id="handle_mesh"]
-material = SubResource("handle_mat")
-size = Vector3(0.36, 0.022, 0.028)
+[ext_resource type="PackedScene" path="res://assets/models/hammer.glb" id="m_hammer"]
 
 [node name="Hammer" type="Node3D"]
 
-[node name="Head" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.028, 0)
-mesh = SubResource("head_mesh")
-
-[node name="Handle" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0.03, 0)
-mesh = SubResource("handle_mesh")
+[node name="Body" parent="." instance=ExtResource("m_hammer")]

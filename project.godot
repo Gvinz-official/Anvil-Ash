@@ -74,3 +74,12 @@ strike={
 3d_physics/layer_2="station"
 3d_physics/layer_4="fighters"
 3d_physics/layer_5="allies"
+
+[importer_defaults]
+
+scene={
+"animation/import": false,
+"meshes/ensure_tangents": false,
+"meshes/generate_lods": false,
+"meshes/light_baking": 0
+}
