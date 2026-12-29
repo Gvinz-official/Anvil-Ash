@@ -16,8 +16,8 @@ enum Category { DOMESTIC, WEAPON, ARMOR, LEGENDARY }
 
 @export_group("Ковка и сборка")
 @export var hit_zones_count: int = 4
-## Меши по стадиям ковки: от заготовки к готовой форме.
-@export var mesh_stages: Array[Mesh] = []
+## Как заготовка деформируется от слитка к готовой форме.
+@export var shape: ForgeShape
 @export var assembly_parts: Array[StringName] = []
 
 @export_group("Особое")

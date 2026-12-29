@@ -1,0 +1,25 @@
+class_name ForgeShape
+extends Resource
+## Как заготовка меняет форму при ковке: размеры до и после, изгиб, профиль.
+## Размеры в метрах: x — длина, y — толщина, z — ширина.
+
+@export var start_size: Vector3 = Vector3(0.3, 0.03, 0.05)
+@export var end_size: Vector3 = Vector3(0.4, 0.015, 0.05)
+## Полный угол изгиба вдоль длины.
+@export var bend_degrees: float = 0.0
+## true — концы гнутся вниз (купол), false — в плоскости наковальни (подкова).
+@export var bend_down: bool = false
+## Изгиб поперёк ширины (для листа).
+@export var cross_bend_degrees: float = 0.0
+## Множители ширины через равные промежутки длины; пусто — ширина постоянна.
+@export var width_profile: PackedFloat32Array = []
+## Насколько утоньшаются края, 0..1 (спуски клинка).
+@export_range(0.0, 1.0) var edge_bevel: float = 0.0
+
+
+func get_width_factor(u: float) -> float:
+	if width_profile.is_empty():
+		return 1.0
+	var x := clampf(u, 0.0, 1.0) * (width_profile.size() - 1)
+	var i := mini(int(x), width_profile.size() - 1)
+	return lerpf(width_profile[i], width_profile[mini(i + 1, width_profile.size() - 1)], x - i)

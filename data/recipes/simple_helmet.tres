@@ -1,10 +1,22 @@
-[gd_resource type="Resource" script_class="CraftRecipe" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="CraftRecipe" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/craft_recipe.gd" id="script"]
 [ext_resource type="Resource" path="res://data/metals/steel.tres" id="metal"]
+[ext_resource type="Script" path="res://scripts/resources/forge_shape.gd" id="shape_script"]
+
+[sub_resource type="Resource" id="shape"]
+script = ExtResource("shape_script")
+start_size = Vector3(0.28, 0.014, 0.28)
+end_size = Vector3(0.36, 0.008, 0.36)
+bend_degrees = 170.0
+bend_down = true
+cross_bend_degrees = 170.0
+width_profile = PackedFloat32Array()
+edge_bevel = 0.0
 
 [resource]
 script = ExtResource("script")
+shape = SubResource("shape")
 id = &"simple_helmet"
 item_name = "Простой шлем"
 category = 2

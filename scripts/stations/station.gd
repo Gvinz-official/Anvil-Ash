@@ -29,6 +29,25 @@ func interact(player: Player) -> void:
 		player.carry(take())
 
 
+## Состояние станции и заготовки для HUD.
+func get_status() -> String:
+	return workpiece.get_status() if workpiece else ""
+
+
+## Каждый физический кадр, пока игрок смотрит на станцию.
+func while_targeted(_player: Player, _delta: float) -> void:
+	pass
+
+
+func on_target_lost() -> void:
+	pass
+
+
+## Ввод игрока, пока камера закреплена за станцией (Player.enter_focus).
+func focus_input(_event: InputEvent) -> void:
+	pass
+
+
 func place(item: Workpiece) -> void:
 	workpiece = item
 	_slot.add_child(item)

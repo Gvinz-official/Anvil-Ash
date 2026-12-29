@@ -7,7 +7,7 @@ extends Station
 
 func get_prompt(player: Player) -> String:
 	if player.carried:
-		return "[E] Вернуть заготовку"
+		return "[E] Выбросить брак" if player.carried.is_scrap() else "[E] Вернуть заготовку"
 	if GameState.active_order == null:
 		return "Сначала выберите заказ на доске"
 	return "[E] Взять заготовку: %s" % GameState.active_order.recipe.item_name

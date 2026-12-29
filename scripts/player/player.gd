@@ -6,11 +6,19 @@ extends CharacterBody3D
 @export var mouse_sensitivity: float = 0.0025
 
 var carried: Workpiece
+var _target: Station
+## Станция, за которой закреплена камера; ходьба и обзор на это время отключены.
+var _focused_station: Station
+var _camera_rest: Transform3D
+var _camera_tween: Tween
+var _shake_tween: Tween
 
 @onready var _camera: Camera3D = $Camera
 @onready var _ray: RayCast3D = $Camera/InteractRay
 @onready var _carry_slot: Marker3D = $Camera/CarrySlot
 @onready var _prompt: Label = $HUD/Prompt
+@onready var _status: Label = $HUD/Status
+@onready var _power: ProgressBar = $HUD/Power
 @onready var _order_label: Label = $HUD/Order
 
 
@@ -22,7 +30,11 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-	if event is InputEventMouseMotion and captured:
+	if _focused_station and captured:
+		_focused_station.focus_input(event)
+	if event is InputEventMouseMotion:
+		if _focused_station or not captured:
+			return
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		_camera.rotation.x = clampf(
 			_camera.rotation.x - event.relative.y * mouse_sensitivity, -PI * 0.49, PI * 0.49
@@ -38,7 +50,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var input := Vector2.ZERO
+	if _focused_station == null:
+		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := basis * Vector3(input.x, 0.0, input.y)
 	velocity.x = direction.x * speed
 	velocity.z = direction.z * speed
@@ -46,12 +60,44 @@ func _physics_process(delta: float) -> void:
 		velocity += get_gravity() * delta
 	move_and_slide()
 
-	var station := get_target_station()
-	_prompt.text = station.get_prompt(self) if station else ""
+	_update_target(delta)
 
 
 func get_target_station() -> Station:
-	return _ray.get_collider() as Station
+	return _focused_station if _focused_station else _ray.get_collider() as Station
+
+
+## Закрепляет камеру над рабочей зоной станции.
+func enter_focus(station: Station, view: Transform3D) -> void:
+	_kill_camera_tween()
+	_camera_rest = _camera.transform
+	_focused_station = station
+	$HUD/Crosshair.visible = false
+	_camera_tween = create_tween().set_trans(Tween.TRANS_SINE)
+	_camera_tween.tween_property(_camera, "global_transform", view, 0.3)
+
+
+func exit_focus() -> void:
+	_kill_camera_tween()
+	_focused_station = null
+	$HUD/Crosshair.visible = true
+	_camera.transform = _camera_rest
+
+
+func shake(strength: float) -> void:
+	if _shake_tween:
+		_shake_tween.kill()
+	_shake_tween = create_tween()
+	for i in 4:
+		var amount := strength * (1.0 - i / 4.0)
+		_shake_tween.tween_property(_camera, "v_offset", amount * (-1.0 if i % 2 == 0 else 1.0), 0.03)
+	_shake_tween.tween_property(_camera, "v_offset", 0.0, 0.03)
+
+
+## Полоса силы замаха; 0 прячет её.
+func set_power(value: float) -> void:
+	_power.visible = value > 0.0
+	_power.value = value
 
 
 func carry(item: Workpiece) -> void:
@@ -65,6 +111,25 @@ func release() -> Workpiece:
 	carried = null
 	_carry_slot.remove_child(item)
 	return item
+
+
+func _update_target(delta: float) -> void:
+	var station := get_target_station()
+	if station != _target:
+		if _target:
+			_target.on_target_lost()
+		_target = station
+	if station:
+		station.while_targeted(self, delta)
+	_prompt.text = station.get_prompt(self) if station else ""
+	_status.text = station.get_status() if station else ""
+	if _status.text.is_empty() and carried:
+		_status.text = carried.get_status()
+
+
+func _kill_camera_tween() -> void:
+	if _camera_tween:
+		_camera_tween.kill()
 
 
 func _update_order_label(order: OrderData) -> void:
