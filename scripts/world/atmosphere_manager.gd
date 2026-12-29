@@ -1,0 +1,63 @@
+class_name AtmosphereManager
+extends Node
+## Плавно переключает свет, туман и эмбиент по AtmospherePreset активного заказа.
+
+signal preset_applied(preset: AtmospherePreset)
+
+@export var default_preset: AtmospherePreset
+@export var transition_time: float = 2.0
+
+var current_preset: AtmospherePreset
+var _tween: Tween
+
+@onready var _environment: Environment = ($WorldEnvironment as WorldEnvironment).environment
+@onready var _sun: DirectionalLight3D = $Sun
+@onready var _ambience: AudioStreamPlayer = $Ambience
+
+
+func _ready() -> void:
+	GameState.active_order_changed.connect(_on_active_order_changed)
+	apply_preset(default_preset, 0.0)
+
+
+func apply_preset(preset: AtmospherePreset, duration: float = transition_time) -> void:
+	if preset == null or preset == current_preset:
+		return
+	current_preset = preset
+	if _tween:
+		_tween.kill()
+
+	# Туман включаем сразу, а гасим через плотность, чтобы не было скачка.
+	var fog_density := preset.fog_density if preset.fog_enabled else 0.0
+	if preset.fog_enabled and not _environment.fog_enabled:
+		_environment.fog_density = 0.0
+		_environment.fog_enabled = true
+
+	var targets: Array[Array] = [
+		[_environment, "background_color", preset.sky_color],
+		[_environment, "ambient_light_color", preset.ambient_color],
+		[_environment, "ambient_light_energy", preset.ambient_energy],
+		[_environment, "fog_light_color", preset.fog_color],
+		[_environment, "fog_density", fog_density],
+		[_sun, "light_color", preset.sun_color],
+		[_sun, "light_energy", preset.sun_energy],
+		[_sun, "rotation_degrees", preset.sun_rotation_degrees],
+	]
+	if duration <= 0.0:
+		for target in targets:
+			target[0].set(target[1], target[2])
+		_environment.fog_enabled = preset.fog_enabled
+	else:
+		_tween = create_tween().set_parallel()
+		for target in targets:
+			_tween.tween_property(target[0], NodePath(target[1]), target[2], duration)
+		_tween.chain().tween_callback(_environment.set.bind("fog_enabled", preset.fog_enabled))
+
+	_ambience.stream = preset.ambient_sound
+	if preset.ambient_sound:
+		_ambience.play()
+	preset_applied.emit(preset)
+
+
+func _on_active_order_changed(order: OrderData) -> void:
+	apply_preset(order.atmosphere if order and order.atmosphere else default_preset)

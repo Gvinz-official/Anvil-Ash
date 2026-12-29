@@ -1,0 +1,29 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/stations/test_stand.gd" id="script"]
+
+[sub_resource type="StandardMaterial3D" id="mat"]
+albedo_color = Color(0.6, 0.48, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="mesh"]
+material = SubResource("mat")
+size = Vector3(0.6, 1.7, 0.6)
+
+[sub_resource type="BoxShape3D" id="shape"]
+size = Vector3(0.6, 1.7, 0.6)
+
+[node name="TestStand" type="StaticBody3D"]
+collision_layer = 3
+script = ExtResource("script")
+station_name = "Тест-стенд"
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+mesh = SubResource("mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+shape = SubResource("shape")
+
+[node name="WorkpieceSlot" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="OrderData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/order_data.gd" id="script"]
+[ext_resource type="Resource" path="res://data/recipes/simple_helmet.tres" id="recipe"]
+[ext_resource type="Resource" path="res://data/atmosphere/alarm_evening.tres" id="atmosphere"]
+
+[resource]
+script = ExtResource("script")
+id = &"guard_helmet"
+customer_name = "Стражник"
+recipe = ExtResource("recipe")
+required_quality = 65.0
+reward = 80
+atmosphere = ExtResource("atmosphere")

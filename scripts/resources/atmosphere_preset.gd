@@ -1,0 +1,22 @@
+class_name AtmospherePreset
+extends Resource
+## Набор настроек света, тумана и звука для AtmosphereManager.
+
+@export var id: StringName
+@export var display_name: String
+@export var sky_color: Color = Color.SKY_BLUE
+@export var ambient_color: Color = Color.WHITE
+@export var ambient_energy: float = 0.5
+
+@export_group("Солнце / луна")
+@export var sun_color: Color = Color.WHITE
+@export var sun_energy: float = 1.0
+@export var sun_rotation_degrees: Vector3 = Vector3(-45.0, 0.0, 0.0)
+
+@export_group("Туман")
+@export var fog_enabled: bool = false
+@export var fog_color: Color = Color.GRAY
+@export var fog_density: float = 0.0
+
+@export_group("Звук")
+@export var ambient_sound: AudioStream

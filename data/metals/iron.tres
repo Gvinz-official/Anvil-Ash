@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MetalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/metal_data.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+id = &"iron"
+display_name = "Железо"
+base_color = Color(0.42, 0.41, 0.4, 1)
+optimal_temp_min = 900.0
+optimal_temp_max = 1250.0
+max_temp = 1350.0
+melting_temp = 1538.0
+strength = 1.0
