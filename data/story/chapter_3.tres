@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="StoryChapter" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/story_chapter.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/resources/story_page.gd" id="page"]
+[ext_resource type="Resource" path="res://data/orders/guard_helmet.tres" id="order"]
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("page")
+speaker = "Рута"
+text = "Сержант Рута, застава. Видели костры? Это не пастухи. Отряд Вольного Клина, человек двести, и у них осадные телеги."
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("page")
+speaker = "Рута"
+text = "У меня девять бойцов и шесть шлемов. Сделайте седьмой, и я перестану считать, кому сегодня стоять без головы."
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("page")
+speaker = "Рута"
+text = "Сойдёт. Вмятину от настоящей отличит, а большего с него не спросят."
+
+[sub_resource type="Resource" id="p4"]
+script = ExtResource("page")
+speaker = "Рута"
+text = "Вот это вещь. Надену сама. Не из жадности, просто мне первой лезть на стену."
+
+[resource]
+script = ExtResource("script")
+title = "Огни на холмах"
+order = ExtResource("order")
+sets_mood = true
+intro = Array[ExtResource("page")]([SubResource("p1"), SubResource("p2")])
+success = Array[ExtResource("page")]([SubResource("p3")])
+great = Array[ExtResource("page")]([SubResource("p4")])
+great_quality = 85.0
+great_bonus = 0
+visitor_name = "Рута"
+visitor_color = Color(0.36, 0.12, 0.1, 1)
+visitor_headwear = 2
+visitor_waiting = "Купол тяните ровно, по всем зонам. Кривой шлем хуже никакого: в нём верят, что защищены."
+visitor_done = "Закрывайте на ночь ставни. И никому чужому не открывайте."

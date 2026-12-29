@@ -13,13 +13,15 @@ var _tween: Tween
 @onready var _environment: Environment = ($WorldEnvironment as WorldEnvironment).environment
 @onready var _sky: ProceduralSkyMaterial = _environment.sky.sky_material
 @onready var _rain: GPUParticles3D = $Rain
+@onready var _siege: Node3D = $Siege
 @onready var _falling_stars: GPUParticles3D = $FallingStars
 @onready var _sun: DirectionalLight3D = $Sun
 @onready var _ambience: AudioStreamPlayer = $Ambience
 
 
 func _ready() -> void:
-	GameState.active_order_changed.connect(_on_active_order_changed)
+	GameState.active_order_changed.connect(_update_preset.unbind(1))
+	Story.changed.connect(_update_preset)
 	# В Compatibility (в том числе в веб-сборке) glow Godot 4.3 не учитывает порог
 	# и засвечивает небо добела. RenderingDevice есть только в Forward+ и Mobile.
 	if RenderingServer.get_rendering_device() == null:
@@ -66,11 +68,17 @@ func apply_preset(preset: AtmospherePreset, duration: float = transition_time) -
 
 	_rain.emitting = preset.rain
 	_falling_stars.emitting = preset.falling_stars
+	_siege.visible = preset.siege
 	_ambience.stream = preset.ambient_sound
 	if preset.ambient_sound:
 		_ambience.play()
 	preset_applied.emit(preset)
 
 
-func _on_active_order_changed(order: OrderData) -> void:
-	apply_preset(order.atmosphere if order and order.atmosphere else default_preset)
+## Событие главы важнее активного заказа, а без них обычный день.
+func _update_preset() -> void:
+	var order := GameState.active_order
+	var preset := Story.get_mood()
+	if preset == null and order:
+		preset = order.atmosphere
+	apply_preset(preset if preset else default_preset)

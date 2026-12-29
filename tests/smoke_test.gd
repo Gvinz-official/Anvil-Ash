@@ -6,6 +6,12 @@ const ROUTE := [
 	"ForgeStation", "AnvilStation", "QuenchWater", "QuenchOil", "WorkbenchStation",
 ]
 
+const STATIC_ORDERS: Array[OrderData] = [
+	preload("res://data/orders/farmer_horseshoe.tres"),
+	preload("res://data/orders/guard_helmet.tres"),
+	preload("res://data/orders/stranger_dagger.tres"),
+]
+
 var _failures := 0
 
 
@@ -22,7 +28,7 @@ func _ready() -> void:
 	_check(player.carried == null, "без заказа стеллаж ничего не выдаёт")
 
 	_check(GameState.board.size() == 3, "на доске три заказа")
-	for order in GameState.STARTING_ORDERS:
+	for order in STATIC_ORDERS:
 		GameState.active_order = order
 		_check(GameState.active_order == order, "заказ %s выбран" % order.id)
 		_check(atmosphere.current_preset == order.atmosphere, "атмосфера %s" % order.id)
@@ -50,7 +56,9 @@ func _ready() -> void:
 	_test_quenching()
 	await _test_full_cycle(player, stations)
 	_test_shop(player, stations)
+	_test_story(world, player)
 	await _test_legend(player, stations)
+	_check(Story.get_chapter() == null and Story.get_order() == null, "кампания пройдена")
 
 	# Игрок стоит на полу и видит станцию перед собой.
 	player.global_position = Vector3(0.0, 0.1, 0.8)
@@ -85,7 +93,7 @@ func _test_forging(player: Player, stations: Node) -> void:
 	var forge: ForgeStation = stations.get_node("ForgeStation")
 	var anvil: AnvilStation = stations.get_node("AnvilStation")
 
-	for order in GameState.STARTING_ORDERS:
+	for order in STATIC_ORDERS:
 		GameState.active_order = order
 		rack.interact(player)
 		var item := player.carried
@@ -156,7 +164,7 @@ func _test_forging(player: Player, stations: Node) -> void:
 
 ## Правила закалки, отпуска и испытания на отдельных заготовках.
 func _test_quenching() -> void:
-	var orders := GameState.STARTING_ORDERS
+	var orders := STATIC_ORDERS
 	var water := MetalData.QuenchMedium.WATER
 	var oil := MetalData.QuenchMedium.OIL
 	var horseshoe := orders[0].recipe
@@ -317,19 +325,73 @@ func _test_shop(player: Player, stations: Node) -> void:
 	_check(not get_tree().paused, "игра продолжается")
 
 
+## Семь глав до звезды: сцены, выбор, настроение, переход по утрам.
+func _test_story(world: Node, player: Player) -> void:
+	var panel: StoryPanel = world.get_node("StoryPanel")
+	var visitor: Visitor = world.get_node("Stations/Visitor")
+	var atmosphere: AtmosphereManager = world.get_node("AtmosphereManager")
+	GameState.active_order = null
+	for i in 7:
+		var chapter := Story.get_chapter()
+		_check(Story.index == i and chapter == Story.CHAPTERS[i], "глава %d" % (i + 1))
+		_check(GameState.board[0] == chapter.order, "сюжетный заказ первый на доске")
+		var intro := Story.take_intro()
+		_check(not intro.is_empty() and Story.take_intro().is_empty(), "сцена показывается один раз")
+		if chapter.sets_mood:
+			_check(atmosphere.current_preset == chapter.order.atmosphere, "настроение главы")
+		visitor.interact(player)
+		_check(panel.visible and visitor.visible, "гость разговаривает")
+		_click_through(panel)
+		GameState.start_next_day()
+		_check(Story.index == i, "без сданного заказа глава не меняется")
+
+		GameState.active_order = chapter.order
+		GameState.complete_order(95.0)
+		_check(panel.visible and Story.order_done, "развязка")
+		_click_through(panel)
+		_check(not panel.visible and not get_tree().paused, "сцена закрыта")
+		_check(Story.get_mood() == null, "после сдачи мир успокаивается")
+		GameState.start_next_day()
+	_check(Story.flags == {&"told_ruta": false}, "выбор запомнен")
+	_check(Story.get_average_quality() == 95.0, "качество сюжетных заказов")
+
+	var chapter_five := Story.CHAPTERS[4]
+	var silent := Story.filter_pages(chapter_five.intro)
+	Story.flags[&"told_ruta"] = true
+	var told := Story.filter_pages(chapter_five.intro)
+	_check(silent.size() == told.size() and silent != told, "выбор меняет реплики")
+	var epilogue := Story.get_epilogue()
+	Story.flags[&"told_ruta"] = false
+	_check(epilogue != Story.get_epilogue(), "выбор меняет эпилог")
+
+	var file := ConfigFile.new()
+	Story.write_save(file)
+	Story.reset()
+	Story.read_save(file)
+	_check(Story.index == 7 and Story.flags.has(&"told_ruta"), "кампания сохраняется")
+
+
+## Листает сцену до конца; на вопрос отвечает отказом.
+func _click_through(panel: StoryPanel) -> void:
+	for i in 40:
+		if not panel.visible:
+			return
+		if (panel.get_node("Box/Margin/Rows/Choices") as Control).visible:
+			panel.choose(false)
+		else:
+			panel.next()
+
+
 ## Легендарный клинок: открытие, один слиток, порог качества, место на стене.
 func _test_legend(player: Player, stations: Node) -> void:
 	var legend := GameState.LEGEND_ORDER
 	var rack: MaterialRack = stations.get_node("MaterialRack")
 	var stand: TestStand = stations.get_node("TestStand")
 	var hooks: LegendStand = stations.get_node("LegendStand")
-	_check(legend not in GameState.board, "без репутации звезда не падает")
-	GameState.reputation = 10
-	GameState.start_next_day()
-	_check(legend in GameState.board and GameState.board.size() == 4, "легендарный заказ на доске")
+	_check(legend in GameState.board, "легендарный заказ на доске")
 	GameState.active_order = legend
 	GameState.start_next_day()
-	_check(GameState.board.count(legend) == 1 and GameState.board.size() == 4, "он остаётся до конца")
+	_check(GameState.board.count(legend) == 1 and GameState.board.size() == 3, "он остаётся до конца")
 
 	rack.interact(player)
 	var item := player.carried

@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="StoryChapter" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/story_chapter.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/resources/story_page.gd" id="page"]
+[ext_resource type="Resource" path="res://data/orders/marta_knife.tres" id="order"]
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("page")
+speaker = "Марта"
+text = "Победа, а кормить героев кто будет? Пир на всю деревню, триста пирогов, а нож один, и тот тупой! Выручай, пока тесто не сбежало."
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("page")
+speaker = "Марта"
+text = "Режет! Садись за стол, без тебя не начнём."
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("page")
+speaker = "Рута"
+text = "Мы отпустили вашего Кая. Он носил письма, а не доносы. Я должна вам извинение, а ему два. Вот это он просил передать."
+requires_flag = &"told_ruta"
+
+[sub_resource type="Resource" id="p4"]
+script = ExtResource("page")
+speaker = "Кай"
+text = "Говорил же, вернусь. Пирог вкусный. А это вам, от мастера."
+unless_flag = &"told_ruta"
+
+[sub_resource type="Resource" id="p5"]
+script = ExtResource("page")
+speaker = "Письмо Брана"
+text = "Я искал в горах не руду. Раз в поколение здесь падает звезда, и железо в ней поёт. Мои руки уже не удержат такой жар. Твои удержат. Смотри на небо."
+
+[resource]
+script = ExtResource("script")
+title = "Письмо мастера"
+order = ExtResource("order")
+sets_mood = false
+intro = Array[ExtResource("page")]([SubResource("p1")])
+success = Array[ExtResource("page")]([SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5")])
+great = Array[ExtResource("page")]([])
+great_quality = 85.0
+great_bonus = 0
+visitor_name = "Марта"
+visitor_color = Color(0.55, 0.3, 0.16, 1)
+visitor_headwear = 1
+visitor_waiting = "Лезвие потоньше, рукоять потолще. И не обожгись, лекарь уже выпил."
+visitor_done = "Ешь, пока горячее. У тебя всё только пока горячее и бывает."

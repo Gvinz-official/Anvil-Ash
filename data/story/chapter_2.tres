@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="StoryChapter" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/story_chapter.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/resources/story_page.gd" id="page"]
+[ext_resource type="Resource" path="res://data/orders/veda_sickle.tres" id="order"]
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("page")
+speaker = "Веда"
+text = "Я Веда, староста. Тихон всем уши прожужжал про новую подкову. Рожь поспела, а половина серпов сгнила вместе с сараем."
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("page")
+speaker = "Веда"
+text = "Успеем убрать до дождей, будет хлеб на зиму. Не успеем, будем вспоминать, какая вкусная кора у берёзы."
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("page")
+speaker = "Веда"
+text = "Режет. Большего от серпа и не прошу. К вечеру первая полоса будет наша."
+
+[sub_resource type="Resource" id="p4"]
+script = ExtResource("page")
+speaker = ""
+text = "Жнецы ушли в поле с песней. Возвращались молча: на дальних холмах загорелись чужие костры."
+
+[sub_resource type="Resource" id="p5"]
+script = ExtResource("page")
+speaker = "Веда"
+text = "Этим серпом можно бриться. Передам его лучшей жнице, пусть остальные завидуют."
+
+[sub_resource type="Resource" id="p6"]
+script = ExtResource("page")
+speaker = ""
+text = "Жнецы ушли в поле с песней. Возвращались молча: на дальних холмах загорелись чужие костры."
+
+[resource]
+script = ExtResource("script")
+title = "Хлеб и железо"
+order = ExtResource("order")
+sets_mood = false
+intro = Array[ExtResource("page")]([SubResource("p1"), SubResource("p2")])
+success = Array[ExtResource("page")]([SubResource("p3"), SubResource("p4")])
+great = Array[ExtResource("page")]([SubResource("p5"), SubResource("p6")])
+great_quality = 85.0
+great_bonus = 0
+visitor_name = "Веда"
+visitor_color = Color(0.3, 0.38, 0.28, 1)
+visitor_headwear = 1
+visitor_waiting = "Серп изгибается сам, если бить по порядку от рукояти к острию. Так Бран говорил. Или наоборот, я не слушала."
+visitor_done = "Хлеб будет. А вот костры на холмах мне не нравятся."

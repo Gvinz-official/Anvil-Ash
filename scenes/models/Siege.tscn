@@ -1,0 +1,175 @@
+[gd_scene load_steps=11 format=3]
+
+
+[sub_resource type="Curve" id="r1"]
+_data = [Vector2(0, 1), 0.0, -1.0, 0, 0, Vector2(1, 0), -1.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="r2"]
+curve = SubResource("r1")
+
+[sub_resource type="StandardMaterial3D" id="r3"]
+shading_mode = 0
+albedo_color = Color(1, 0.42, 0.1, 1)
+
+[sub_resource type="StandardMaterial3D" id="r4"]
+shading_mode = 0
+transparency = 1
+albedo_color = Color(0.05, 0.04, 0.05, 0.35)
+
+[sub_resource type="ParticleProcessMaterial" id="r5"]
+emission_shape = 3
+emission_box_extents = Vector3(1.8, 0.2, 0.5)
+direction = Vector3(0, 1, 0)
+spread = 14.0
+initial_velocity_min = 1.5
+initial_velocity_max = 4.0
+gravity = Vector3(0.6, 0.5, 0)
+scale_min = 0.5
+scale_max = 1.6
+scale_curve = SubResource("r2")
+
+[sub_resource type="ParticleProcessMaterial" id="r6"]
+emission_shape = 3
+emission_box_extents = Vector3(1.5, 0.2, 0.5)
+direction = Vector3(0.3, 1, 0)
+spread = 12.0
+initial_velocity_min = 2.0
+initial_velocity_max = 3.5
+gravity = Vector3(0.7, 0.2, 0)
+scale_min = 0.8
+scale_max = 2.4
+
+[sub_resource type="BoxMesh" id="r7"]
+material = SubResource("r3")
+size = Vector3(0.55, 0.8, 0.55)
+
+[sub_resource type="BoxMesh" id="r8"]
+material = SubResource("r4")
+size = Vector3(1.4, 1.4, 1.4)
+
+[sub_resource type="ParticleProcessMaterial" id="r9"]
+emission_shape = 3
+emission_box_extents = Vector3(3, 1, 1)
+direction = Vector3(1, 1.1, 0)
+spread = 9.0
+initial_velocity_min = 15.0
+initial_velocity_max = 20.0
+gravity = Vector3(0, -9, 0)
+
+[sub_resource type="BoxMesh" id="r10"]
+material = SubResource("r3")
+size = Vector3(0.7, 0.7, 0.7)
+
+[node name="Siege" type="Node3D"]
+visible = false
+
+[node name="Fire" type="GPUParticles3D" parent="."]
+position = Vector3(-6, 11.5, 66)
+amount = 26
+lifetime = 1.3
+cast_shadow = 0
+preprocess = 1.5
+process_material = SubResource("r5")
+draw_pass_1 = SubResource("r7")
+visibility_aabb = AABB(-6, -3, -4, 14, 14, 8)
+
+[node name="Smoke" type="GPUParticles3D" parent="."]
+position = Vector3(-6, 14, 66)
+amount = 16
+lifetime = 5.0
+cast_shadow = 0
+preprocess = 5.0
+process_material = SubResource("r6")
+draw_pass_1 = SubResource("r8")
+visibility_aabb = AABB(-8, -3, -4, 26, 26, 8)
+
+[node name="Fire2" type="GPUParticles3D" parent="."]
+position = Vector3(9, 11, 66)
+amount = 26
+lifetime = 1.3
+cast_shadow = 0
+preprocess = 1.5
+process_material = SubResource("r5")
+draw_pass_1 = SubResource("r7")
+visibility_aabb = AABB(-6, -3, -4, 14, 14, 8)
+
+[node name="Smoke2" type="GPUParticles3D" parent="."]
+position = Vector3(9, 13.5, 66)
+amount = 16
+lifetime = 5.0
+cast_shadow = 0
+preprocess = 5.0
+process_material = SubResource("r6")
+draw_pass_1 = SubResource("r8")
+visibility_aabb = AABB(-8, -3, -4, 26, 26, 8)
+
+[node name="Fire3" type="GPUParticles3D" parent="."]
+position = Vector3(3, 12.5, 66)
+amount = 26
+lifetime = 1.3
+cast_shadow = 0
+preprocess = 1.5
+process_material = SubResource("r5")
+draw_pass_1 = SubResource("r7")
+visibility_aabb = AABB(-6, -3, -4, 14, 14, 8)
+
+[node name="Smoke3" type="GPUParticles3D" parent="."]
+position = Vector3(3, 15, 66)
+amount = 16
+lifetime = 5.0
+cast_shadow = 0
+preprocess = 5.0
+process_material = SubResource("r6")
+draw_pass_1 = SubResource("r8")
+visibility_aabb = AABB(-8, -3, -4, 26, 26, 8)
+
+[node name="Fire4" type="GPUParticles3D" parent="."]
+position = Vector3(-17, 4, 52)
+amount = 26
+lifetime = 1.3
+cast_shadow = 0
+preprocess = 1.5
+process_material = SubResource("r5")
+draw_pass_1 = SubResource("r7")
+visibility_aabb = AABB(-6, -3, -4, 14, 14, 8)
+
+[node name="Smoke4" type="GPUParticles3D" parent="."]
+position = Vector3(-17, 6.5, 52)
+amount = 16
+lifetime = 5.0
+cast_shadow = 0
+preprocess = 5.0
+process_material = SubResource("r6")
+draw_pass_1 = SubResource("r8")
+visibility_aabb = AABB(-8, -3, -4, 26, 26, 8)
+
+[node name="Fire5" type="GPUParticles3D" parent="."]
+position = Vector3(18, 4.5, 54)
+amount = 26
+lifetime = 1.3
+cast_shadow = 0
+preprocess = 1.5
+process_material = SubResource("r5")
+draw_pass_1 = SubResource("r7")
+visibility_aabb = AABB(-6, -3, -4, 14, 14, 8)
+
+[node name="Smoke5" type="GPUParticles3D" parent="."]
+position = Vector3(18, 7, 54)
+amount = 16
+lifetime = 5.0
+cast_shadow = 0
+preprocess = 5.0
+process_material = SubResource("r6")
+draw_pass_1 = SubResource("r8")
+visibility_aabb = AABB(-8, -3, -4, 26, 26, 8)
+
+[node name="Fireballs" type="GPUParticles3D" parent="."]
+position = Vector3(-30, 5, 60)
+amount = 4
+lifetime = 3.6
+randomness = 1.0
+cast_shadow = 0
+process_material = SubResource("r9")
+draw_pass_1 = SubResource("r10")
+visibility_aabb = AABB(-10, -30, -10, 90, 60, 20)

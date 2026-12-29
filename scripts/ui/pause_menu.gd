@@ -1,6 +1,8 @@
 class_name PauseMenu
-extends CanvasLayer
+extends ModalPanel
 ## Титульный экран и пауза: управление, настройки, сброс прогресса.
+
+signal closed
 
 @onready var _play: Button = $Center/Panel/Margin/Rows/Play
 @onready var _sensitivity: HSlider = $Center/Panel/Margin/Rows/Settings/Sensitivity
@@ -10,7 +12,7 @@ extends CanvasLayer
 
 
 func _ready() -> void:
-	visible = false
+	super()
 	_play.pressed.connect(close)
 	_reset.pressed.connect(_on_reset)
 	_quit.pressed.connect(func() -> void: get_tree().quit())
@@ -21,9 +23,7 @@ func _ready() -> void:
 
 
 func open(is_title: bool = false) -> void:
-	visible = true
-	get_tree().paused = true
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	show_modal()
 	_play.text = "Начать" if is_title else "Продолжить"
 	_reset.text = "Новая игра"
 	_sensitivity.set_value_no_signal(GameState.mouse_sensitivity)
@@ -31,16 +31,9 @@ func open(is_title: bool = false) -> void:
 
 
 func close() -> void:
-	visible = false
-	get_tree().paused = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	hide_modal()
 	GameState.save_game()
-
-
-## Браузер захватывает курсор с задержкой: запрос мог сработать уже при открытом окне.
-func _process(_delta: float) -> void:
-	if visible and Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	closed.emit()
 
 
 func _input(event: InputEvent) -> void:

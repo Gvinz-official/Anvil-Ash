@@ -24,4 +24,6 @@ extends Resource
 @export_group("Погода и звук")
 @export var rain: bool = false
 @export var falling_stars: bool = false
+## Пожары и огненные снаряды у замка.
+@export var siege: bool = false
 @export var ambient_sound: AudioStream

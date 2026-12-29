@@ -1,5 +1,5 @@
 class_name ShopPanel
-extends CanvasLayer
+extends ModalPanel
 ## Окно прилавка: доска заказов, партии на витрине, конец дня. Игра на паузе.
 
 @onready var _header: Label = $Center/Panel/Margin/Rows/Header
@@ -12,27 +12,17 @@ extends CanvasLayer
 
 
 func _ready() -> void:
-	visible = false
+	super()
 
 
 func open() -> void:
-	visible = true
-	get_tree().paused = true
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	show_modal()
 	_paper.play()
 	_refresh()
 
 
 func close() -> void:
-	visible = false
-	get_tree().paused = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-
-
-## Браузер захватывает курсор с задержкой: запрос мог сработать уже при открытом окне.
-func _process(_delta: float) -> void:
-	if visible and Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	hide_modal()
 
 
 func _input(event: InputEvent) -> void:
@@ -45,6 +35,11 @@ func _refresh() -> void:
 	_header.text = "День %d. Монеты: %d. Репутация: %d" % [
 		GameState.day, GameState.money, GameState.reputation
 	]
+	var chapter := Story.get_chapter()
+	if chapter:
+		_header.text += "   Глава %d из %d: %s" % [Story.index + 1, Story.CHAPTERS.size(), chapter.title]
+		if Story.order_done:
+			_header.text += " (продолжение утром)"
 	UIKit.clear(_orders)
 	for order in GameState.board:
 		_orders.add_child(_make_order_card(order))
@@ -77,7 +72,10 @@ func _make_order_card(order: OrderData) -> Control:
 	var rows := VBoxContainer.new()
 	card.add_child(rows)
 	rows.add_child(UIKit.label(order.recipe.item_name, 22, UIKit.ACCENT))
-	rows.add_child(UIKit.label(order.customer_name, 15, UIKit.MUTED))
+	var customer := order.customer_name
+	if order == Story.get_order():
+		customer += ", сюжет"
+	rows.add_child(UIKit.label(customer, 15, UIKit.ACCENT if order == Story.get_order() else UIKit.MUTED))
 	var note := UIKit.label("«%s»" % order.note, 15)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.y = 68
@@ -131,6 +129,5 @@ func _on_end_day() -> void:
 		GameState.day, GameState.day_orders, GameState.day_sales, GameState.day_income
 	]
 	GameState.start_next_day()
-	GameState.notified.emit(summary)
-	_paper.play()
-	_refresh()
+	close()
+	get_tree().call_group("story_panel", "show_morning", summary)

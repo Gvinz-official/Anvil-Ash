@@ -1,0 +1,137 @@
+class_name StoryPanel
+extends ModalPanel
+## Сцены кампании: заставка нового дня, реплики с печатью текста, выбор.
+
+signal finished
+
+const CARD_TIME := 1.5
+const CHARS_PER_SECOND := 45.0
+
+var _pages: Array[StoryPage] = []
+var _page := 0
+var _choice: StoryChapter
+var _typing: Tween
+var _card_tween: Tween
+
+@onready var _card: ColorRect = $Card
+@onready var _card_day: Label = $Card/Rows/Day
+@onready var _card_title: Label = $Card/Rows/Title
+@onready var _card_note: Label = $Card/Rows/Note
+@onready var _box: PanelContainer = $Box
+@onready var _speaker: Label = $Box/Margin/Rows/Speaker
+@onready var _text: Label = $Box/Margin/Rows/Text
+@onready var _hint: Label = $Box/Margin/Rows/Hint
+@onready var _choices: HBoxContainer = $Box/Margin/Rows/Choices
+@onready var _paper: AudioStreamPlayer = $Paper
+
+
+## Заставка дня, затем утренняя сцена главы, если её ещё не показывали.
+func show_morning(note: String = "") -> void:
+	var chapter := Story.get_chapter()
+	var pages := Story.take_intro()
+	_card_day.text = "День %d" % GameState.day
+	_card_title.visible = not pages.is_empty()
+	if chapter:
+		_card_title.text = "Глава %d. %s" % [Story.index + 1, chapter.title]
+	_card_note.text = note
+	_box.visible = false
+	_card.visible = true
+	_card.modulate.a = 1.0
+	show_modal()
+	_card_tween = create_tween()
+	_card_tween.tween_interval(CARD_TIME)
+	_card_tween.tween_property(_card, "modulate:a", 0.0, 0.6)
+	_card_tween.tween_callback(func() -> void:
+		_card.visible = false
+		show_pages(pages)
+	)
+
+
+## Показывает реплики; choice — глава, чей вопрос задать в конце.
+func show_pages(pages: Array[StoryPage], choice: StoryChapter = null) -> void:
+	_pages = pages
+	_choice = choice
+	_page = -1
+	_card.visible = false
+	show_modal()
+	next()
+
+
+func next() -> void:
+	if _card.visible:
+		_card_tween.custom_step(CARD_TIME + 1.0)
+		return
+	if _choices.visible:
+		return
+	if _typing and _typing.is_running():
+		_typing.kill()
+		_text.visible_ratio = 1.0
+		return
+	_page += 1
+	if _page < _pages.size():
+		_show_text(_pages[_page].speaker, _pages[_page].text)
+	elif _choice:
+		_ask()
+	else:
+		_finish()
+
+
+func choose(accepted: bool) -> void:
+	Story.choose(_choice, accepted)
+	_choice = null
+	_finish()
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	var is_click: bool = (
+		event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+	)
+	if is_click and _choices.visible:
+		return
+	if is_click or event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
+		if _choices.visible and event.is_action_pressed("ui_accept"):
+			return
+		get_viewport().set_input_as_handled()
+		next()
+	elif event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if _card.visible or _choices.visible:
+			next()
+			return
+		_page = _pages.size() - 1
+		if _typing:
+			_typing.kill()
+		next()
+
+
+func _show_text(speaker: String, text: String) -> void:
+	_box.visible = true
+	_choices.visible = false
+	_hint.visible = true
+	_speaker.visible = not speaker.is_empty()
+	_speaker.text = speaker
+	_text.text = text
+	_text.visible_ratio = 0.0
+	_paper.play()
+	_typing = create_tween()
+	_typing.tween_property(_text, "visible_ratio", 1.0, text.length() / CHARS_PER_SECOND)
+
+
+func _ask() -> void:
+	_show_text("", _choice.choice_question)
+	_typing.kill()
+	_text.visible_ratio = 1.0
+	_hint.visible = false
+	_choices.visible = true
+	UIKit.clear(_choices)
+	_choices.add_child(UIKit.button(_choice.choice_yes, choose.bind(true)))
+	_choices.add_child(UIKit.button(_choice.choice_no, choose.bind(false)))
+
+
+func _finish() -> void:
+	_box.visible = false
+	_choices.visible = false
+	hide_modal()
+	finished.emit()

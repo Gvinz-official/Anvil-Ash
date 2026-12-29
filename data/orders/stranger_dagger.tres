@@ -8,8 +8,8 @@
 script = ExtResource("script")
 id = &"stranger_dagger"
 customer_name = "Незнакомец"
-recipe = ExtResource("recipe")
 note = "Сделайте тихо и сделайте хорошо."
-required_quality = 75.0
-reward = 120
+recipe = ExtResource("recipe")
+required_quality = 65.0
+reward = 150
 atmosphere = ExtResource("atmosphere")

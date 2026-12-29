@@ -86,7 +86,6 @@ item_name = "Звёздный клинок"
 category = 3
 metal_type = ExtResource("metal")
 base_price = 0
-required_reputation = 10
 needs_tempering = true
 hit_zones_count = 6
 is_unique_unsellable = true

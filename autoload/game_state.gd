@@ -33,11 +33,6 @@ const RECIPES: Array[CraftRecipe] = [
 	preload("res://data/recipes/round_shield.tres"),
 	preload("res://data/recipes/short_sword.tres"),
 ]
-const STARTING_ORDERS: Array[OrderData] = [
-	preload("res://data/orders/farmer_horseshoe.tres"),
-	preload("res://data/orders/guard_helmet.tres"),
-	preload("res://data/orders/stranger_dagger.tres"),
-]
 const LEGEND_ORDER: OrderData = preload("res://data/orders/star_blade.tres")
 const SAVED_KEYS: Array[String] = [
 	"money", "reputation", "day", "certified", "stock", "legend_quality", "legend_attempts",
@@ -88,7 +83,7 @@ var _generator := OrderGenerator.new()
 
 func _ready() -> void:
 	volume = volume
-	board.assign(STARTING_ORDERS)
+	_fill_board()
 
 
 func _process(delta: float) -> void:
@@ -128,23 +123,24 @@ func complete_order(quality: float) -> int:
 	money += payment
 	day_income += payment
 	day_orders += 1
+	var is_story := order == Story.get_order()
+	var chapter := Story.get_chapter()
 	board.erase(order)
 	active_order = null
 	board_changed.emit()
+	if is_story:
+		get_tree().call_group(
+			"story_panel", "show_pages", Story.complete(quality), chapter if chapter.choice_flag else null
+		)
 	if get_unlocked_recipes().size() > known:
 		notified.emit("Репутация растёт: новые изделия появятся в заказах завтра")
-	if is_legend_available() and LEGEND_ORDER not in board:
-		notified.emit("Над холмом что-то блеснуло. Загляните на доску завтра")
 	save_game()
 	return payment
 
 
-func is_legend_available() -> bool:
-	return legend_quality <= 0.0 and reputation >= LEGEND_ORDER.recipe.required_reputation
-
-
 func complete_legend(quality: float) -> void:
 	legend_quality = quality
+	Story.complete(quality)
 	board.erase(LEGEND_ORDER)
 	active_order = null
 	board_changed.emit()
@@ -191,6 +187,7 @@ func buy_batch(recipe: CraftRecipe) -> void:
 func start_next_day() -> void:
 	shop_open = false
 	day += 1
+	Story.advance()
 	day_income = 0
 	day_orders = 0
 	day_sales = 0
@@ -206,6 +203,7 @@ func save_game() -> void:
 	var file := ConfigFile.new()
 	for key: String in SAVED_KEYS:
 		file.set_value("progress", key, get(key))
+	Story.write_save(file)
 	file.set_value("settings", "mouse_sensitivity", mouse_sensitivity)
 	file.set_value("settings", "volume", volume)
 	file.save(SAVE_PATH)
@@ -219,8 +217,8 @@ func load_game() -> void:
 	volume = file.get_value("settings", "volume", volume)
 	for key: String in SAVED_KEYS:
 		set(key, file.get_value("progress", key, get(key)))
-	if day > 1 or reputation > 0:
-		_fill_board()
+	Story.read_save(file)
+	_fill_board()
 	board_changed.emit()
 	stock_changed.emit()
 	legend_changed.emit()
@@ -238,8 +236,9 @@ func reset_progress() -> void:
 	day_income = 0
 	day_orders = 0
 	day_sales = 0
-	board.assign(STARTING_ORDERS)
+	Story.reset()
 	active_order = null
+	_fill_board()
 	money = 0
 	board_changed.emit()
 	stock_changed.emit()
@@ -247,15 +246,15 @@ func reset_progress() -> void:
 	save_game()
 
 
-## Обычные заказы и, если пришло время, легендарный сверх них.
+## Сюжетный заказ, начатый обычный и новые, всего BOARD_SIZE.
 func _fill_board() -> void:
 	board.clear()
-	if active_order and active_order != LEGEND_ORDER:
+	if Story.get_order():
+		board.append(Story.get_order())
+	if active_order and active_order not in board:
 		board.append(active_order)
 	while board.size() < BOARD_SIZE:
 		board.append(_generator.generate(get_unlocked_recipes(), reputation, board))
-	if is_legend_available():
-		board.append(LEGEND_ORDER)
 
 
 func _sell_one() -> void:

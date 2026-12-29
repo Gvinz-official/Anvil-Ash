@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="StoryChapter" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/story_chapter.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/resources/story_page.gd" id="page"]
+[ext_resource type="Resource" path="res://data/orders/ruta_sword.tres" id="order"]
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("page")
+speaker = "Рута"
+text = "Сидеть за стеной можно ещё день. Потом они подтащат таран. Поэтому на рассвете мы выйдем сами: девять человек, одни ворота, их обоз."
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("page")
+speaker = "Рута"
+text = "Мой меч сломался вчера о чужой щит. Хороший, кстати, был щит. Мне нужен клинок, который не подведёт. От него зависит, сколько нас вернётся."
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("page")
+speaker = ""
+text = "На рассвете ворота открылись. Обоз горел до полудня, и Вольный Клин ушёл за холмы, бросив телеги."
+
+[sub_resource type="Resource" id="p4"]
+script = ExtResource("page")
+speaker = "Рута"
+text = "Вернулись семеро. Меч дрогнул на третьем ударе, но не сломался. Двоих мы похороним у реки. Без вашей стали хоронили бы всех."
+
+[sub_resource type="Resource" id="p5"]
+script = ExtResource("page")
+speaker = ""
+text = "На рассвете ворота открылись. Обоз горел до полудня, и Вольный Клин ушёл за холмы, бросив телеги."
+
+[sub_resource type="Resource" id="p6"]
+script = ExtResource("page")
+speaker = "Рута"
+text = "Вернулись все девять. Все, понимаете? Меч прошёл через их строй, как через рожь. Это вам от заставы, и не спорьте."
+
+[resource]
+script = ExtResource("script")
+title = "Вылазка"
+order = ExtResource("order")
+sets_mood = true
+intro = Array[ExtResource("page")]([SubResource("p1"), SubResource("p2")])
+success = Array[ExtResource("page")]([SubResource("p3"), SubResource("p4")])
+great = Array[ExtResource("page")]([SubResource("p5"), SubResource("p6")])
+great_quality = 85.0
+great_bonus = 100
+visitor_name = "Рута"
+visitor_color = Color(0.36, 0.12, 0.1, 1)
+visitor_headwear = 2
+visitor_waiting = "Меч длинный, держите жар по всей длине и не спешите с отпуском. Рассвет подождёт. Хотя нет, не подождёт."
+visitor_done = "Тихо-то как. Послушайте. Ни одного барабана."

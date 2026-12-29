@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="StoryChapter" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/story_chapter.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/resources/story_page.gd" id="page"]
+[ext_resource type="Resource" path="res://data/orders/farmer_horseshoe.tres" id="order"]
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("page")
+speaker = ""
+text = "Горн в Пепельном Броде не топили с осени. Мастер Бран ушёл в горы и не вернулся. На наковальне остались молот, ключ от лавки и записка."
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("page")
+speaker = "Записка Брана"
+text = "Кузница теперь твоя. Начинай с подков: лошади честнее людей, плохую работу покажут сразу. К ужину меня не жди."
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("page")
+speaker = "Тихон"
+text = "Дым из трубы! Я уж думал, показалось. Кобыла у меня захромала, а завтра на ярмарку. Возьмёшься за подкову?"
+
+[sub_resource type="Resource" id="p4"]
+script = ExtResource("page")
+speaker = "Тихон"
+text = "Держится. Скажу в деревне, что кузница снова работает. Жди гостей."
+
+[sub_resource type="Resource" id="p5"]
+script = ExtResource("page")
+speaker = "Тихон"
+text = "Как влитая! Бран такие ковал разве что под хорошее настроение. Скажу в деревне, пусть несут всё, что сломано."
+
+[resource]
+script = ExtResource("script")
+title = "Холодный горн"
+order = ExtResource("order")
+sets_mood = false
+intro = Array[ExtResource("page")]([SubResource("p1"), SubResource("p2"), SubResource("p3")])
+success = Array[ExtResource("page")]([SubResource("p4")])
+great = Array[ExtResource("page")]([SubResource("p5")])
+great_quality = 85.0
+great_bonus = 0
+visitor_name = "Тихон"
+visitor_color = Color(0.42, 0.36, 0.2, 1)
+visitor_headwear = 0
+visitor_waiting = "Заказ на доске у прилавка. Железо на стеллаже, а дальше горн тебе подскажет цветом: оранжевое куётся, вишнёвое крошится."
+visitor_done = "Кобыла уже бодрее меня. Отдыхай, завтра народу прибавится."

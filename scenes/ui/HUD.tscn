@@ -53,7 +53,7 @@ bbcode_enabled = true
 fit_content = true
 scroll_active = false
 
-[node name="Bottom" type="VBoxContainer" parent="."]
+[node name="Bottom" type="VBoxContainer" parent="." groups=["hud_hints"]]
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0

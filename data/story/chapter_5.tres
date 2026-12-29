@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="StoryChapter" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/story_chapter.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/resources/story_page.gd" id="page"]
+[ext_resource type="Resource" path="res://data/orders/ruta_shield.tres" id="order"]
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("page")
+speaker = ""
+text = "Утро началось с барабанов. Вольный Клин встал под замком, и небо над башнями стало рыжим."
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("page")
+speaker = "Рута"
+text = "Вашего гостя взяли у брода. Молчит и просит передать, что не в обиде. Странный лазутчик."
+requires_flag = &"told_ruta"
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("page")
+speaker = "Рута"
+text = "Гостя вашего так и не нашли. Зато кто-то ночью перерезал постромки у двух осадных телег. Вы ничего об этом не знаете, верно?"
+unless_flag = &"told_ruta"
+
+[sub_resource type="Resource" id="p4"]
+script = ExtResource("page")
+speaker = "Рута"
+text = "Щиты кончаются быстрее, чем стрелы у них. Нужен крепкий, с умбоном. Если выдержит ворота, выдержит и день."
+
+[sub_resource type="Resource" id="p5"]
+script = ExtResource("page")
+speaker = "Рута"
+text = "Не красавец, но дерево за ним уже не дрожит. Ворота стоят."
+
+[sub_resource type="Resource" id="p6"]
+script = ExtResource("page")
+speaker = "Рута"
+text = "В него попал камень с телеги. Щит цел, боец ругается, значит, тоже цел. Ворота стоят."
+
+[resource]
+script = ExtResource("script")
+title = "Щит у ворот"
+order = ExtResource("order")
+sets_mood = true
+intro = Array[ExtResource("page")]([SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4")])
+success = Array[ExtResource("page")]([SubResource("p5")])
+great = Array[ExtResource("page")]([SubResource("p6")])
+great_quality = 85.0
+great_bonus = 0
+visitor_name = "Рута"
+visitor_color = Color(0.36, 0.12, 0.1, 1)
+visitor_headwear = 2
+visitor_waiting = "Слышите барабаны? Когда замолчат, будет хуже. Куйте."
+visitor_done = "Сегодня мы их удержали. Завтра надо бить самим."

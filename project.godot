@@ -8,6 +8,7 @@ config/features=PackedStringArray("4.3", "Forward Plus")
 
 [autoload]
 
+Story="*res://autoload/story.gd"
 GameState="*res://autoload/game_state.gd"
 
 [display]

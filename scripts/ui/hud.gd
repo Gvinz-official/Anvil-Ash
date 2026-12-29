@@ -67,6 +67,8 @@ func _get_goal(item: Workpiece) -> String:
 		return ""
 	if GameState.active_order:
 		return ""
+	if Story.order_done and Story.get_chapter():
+		return "Глава завершена. Закончите день у прилавка или возьмите ещё заказ"
 	if GameState.board.is_empty():
 		return "Заказы на сегодня кончились — завершите день у прилавка"
 	return "Выберите заказ у прилавка"

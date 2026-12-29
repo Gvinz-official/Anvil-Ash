@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="StoryChapter" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/story_chapter.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/resources/story_page.gd" id="page"]
+[ext_resource type="Resource" path="res://data/orders/stranger_dagger.tres" id="order"]
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("page")
+speaker = ""
+text = "За полночь в дверь постучали три раза, с паузой. Так стучал только Бран."
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("page")
+speaker = "Незнакомец"
+text = "Не гасите лампу. Меня зовут Кай. Мне нужен кинжал, и мне нельзя попадаться страже. Одно из другого не следует, но звучит, понимаю, скверно."
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("page")
+speaker = ""
+text = "На его ремне пряжка с клеймом: наковальня и язык пламени. Клеймо этой кузницы."
+
+[sub_resource type="Resource" id="p4"]
+script = ExtResource("page")
+speaker = "Кай"
+text = "Хорошая сталь. Мастер был прав насчёт вас. Нет, сейчас не спрашивайте. Когда смогу, вернусь и расскажу."
+
+[sub_resource type="Resource" id="p5"]
+script = ExtResource("page")
+speaker = "Рута"
+text = "Доброе утро. Ночью через брод прошёл человек в капюшоне. Следы ведут к вашей двери."
+
+[resource]
+script = ExtResource("script")
+title = "Ночной гость"
+order = ExtResource("order")
+sets_mood = true
+intro = Array[ExtResource("page")]([SubResource("p1"), SubResource("p2"), SubResource("p3")])
+success = Array[ExtResource("page")]([SubResource("p4"), SubResource("p5")])
+great = Array[ExtResource("page")]([])
+great_quality = 85.0
+great_bonus = 0
+choice_question = "Рута ждёт ответа. Кай ещё не мог уйти далеко."
+choice_yes = "Рассказать про Кая"
+choice_no = "Сказать, что никого не было"
+choice_flag = &"told_ruta"
+visitor_name = "Кай"
+visitor_color = Color(0.13, 0.15, 0.24, 1)
+visitor_headwear = 3
+visitor_waiting = "После закалки сталь хрупкая, как лёд. Подержите её на углях без мехов, пока не станет соломенной. Так учил мастер."
+visitor_done = "Меня здесь не было."

@@ -7,9 +7,9 @@
 [resource]
 script = ExtResource("script")
 id = &"farmer_horseshoe"
-customer_name = "Фермер"
-recipe = ExtResource("recipe")
+customer_name = "Тихон"
 note = "Кобыла захромала, а завтра на ярмарку."
+recipe = ExtResource("recipe")
 required_quality = 50.0
-reward = 20
+reward = 25
 atmosphere = ExtResource("atmosphere")

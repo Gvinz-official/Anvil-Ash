@@ -1,5 +1,5 @@
 extends Node3D
-## Корень игры: загружает сохранение и показывает титульный экран.
+## Корень игры: загружает сохранение, показывает титульный экран и первую сцену.
 
 
 func _ready() -> void:
@@ -8,4 +8,11 @@ func _ready() -> void:
 		return
 	GameState.load_game()
 	GameState.saving_enabled = true
-	($PauseMenu as PauseMenu).open(true)
+	var menu: PauseMenu = $PauseMenu
+	menu.open(true)
+	menu.closed.connect(_on_started, CONNECT_ONE_SHOT)
+
+
+func _on_started() -> void:
+	if Story.get_chapter() and not Story.intro_seen:
+		($StoryPanel as StoryPanel).show_morning()

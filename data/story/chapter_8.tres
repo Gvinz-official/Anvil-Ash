@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="StoryChapter" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/story_chapter.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/resources/story_page.gd" id="page"]
+[ext_resource type="Resource" path="res://data/orders/star_blade.tres" id="order"]
+
+[sub_resource type="Resource" id="p1"]
+script = ExtResource("page")
+speaker = ""
+text = "Она упала за холмом беззвучно, и ночь на миг стала днём. К утру в воронке остыл слиток, синий, как лёд на реке."
+
+[sub_resource type="Resource" id="p2"]
+script = ExtResource("page")
+speaker = "Веда"
+text = "Вся деревня смотрела. Никто не тронул, хотя мальчишки, конечно, пытались. Это твоё. Все так решили."
+
+[sub_resource type="Resource" id="p3"]
+script = ExtResource("page")
+speaker = ""
+text = "Металла хватит на один клинок. Ошибку можно переплавить, но сталь признает только почти безупречную работу."
+
+[resource]
+script = ExtResource("script")
+title = "Звезда"
+order = ExtResource("order")
+sets_mood = true
+intro = Array[ExtResource("page")]([SubResource("p1"), SubResource("p2"), SubResource("p3")])
+success = Array[ExtResource("page")]([])
+great = Array[ExtResource("page")]([])
+great_quality = 85.0
+great_bonus = 0
+visitor_name = "Веда"
+visitor_color = Color(0.3, 0.38, 0.28, 1)
+visitor_headwear = 1
+visitor_waiting = "Не торопись. Если не выйдет, звезда подождёт. Она и так долго летела."
+visitor_done = "Красивый. Жаль, что рожь им не жнут."

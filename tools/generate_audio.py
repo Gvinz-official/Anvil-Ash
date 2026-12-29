@@ -123,6 +123,15 @@ def main():
     save("loop_day", band(noise(12), 150, 700) * swell(12, 2, 0.4) * 0.08 + scatter(12, 16, bird), 0.4)
     wind = band(noise(12), 120, 520) * swell(12, 3, 0.5)
     save("loop_evening", wind * 0.5 + band(noise(12), 1200, 9000) * 0.22 + scatter(12, 1, bell) * 0.1, 0.5)
+    drum = lambda: thump(70, 7, 0.9) * rng.uniform(0.5, 1)
+    siege = np.zeros(12 * RATE)
+    for beat in range(12):
+        for shift, power in ((0, 1.0), (0.32, 0.55)):
+            hit = drum() * power
+            siege[(int((beat + shift) * RATE) + np.arange(len(hit))) % len(siege)] += hit
+    boom = lambda: band(noise(1.6), 30, 260) * np.exp(-t(1.6) * 2.6)
+    save("loop_siege", band(siege, 30, 300) * 0.5 + scatter(12, 4, boom) * 0.7 + wind * 0.25
+         + scatter(12, 90, crackle) * 0.12, 0.55)
     save("loop_night", wind * 0.2 + scatter(12, 14, cricket) * 0.07, 0.3)
 
 
