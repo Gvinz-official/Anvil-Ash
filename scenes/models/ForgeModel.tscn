@@ -1,0 +1,297 @@
+[gd_scene load_steps=32 format=3]
+
+[ext_resource type="Material" path="res://assets/materials/stone_dark.tres" id="e1"]
+[ext_resource type="Material" path="res://assets/materials/stone.tres" id="e2"]
+[ext_resource type="Material" path="res://assets/materials/ash.tres" id="e3"]
+[ext_resource type="Material" path="res://assets/materials/stone_light.tres" id="e4"]
+[ext_resource type="Material" path="res://assets/materials/brick.tres" id="e5"]
+[ext_resource type="Material" path="res://assets/materials/wood_dark.tres" id="e6"]
+[ext_resource type="Material" path="res://assets/materials/wood.tres" id="e7"]
+[ext_resource type="Material" path="res://assets/materials/leather.tres" id="e8"]
+[ext_resource type="Material" path="res://assets/materials/iron.tres" id="e9"]
+
+[sub_resource type="BoxMesh" id="r1"]
+material = ExtResource("e1")
+size = Vector3(1.56, 0.84, 1.16)
+
+[sub_resource type="BoxMesh" id="r2"]
+material = ExtResource("e2")
+size = Vector3(1.64, 0.22, 0.24)
+
+[sub_resource type="BoxMesh" id="r3"]
+material = ExtResource("e2")
+size = Vector3(0.26, 0.22, 0.76)
+
+[sub_resource type="BoxMesh" id="r4"]
+material = ExtResource("e3")
+size = Vector3(1.12, 0.02, 0.74)
+
+[sub_resource type="BoxMesh" id="r5"]
+material = ExtResource("e3")
+size = Vector3(0.5, 0.36, 0.04)
+
+[sub_resource type="BoxMesh" id="r6"]
+material = ExtResource("e4")
+size = Vector3(0.66, 0.12, 0.1)
+
+[sub_resource type="BoxMesh" id="r7"]
+material = ExtResource("e4")
+size = Vector3(0.2, 0.15, 0.06)
+
+[sub_resource type="BoxMesh" id="r8"]
+material = ExtResource("e2")
+size = Vector3(0.2, 0.15, 0.06)
+
+[sub_resource type="BoxMesh" id="r9"]
+material = ExtResource("e5")
+size = Vector3(0.2, 0.15, 0.06)
+
+[sub_resource type="BoxMesh" id="r10"]
+material = ExtResource("e4")
+size = Vector3(0.06, 0.15, 0.21)
+
+[sub_resource type="BoxMesh" id="r11"]
+material = ExtResource("e2")
+size = Vector3(0.06, 0.15, 0.21)
+
+[sub_resource type="BoxMesh" id="r12"]
+material = ExtResource("e5")
+size = Vector3(0.06, 0.15, 0.21)
+
+[sub_resource type="BoxMesh" id="r13"]
+material = ExtResource("e2")
+size = Vector3(0.16, 1.1, 0.16)
+
+[sub_resource type="CylinderMesh" id="r14"]
+material = ExtResource("e5")
+top_radius = 0.36
+bottom_radius = 1.12
+height = 0.75
+radial_segments = 4
+rings = 1
+
+[sub_resource type="BoxMesh" id="r15"]
+material = ExtResource("e1")
+size = Vector3(1.66, 0.09, 1.66)
+
+[sub_resource type="BoxMesh" id="r16"]
+material = ExtResource("e5")
+size = Vector3(0.52, 3.2, 0.52)
+
+[sub_resource type="BoxMesh" id="r17"]
+material = ExtResource("e1")
+size = Vector3(0.66, 0.14, 0.66)
+
+[sub_resource type="BoxMesh" id="r18"]
+material = ExtResource("e6")
+size = Vector3(0.05, 0.6, 0.05)
+
+[sub_resource type="BoxMesh" id="r19"]
+material = ExtResource("e7")
+size = Vector3(0.66, 0.04, 0.44)
+
+[sub_resource type="BoxMesh" id="r20"]
+material = ExtResource("e8")
+size = Vector3(0.56, 0.24, 0.38)
+
+[sub_resource type="BoxMesh" id="r21"]
+material = ExtResource("e6")
+size = Vector3(0.3, 0.035, 0.05)
+
+[sub_resource type="CylinderMesh" id="r22"]
+material = ExtResource("e9")
+top_radius = 0.03
+bottom_radius = 0.07
+height = 0.32
+radial_segments = 8
+rings = 1
+
+[node name="ForgeModel" type="Node3D"]
+
+[node name="Base" type="MeshInstance3D" parent="."]
+mesh = SubResource("r1")
+position = Vector3(0, 0.42, 0)
+
+[node name="Rim" type="MeshInstance3D" parent="."]
+mesh = SubResource("r2")
+position = Vector3(0, 0.94, -0.49)
+
+[node name="Rim2" type="MeshInstance3D" parent="."]
+mesh = SubResource("r2")
+position = Vector3(0, 0.94, 0.49)
+
+[node name="RimSide" type="MeshInstance3D" parent="."]
+mesh = SubResource("r3")
+position = Vector3(-0.69, 0.94, 0)
+
+[node name="RimSide2" type="MeshInstance3D" parent="."]
+mesh = SubResource("r3")
+position = Vector3(0.69, 0.94, 0)
+
+[node name="Hearth" type="MeshInstance3D" parent="."]
+mesh = SubResource("r4")
+position = Vector3(0, 0.97, 0)
+
+[node name="AshPit" type="MeshInstance3D" parent="."]
+mesh = SubResource("r5")
+position = Vector3(0, 0.3, 0.575)
+
+[node name="Lintel" type="MeshInstance3D" parent="."]
+mesh = SubResource("r6")
+position = Vector3(0, 0.54, 0.58)
+
+[node name="Brick" type="MeshInstance3D" parent="."]
+mesh = SubResource("r7")
+position = Vector3(-0.6438, 0.1, 0.575)
+
+[node name="Brick2" type="MeshInstance3D" parent="."]
+mesh = SubResource("r8")
+position = Vector3(-0.4246, 0.1, 0.575)
+
+[node name="Brick3" type="MeshInstance3D" parent="."]
+mesh = SubResource("r8")
+position = Vector3(0.4251, 0.1, 0.575)
+
+[node name="Brick4" type="MeshInstance3D" parent="."]
+mesh = SubResource("r7")
+position = Vector3(0.6222, 0.1, 0.575)
+
+[node name="Brick5" type="MeshInstance3D" parent="."]
+mesh = SubResource("r7")
+position = Vector3(-0.6004, 0.3, 0.575)
+
+[node name="Brick6" type="MeshInstance3D" parent="."]
+mesh = SubResource("r9")
+position = Vector3(-0.3744, 0.3, 0.575)
+
+[node name="Brick7" type="MeshInstance3D" parent="."]
+mesh = SubResource("r9")
+position = Vector3(-0.6314, 0.5, 0.575)
+
+[node name="Brick8" type="MeshInstance3D" parent="."]
+mesh = SubResource("r7")
+position = Vector3(-0.5993, 0.7, 0.575)
+
+[node name="Brick9" type="MeshInstance3D" parent="."]
+mesh = SubResource("r8")
+position = Vector3(-0.3996, 0.7, 0.575)
+
+[node name="Brick10" type="MeshInstance3D" parent="."]
+mesh = SubResource("r9")
+position = Vector3(0.3868, 0.7, 0.575)
+
+[node name="SideBrick" type="MeshInstance3D" parent="."]
+mesh = SubResource("r10")
+position = Vector3(0.775, 0.12, -0.35)
+
+[node name="SideBrick2" type="MeshInstance3D" parent="."]
+mesh = SubResource("r10")
+position = Vector3(0.775, 0.12, -0.1)
+
+[node name="SideBrick3" type="MeshInstance3D" parent="."]
+mesh = SubResource("r10")
+position = Vector3(0.775, 0.12, 0.4)
+
+[node name="SideBrick4" type="MeshInstance3D" parent="."]
+mesh = SubResource("r10")
+position = Vector3(0.775, 0.32, -0.35)
+
+[node name="SideBrick5" type="MeshInstance3D" parent="."]
+mesh = SubResource("r11")
+position = Vector3(0.775, 0.32, -0.1)
+
+[node name="SideBrick6" type="MeshInstance3D" parent="."]
+mesh = SubResource("r10")
+position = Vector3(0.775, 0.32, 0.15)
+
+[node name="SideBrick7" type="MeshInstance3D" parent="."]
+mesh = SubResource("r11")
+position = Vector3(0.775, 0.52, -0.35)
+
+[node name="SideBrick8" type="MeshInstance3D" parent="."]
+mesh = SubResource("r10")
+position = Vector3(0.775, 0.52, -0.1)
+
+[node name="SideBrick9" type="MeshInstance3D" parent="."]
+mesh = SubResource("r12")
+position = Vector3(0.775, 0.52, 0.15)
+
+[node name="SideBrick10" type="MeshInstance3D" parent="."]
+mesh = SubResource("r10")
+position = Vector3(0.775, 0.52, 0.4)
+
+[node name="SideBrick11" type="MeshInstance3D" parent="."]
+mesh = SubResource("r12")
+position = Vector3(0.775, 0.72, -0.35)
+
+[node name="SideBrick12" type="MeshInstance3D" parent="."]
+mesh = SubResource("r10")
+position = Vector3(0.775, 0.72, -0.1)
+
+[node name="Post" type="MeshInstance3D" parent="."]
+mesh = SubResource("r13")
+position = Vector3(-0.68, 1.58, -0.46)
+
+[node name="Post2" type="MeshInstance3D" parent="."]
+mesh = SubResource("r13")
+position = Vector3(0.68, 1.58, -0.46)
+
+[node name="Hood" type="MeshInstance3D" parent="."]
+mesh = SubResource("r14")
+position = Vector3(0, 2.45, -0.08)
+rotation = Vector3(0, 0.7854, 0)
+
+[node name="HoodRim" type="MeshInstance3D" parent="."]
+mesh = SubResource("r15")
+position = Vector3(0, 2.07, -0.08)
+
+[node name="Chimney" type="MeshInstance3D" parent="."]
+mesh = SubResource("r16")
+position = Vector3(0, 4.3, -0.08)
+
+[node name="ChimneyTop" type="MeshInstance3D" parent="."]
+mesh = SubResource("r17")
+position = Vector3(0, 5.9, -0.08)
+
+[node name="Bellows" type="Node3D" parent="."]
+position = Vector3(-1.3, 0.62, 0.05)
+
+[node name="Leg" type="MeshInstance3D" parent="Bellows"]
+mesh = SubResource("r18")
+position = Vector3(-0.25, -0.32, -0.17)
+
+[node name="Leg2" type="MeshInstance3D" parent="Bellows"]
+mesh = SubResource("r18")
+position = Vector3(-0.25, -0.32, 0.17)
+
+[node name="Leg3" type="MeshInstance3D" parent="Bellows"]
+mesh = SubResource("r18")
+position = Vector3(0.25, -0.32, -0.17)
+
+[node name="Leg4" type="MeshInstance3D" parent="Bellows"]
+mesh = SubResource("r18")
+position = Vector3(0.25, -0.32, 0.17)
+
+[node name="Bottom" type="MeshInstance3D" parent="Bellows"]
+mesh = SubResource("r19")
+
+[node name="Leather" type="MeshInstance3D" parent="Bellows"]
+mesh = SubResource("r20")
+position = Vector3(-0.02, 0.13, 0)
+
+[node name="Top" type="Node3D" parent="Bellows"]
+position = Vector3(0.33, 0.04, 0)
+rotation = Vector3(0, 0, -0.35)
+
+[node name="Board" type="MeshInstance3D" parent="Bellows/Top"]
+mesh = SubResource("r19")
+position = Vector3(-0.33, 0, 0)
+
+[node name="Handle" type="MeshInstance3D" parent="Bellows/Top"]
+mesh = SubResource("r21")
+position = Vector3(-0.78, 0, 0)
+
+[node name="Nozzle" type="MeshInstance3D" parent="Bellows"]
+mesh = SubResource("r22")
+position = Vector3(0.46, 0.06, 0)
+rotation = Vector3(0, 0, -1.361)

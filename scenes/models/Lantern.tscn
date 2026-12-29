@@ -1,0 +1,61 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Material" path="res://assets/materials/lamp_glow.tres" id="e1"]
+[ext_resource type="Material" path="res://assets/materials/iron.tres" id="e2"]
+
+[sub_resource type="BoxMesh" id="r1"]
+material = ExtResource("e1")
+size = Vector3(0.12, 0.16, 0.12)
+
+[sub_resource type="BoxMesh" id="r2"]
+material = ExtResource("e2")
+size = Vector3(0.17, 0.03, 0.17)
+
+[sub_resource type="BoxMesh" id="r3"]
+material = ExtResource("e2")
+size = Vector3(0.16, 0.03, 0.16)
+
+[sub_resource type="BoxMesh" id="r4"]
+material = ExtResource("e2")
+size = Vector3(0.014, 0.17, 0.014)
+
+[node name="Lantern" type="Node3D"]
+
+[node name="Glass" type="MeshInstance3D" parent="."]
+mesh = SubResource("r1")
+cast_shadow = 0
+
+[node name="Cap" type="MeshInstance3D" parent="."]
+mesh = SubResource("r2")
+position = Vector3(0, 0.095, 0)
+cast_shadow = 0
+
+[node name="Base" type="MeshInstance3D" parent="."]
+mesh = SubResource("r3")
+position = Vector3(0, -0.095, 0)
+cast_shadow = 0
+
+[node name="Bar" type="MeshInstance3D" parent="."]
+mesh = SubResource("r4")
+position = Vector3(-0.065, 0, -0.065)
+cast_shadow = 0
+
+[node name="Bar2" type="MeshInstance3D" parent="."]
+mesh = SubResource("r4")
+position = Vector3(-0.065, 0, 0.065)
+cast_shadow = 0
+
+[node name="Bar3" type="MeshInstance3D" parent="."]
+mesh = SubResource("r4")
+position = Vector3(0.065, 0, -0.065)
+cast_shadow = 0
+
+[node name="Bar4" type="MeshInstance3D" parent="."]
+mesh = SubResource("r4")
+position = Vector3(0.065, 0, 0.065)
+cast_shadow = 0
+
+[node name="Light" type="OmniLight3D" parent="."]
+light_color = Color(1, 0.68, 0.36, 1)
+light_energy = 1.0
+omni_range = 4.5

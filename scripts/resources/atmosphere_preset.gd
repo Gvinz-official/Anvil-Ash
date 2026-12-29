@@ -5,6 +5,7 @@ extends Resource
 @export var id: StringName
 @export var display_name: String
 @export var sky_color: Color = Color.SKY_BLUE
+@export var horizon_color: Color = Color.LIGHT_BLUE
 @export var ambient_color: Color = Color.WHITE
 @export var ambient_energy: float = 0.5
 
@@ -18,5 +19,6 @@ extends Resource
 @export var fog_color: Color = Color.GRAY
 @export var fog_density: float = 0.0
 
-@export_group("Звук")
+@export_group("Погода и звук")
+@export var rain: bool = false
 @export var ambient_sound: AudioStream

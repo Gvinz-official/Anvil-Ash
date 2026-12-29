@@ -1,17 +1,21 @@
-[gd_resource type="Resource" script_class="AtmospherePreset" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="AtmospherePreset" load_steps=3 format=3]
 
+[ext_resource type="AudioStream" path="res://assets/audio/loop_evening.wav" id="sound"]
 [ext_resource type="Script" path="res://scripts/resources/atmosphere_preset.gd" id="script"]
 
 [resource]
 script = ExtResource("script")
 id = &"alarm_evening"
 display_name = "Тревожный вечер"
-sky_color = Color(0.45, 0.16, 0.12, 1)
-ambient_color = Color(0.6, 0.35, 0.32, 1)
-ambient_energy = 0.35
+sky_color = Color(0.2, 0.09, 0.14, 1)
+horizon_color = Color(0.75, 0.26, 0.12, 1)
+ambient_color = Color(0.62, 0.42, 0.45, 1)
+ambient_energy = 0.4
 sun_color = Color(1, 0.38, 0.2, 1)
-sun_energy = 0.7
-sun_rotation_degrees = Vector3(-12, 60, 0)
+sun_energy = 0.9
+sun_rotation_degrees = Vector3(-11, 38, 0)
 fog_enabled = true
 fog_color = Color(0.42, 0.22, 0.2, 1)
-fog_density = 0.03
+fog_density = 0.018
+rain = true
+ambient_sound = ExtResource("sound")

@@ -1,14 +1,8 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/stations/material_rack.gd" id="script"]
+[ext_resource type="PackedScene" path="res://scenes/models/RackModel.tscn" id="model"]
 [ext_resource type="PackedScene" path="res://scenes/Workpiece.tscn" id="workpiece"]
-
-[sub_resource type="StandardMaterial3D" id="mat"]
-albedo_color = Color(0.45, 0.3, 0.18, 1)
-
-[sub_resource type="BoxMesh" id="mesh"]
-material = SubResource("mat")
-size = Vector3(1.4, 1.0, 0.6)
 
 [sub_resource type="BoxShape3D" id="shape"]
 size = Vector3(1.4, 1.0, 0.6)
@@ -19,9 +13,7 @@ script = ExtResource("script")
 station_name = "Стеллаж с заготовками"
 workpiece_scene = ExtResource("workpiece")
 
-[node name="Mesh" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-mesh = SubResource("mesh")
+[node name="Model" parent="." instance=ExtResource("model")]
 
 [node name="Collision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)

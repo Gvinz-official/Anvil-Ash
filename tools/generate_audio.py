@@ -1,0 +1,125 @@
+"""Синтезирует временные звуки в assets/audio. Нужен numpy.
+
+Запуск из корня проекта: python3 tools/generate_audio.py
+Замените любой .wav записанным звуком с тем же именем, и код менять не придётся.
+"""
+import wave
+from pathlib import Path
+
+import numpy as np
+
+RATE = 32000
+OUT = Path("assets/audio")
+rng = np.random.default_rng(7)
+
+
+def t(d):
+    return np.arange(int(d * RATE)) / RATE
+
+
+def noise(d):
+    return rng.uniform(-1, 1, int(d * RATE))
+
+
+def band(x, lo, hi):
+    """Полосовой фильтр через FFT; сигнал считается закольцованным."""
+    f = np.fft.rfftfreq(len(x), 1 / RATE)
+    gain = 1 / (1 + (lo / np.maximum(f, 1)) ** 4) / (1 + (f / hi) ** 4)
+    y = np.fft.irfft(np.fft.rfft(x) * gain, len(x))
+    return y / np.abs(y).max()
+
+
+def metal(freqs, decays, d, click=0.5, click_decay=120):
+    x = t(d)
+    y = sum(np.sin(2 * np.pi * f * x + i) * np.exp(-x * k) / (1 + 0.5 * i)
+            for i, (f, k) in enumerate(zip(freqs, decays)))
+    return y / np.abs(y).max() + band(noise(d), 1500, 9000) * np.exp(-x * click_decay) * click
+
+
+def thump(f, decay, d):
+    x = t(d)
+    return np.sin(2 * np.pi * f * x * np.exp(-x * 6)) * np.exp(-x * decay)
+
+
+def save(name, y, peak=0.85):
+    y = y / np.abs(y).max() * peak
+    with wave.open(str(OUT / f"{name}.wav"), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes((y * 32767).astype("<i2").tobytes())
+
+
+def scatter(d, count, make):
+    """Рассыпает короткие звуки по закольцованной дорожке."""
+    n = int(d * RATE)
+    y = np.zeros(n)
+    for _ in range(count):
+        s = make()
+        y[(rng.integers(n) + np.arange(len(s))) % n] += s
+    return y
+
+
+def swell(d, periods, depth):
+    return 1 - depth + depth * np.sin(2 * np.pi * periods * t(d) / d)
+
+
+def bird():
+    base, d = rng.uniform(2300, 4200), rng.uniform(0.06, 0.13)
+    x = t(d)
+    one = np.sin(2 * np.pi * (base * x + rng.uniform(-6000, 6000) * x**2)) * np.sin(np.pi * x / d)
+    gap = np.zeros(int(rng.uniform(0.03, 0.09) * RATE))
+    return np.concatenate([np.concatenate([one, gap])] * rng.integers(2, 6)) * rng.uniform(0.1, 0.4)
+
+
+def cricket():
+    x = t(0.5)
+    return np.sin(2 * np.pi * 4300 * x) * (np.sin(2 * np.pi * 26 * x) > 0.2) * np.sin(np.pi * x / 0.5)
+
+
+def crackle():
+    d = rng.uniform(0.004, 0.03)
+    return noise(d) * np.exp(-t(d) * 6 / d) * rng.uniform(0.1, 1) ** 2
+
+
+def bell():
+    x = t(3.5)
+    return sum(np.sin(2 * np.pi * 196 * r * x) * np.exp(-x * k) for r, k in
+               ((1, 0.9), (2.0, 1.4), (2.4, 1.8), (3.0, 2.4), (4.5, 3.5)))
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    for i, f in enumerate((640, 600, 685), 1):
+        ring = metal([f, f * 2.76, f * 5.4, f * 8.9], [7, 11, 19, 30], 0.8)
+        save(f"hammer_hot_{i}", ring * 0.7 + np.pad(thump(150, 30, 0.2), (0, len(ring) - int(0.2 * RATE))))
+    save("hammer_cold", metal([190, 430, 910], [26, 34, 50], 0.35) * 0.5 + thump(110, 22, 0.35))
+    save("anvil_ring", metal([1180, 2950, 5400, 8100], [3.2, 5, 8, 12], 1.4, 0.4))
+    save("test_ring", metal([880, 2210, 4300], [2.4, 4, 7], 1.6, 0.4))
+    save("crack", metal([300, 1330, 3170], [40, 55, 70], 0.4, 2.0, 35))
+    save("metal_click", metal([1500, 3900], [32, 45], 0.25, 0.6))
+    save("wood_knock", thump(230, 34, 0.25) + band(noise(0.25), 300, 1500) * np.exp(-t(0.25) * 60) * 0.5)
+    x = t(0.9)
+    save("bellows", band(noise(0.9), 120, 900) * np.sin(np.pi * x / 0.9) ** 1.5, 0.6)
+    x = t(3.0)
+    save("hiss", band(noise(3.0), 1800, 9000) * np.exp(-x * 1.5) * (1 - np.exp(-x * 40))
+         + band(noise(3.0), 200, 900) * np.exp(-x * 2) * 0.5, 0.7)
+    for i in (1, 2, 3):
+        x = t(0.16)
+        save(f"step_{i}", band(noise(0.16), 90, 700 + 150 * i) * np.exp(-x * 34), 0.4)
+    x = t(0.6)
+    coin = metal([2600, 4170, 6900], [9, 12, 18], 0.6, 0.2)
+    save("coin", coin + np.roll(coin, int(0.09 * RATE)) * (x > 0.09) * 0.8, 0.5)
+    x = t(0.25)
+    save("paper", band(noise(0.25), 1500, 8000) * np.sin(np.pi * x / 0.25) * swell(0.25, 5, 0.5), 0.35)
+
+    fire = band(noise(6), 60, 400) * swell(6, 7, 0.25) * 0.35 + scatter(6, 170, crackle)
+    save("loop_fire", fire, 0.6)
+    save("loop_day", band(noise(12), 150, 700) * swell(12, 2, 0.4) * 0.08 + scatter(12, 16, bird), 0.4)
+    wind = band(noise(12), 120, 520) * swell(12, 3, 0.5)
+    save("loop_evening", wind * 0.5 + band(noise(12), 1200, 9000) * 0.22 + scatter(12, 1, bell) * 0.1, 0.5)
+    save("loop_night", wind * 0.2 + scatter(12, 14, cricket) * 0.07, 0.3)
+
+
+if __name__ == "__main__":
+    main()

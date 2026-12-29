@@ -11,6 +11,8 @@ var current_preset: AtmospherePreset
 var _tween: Tween
 
 @onready var _environment: Environment = ($WorldEnvironment as WorldEnvironment).environment
+@onready var _sky: ProceduralSkyMaterial = _environment.sky.sky_material
+@onready var _rain: GPUParticles3D = $Rain
 @onready var _sun: DirectionalLight3D = $Sun
 @onready var _ambience: AudioStreamPlayer = $Ambience
 
@@ -38,7 +40,10 @@ func apply_preset(preset: AtmospherePreset, duration: float = transition_time) -
 		_environment.fog_enabled = true
 
 	var targets: Array[Array] = [
-		[_environment, "background_color", preset.sky_color],
+		[_sky, "sky_top_color", preset.sky_color],
+		[_sky, "sky_horizon_color", preset.horizon_color],
+		[_sky, "ground_horizon_color", preset.horizon_color],
+		[_sky, "ground_bottom_color", preset.sky_color],
 		[_environment, "ambient_light_color", preset.ambient_color],
 		[_environment, "ambient_light_energy", preset.ambient_energy],
 		[_environment, "fog_light_color", preset.fog_color],
@@ -57,6 +62,7 @@ func apply_preset(preset: AtmospherePreset, duration: float = transition_time) -
 			_tween.tween_property(target[0], NodePath(target[1]), target[2], duration)
 		_tween.chain().tween_callback(_environment.set.bind("fog_enabled", preset.fog_enabled))
 
+	_rain.emitting = preset.rain
 	_ambience.stream = preset.ambient_sound
 	if preset.ambient_sound:
 		_ambience.play()

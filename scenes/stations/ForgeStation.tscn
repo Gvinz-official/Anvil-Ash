@@ -1,13 +1,7 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/stations/forge_station.gd" id="script"]
-
-[sub_resource type="StandardMaterial3D" id="mat"]
-albedo_color = Color(0.25, 0.22, 0.2, 1)
-
-[sub_resource type="BoxMesh" id="mesh"]
-material = SubResource("mat")
-size = Vector3(1.6, 1.0, 1.2)
+[ext_resource type="PackedScene" path="res://scenes/models/ForgeModel.tscn" id="model"]
 
 [sub_resource type="BoxShape3D" id="shape"]
 size = Vector3(1.6, 1.0, 1.2)
@@ -63,9 +57,7 @@ collision_layer = 3
 script = ExtResource("script")
 station_name = "Горн"
 
-[node name="Mesh" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-mesh = SubResource("mesh")
+[node name="Model" parent="." instance=ExtResource("model")]
 
 [node name="Collision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)

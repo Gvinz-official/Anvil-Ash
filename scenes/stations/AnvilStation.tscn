@@ -1,14 +1,8 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/stations/anvil_station.gd" id="script"]
+[ext_resource type="PackedScene" path="res://scenes/models/AnvilModel.tscn" id="model"]
 [ext_resource type="PackedScene" path="res://scenes/Hammer.tscn" id="hammer"]
-
-[sub_resource type="StandardMaterial3D" id="mat"]
-albedo_color = Color(0.3, 0.32, 0.36, 1)
-
-[sub_resource type="BoxMesh" id="mesh"]
-material = SubResource("mat")
-size = Vector3(0.9, 0.8, 0.4)
 
 [sub_resource type="BoxShape3D" id="shape"]
 size = Vector3(0.9, 0.8, 0.4)
@@ -63,9 +57,7 @@ collision_layer = 3
 script = ExtResource("script")
 station_name = "Наковальня"
 
-[node name="Mesh" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
-mesh = SubResource("mesh")
+[node name="Model" parent="." instance=ExtResource("model")]
 
 [node name="Collision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)

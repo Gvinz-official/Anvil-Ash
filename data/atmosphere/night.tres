@@ -1,17 +1,21 @@
-[gd_resource type="Resource" script_class="AtmospherePreset" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="AtmospherePreset" load_steps=3 format=3]
 
+[ext_resource type="AudioStream" path="res://assets/audio/loop_night.wav" id="sound"]
 [ext_resource type="Script" path="res://scripts/resources/atmosphere_preset.gd" id="script"]
 
 [resource]
 script = ExtResource("script")
 id = &"night"
 display_name = "Ночь"
-sky_color = Color(0.02, 0.03, 0.07, 1)
-ambient_color = Color(0.25, 0.35, 0.6, 1)
-ambient_energy = 0.15
+sky_color = Color(0.015, 0.025, 0.07, 1)
+horizon_color = Color(0.05, 0.08, 0.17, 1)
+ambient_color = Color(0.32, 0.42, 0.7, 1)
+ambient_energy = 0.28
 sun_color = Color(0.4, 0.55, 1, 1)
-sun_energy = 0.12
-sun_rotation_degrees = Vector3(-40, -30, 0)
+sun_energy = 0.3
+sun_rotation_degrees = Vector3(-38, -28, 0)
 fog_enabled = true
 fog_color = Color(0.03, 0.05, 0.1, 1)
 fog_density = 0.01
+rain = false
+ambient_sound = ExtResource("sound")
