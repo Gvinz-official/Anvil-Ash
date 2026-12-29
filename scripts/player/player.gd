@@ -6,6 +6,7 @@ extends CharacterBody3D
 @export var mouse_sensitivity: float = 0.0025
 
 const EYE_HEIGHT := 1.65
+const FOV := 75.0
 const STEP_LENGTH := 1.5
 const STEPS: Array[AudioStream] = [
 	preload("res://assets/audio/step_1.wav"),
@@ -88,7 +89,7 @@ func get_target_station() -> Station:
 
 
 ## Закрепляет камеру над рабочей зоной станции.
-func enter_focus(station: Station, view: Transform3D) -> void:
+func enter_focus(station: Station, view: Transform3D, fov: float = FOV) -> void:
 	if not _is_camera_moving():
 		_camera_rest = _camera.transform
 		_camera_rest.origin = Vector3.UP * EYE_HEIGHT
@@ -97,6 +98,7 @@ func enter_focus(station: Station, view: Transform3D) -> void:
 	_hud.set_crosshair_visible(false)
 	_camera_tween = create_tween().set_trans(Tween.TRANS_SINE)
 	_camera_tween.tween_property(_camera, "global_transform", view, 0.3)
+	_camera_tween.parallel().tween_property(_camera, "fov", fov, 0.3)
 
 
 func exit_focus() -> void:
@@ -105,6 +107,7 @@ func exit_focus() -> void:
 	_hud.set_crosshair_visible(true)
 	_camera_tween = create_tween().set_trans(Tween.TRANS_SINE)
 	_camera_tween.tween_property(_camera, "transform", _camera_rest, 0.2)
+	_camera_tween.parallel().tween_property(_camera, "fov", FOV, 0.2)
 
 
 func shake(strength: float) -> void:

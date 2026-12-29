@@ -3,6 +3,7 @@ extends Node3D
 ## Заготовка, которую игрок носит между станциями.
 ## Хранит состояние изделия и правила нагрева и ковки; эффекты — дело станций.
 
+const SHADER := preload("res://assets/shaders/hot_metal.gdshader")
 const ROOM_TEMPERATURE := 20.0
 ## Доля разницы температур, теряемая за секунду на воздухе и набираемая в горне.
 const AIR_RATE := 0.02
@@ -70,7 +71,7 @@ var test_hits: int = 0
 var stage_scores: Dictionary = {}
 
 var _builder := ForgeMeshBuilder.new()
-var _material := StandardMaterial3D.new()
+var _material := ShaderMaterial.new()
 var _forge_temperature: float = 0.0
 var _in_liquid := false
 var _liquid_rate: float = 0.0
@@ -94,9 +95,7 @@ func setup(new_recipe: CraftRecipe) -> void:
 
 
 func _ready() -> void:
-	_material.metallic = 0.3
-	_material.roughness = 0.65
-	_material.emission_enabled = true
+	_material.shader = SHADER
 	_rebuild_mesh()
 	_update_glow()
 
@@ -204,6 +203,11 @@ func is_zone_done(zone: int) -> bool:
 ## Центр зоны в локальных координатах заготовки.
 func get_zone_point(zone: int) -> Vector3:
 	return _builder.zone_points[zone]
+
+
+## Габариты изделия в его координатах.
+func get_bounds() -> AABB:
+	return _mesh.get_aabb()
 
 
 ## Ближайшая зона под точкой удара или -1, если это промах.
@@ -504,14 +508,17 @@ func _rebuild_mesh() -> void:
 
 func _update_glow() -> void:
 	var glow := HeatScale.get_glow(temperature)
-	_material.albedo_color = recipe.metal_type.base_color
+	var heat_color := HeatScale.get_color(temperature)
+	var color := recipe.metal_type.base_color
 	var is_awake := is_legendary() and is_tested
 	if is_quenched and recipe.needs_tempering and _temper_peak > 0.0 and not is_awake:
-		_material.albedo_color = HeatScale.get_temper_color(_temper_peak)
-	_material.emission = HeatScale.get_color(temperature)
-	_material.emission_energy_multiplier = 0.8 + glow * 1.2
+		color = HeatScale.get_temper_color(_temper_peak)
+	# Раскалённый металл светит сам и почти не отражает чужой свет.
+	_material.set_shader_parameter("albedo", color.darkened(minf(glow * 1.6, 0.9)))
+	_material.set_shader_parameter("emission", heat_color)
+	_material.set_shader_parameter("emission_energy", 0.8 + glow * 0.45)
 	_glow.visible = glow > 0.0
-	_glow.light_color = _material.emission
+	_glow.light_color = heat_color
 	_glow.light_energy = glow * 1.2
 	if glow <= 0.0 and is_awake:
 		_glow.visible = true

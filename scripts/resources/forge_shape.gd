@@ -25,3 +25,20 @@ func get_width_factor(u: float) -> float:
 	var x := clampf(u, 0.0, 1.0) * (width_profile.size() - 1)
 	var i := mini(int(x), width_profile.size() - 1)
 	return lerpf(width_profile[i], width_profile[mini(i + 1, width_profile.size() - 1)], x - i)
+
+
+## Лист, который куётся в купол: шлем, щит.
+func is_sheet() -> bool:
+	return bend_down
+
+
+## Место, которое изделие занимает за всю ковку: длина и глубина на наковальне, м.
+func get_footprint() -> Vector2:
+	var length := start_size.x
+	if bend_degrees == 0.0 or bend_down:
+		length = maxf(start_size.x, end_size.x)
+	var depth := maxf(start_size.z, end_size.z)
+	if bend_degrees != 0.0 and not bend_down:
+		# Прут сворачивается в дугу и уходит вглубь наковальни.
+		depth = end_size.x * 0.4
+	return Vector2(length, depth)

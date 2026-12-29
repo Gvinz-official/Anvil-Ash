@@ -20,11 +20,20 @@ func interact(player: Player) -> void:
 		_player = player
 		_feedback = ""
 		aim = Vector2.ZERO
-		player.enter_focus(self, _focus_point.global_transform)
+		player.enter_focus(self, _get_view(), _get_view_fov())
 	elif _player:
 		_player.set_power(0.0)
 		_player.exit_focus()
 		_player = null
+
+
+## Откуда смотреть на работу; наследники подстраивают вид под изделие.
+func _get_view() -> Transform3D:
+	return _focus_point.global_transform
+
+
+func _get_view_fov() -> float:
+	return Player.FOV
 
 
 func get_status() -> String:

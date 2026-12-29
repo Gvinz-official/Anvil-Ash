@@ -11,3 +11,4 @@ script = ExtResource("script")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
 visible = false
 omni_range = 1.2
+light_specular = 0.0

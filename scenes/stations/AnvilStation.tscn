@@ -1,8 +1,9 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/stations/anvil_station.gd" id="script"]
 [ext_resource type="PackedScene" path="res://scenes/models/AnvilModel.tscn" id="model"]
 [ext_resource type="PackedScene" path="res://scenes/Hammer.tscn" id="hammer"]
+[ext_resource type="PackedScene" path="res://scenes/models/Tongs.tscn" id="tongs"]
 
 [sub_resource type="BoxShape3D" id="shape"]
 size = Vector3(0.9, 0.8, 0.4)
@@ -72,6 +73,11 @@ transform = Transform3D(1, 0, 0, 0, 0.64, 0.768, 0, -0.768, 0.64, 0, 1.32, 0.42)
 
 [node name="Hammer" parent="." instance=ExtResource("hammer")]
 visible = false
+rotation = Vector3(0, 0.22, 0)
+
+[node name="Tongs" parent="." instance=ExtResource("tongs")]
+visible = false
+rotation = Vector3(-0.12, -1.1, 0)
 
 [node name="MarkerTemplate" type="MeshInstance3D" parent="."]
 visible = false
