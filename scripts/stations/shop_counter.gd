@@ -10,6 +10,7 @@ var _message := ""
 
 
 func _ready() -> void:
+	add_to_group("shop_counter")
 	GameState.board_changed.connect(_update_papers)
 	_update_papers()
 
@@ -20,6 +21,11 @@ func get_prompt(player: Player) -> String:
 
 func get_status() -> String:
 	return _message
+
+
+## Покупатель расплатился.
+func ring_coins() -> void:
+	_coin.play()
 
 
 func on_target_lost() -> void:

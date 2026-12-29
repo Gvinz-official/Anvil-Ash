@@ -14,10 +14,15 @@ const BOUT_ORIGIN := Vector3(-1.5, 0, 12)
 var _sortie: Sortie
 var _bout: Bout
 
+@onready var _village: Village = $Village
+
 
 func _ready() -> void:
 	add_to_group("forge_world")
 	($StoryPanel as StoryPanel).finished.connect(_on_scene_finished)
+	var atmosphere: AtmosphereManager = $AtmosphereManager
+	atmosphere.preset_applied.connect(_village.apply_preset)
+	_village.apply_preset(atmosphere.current_preset)
 	# В тестах сцена вложена в другую, там меню и сохранения не нужны.
 	if get_tree().current_scene != self:
 		return
@@ -71,6 +76,7 @@ func start_bout(item: Workpiece) -> void:
 	_bout.position = BOUT_ORIGIN
 	_bout.finished.connect(_on_bout_finished.bind(item))
 	add_child(_bout)
+	_village.start_bout()
 
 
 func _on_bout_finished(passed: bool, item: Workpiece) -> void:
@@ -78,6 +84,7 @@ func _on_bout_finished(passed: bool, item: Workpiece) -> void:
 	_bout.queue_free()
 	_bout = null
 	_set_player_active(true)
+	_village.finish_bout()
 	Music.play(($AtmosphereManager as AtmosphereManager).current_preset.music)
 	if passed:
 		GameState.certify(item.recipe, item.get_quality(), true)
@@ -86,7 +93,7 @@ func _on_bout_finished(passed: bool, item: Workpiece) -> void:
 
 
 func _set_forge_active(active: bool) -> void:
-	for node: Node3D in [$Building, $Yard, $Stations]:
+	for node: Node3D in [$Building, $Yard, $Stations, _village]:
 		node.visible = active
 	_set_player_active(active)
 

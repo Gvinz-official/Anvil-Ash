@@ -38,6 +38,8 @@ func show_morning(note: String = "") -> void:
 	_card.visible = true
 	_card.modulate.a = 1.0
 	show_modal()
+	if not pages.is_empty():
+		get_tree().call_group("visitor", "arrive")
 	_card_tween = create_tween()
 	_card_tween.tween_interval(CARD_TIME)
 	_card_tween.tween_property(_card, "modulate:a", 0.0, 0.6)

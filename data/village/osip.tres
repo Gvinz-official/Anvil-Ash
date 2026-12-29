@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="VillagerData" format=3]
+
+[ext_resource type="Script" path="res://scripts/village/villager_data.gd" id="data"]
+[ext_resource type="Script" path="res://scripts/village/villager_stop.gd" id="stop"]
+[ext_resource type="Script" path="res://scripts/people/person_look.gd" id="look"]
+
+[sub_resource type="Resource" id="look_1"]
+script = ExtResource("look")
+color = Color(0.2, 0.24, 0.33, 1)
+headwear = 4
+outfit = 0
+apron = false
+is_child = false
+
+[sub_resource type="Resource" id="stop_1"]
+script = ExtResource("stop")
+place = "bench_b"
+activity = 1
+duration = 45.0
+
+[sub_resource type="Resource" id="stop_2"]
+script = ExtResource("stop")
+place = "home"
+activity = 0
+duration = 12.0
+
+[sub_resource type="Resource" id="stop_3"]
+script = ExtResource("stop")
+place = "stall_a"
+activity = 0
+duration = 16.0
+
+[sub_resource type="Resource" id="stop_4"]
+script = ExtResource("stop")
+place = "chat_d"
+activity = 0
+duration = 30.0
+
+[resource]
+script = ExtResource("data")
+name = "Осип"
+look = SubResource("look_1")
+house = 2
+speed = 1.25
+routine = Array[ExtResource("stop")]([SubResource("stop_1"), SubResource("stop_2"), SubResource("stop_3"), SubResource("stop_4")])
+is_customer = true
+is_watchman = false
+has_basket = false
+calm = PackedStringArray("Лекарь я. Если обожжёшься, приходи до обеда. После обеда лечу только разговором.", "Ожог мажут мёдом. Меня тоже, но изнутри.")
+alarmed = PackedStringArray("Бинты есть, травы есть, руки не дрожат. Последнее меня самого удивляет.", "Лечить я умею всё, кроме глупости. А война из неё и состоит.")
+peaceful = PackedStringArray("Работы нет. Лучшее, что может сказать лекарь.", "Стоит людям перестать болеть, и сразу выясняется, что лекарь им должен.")

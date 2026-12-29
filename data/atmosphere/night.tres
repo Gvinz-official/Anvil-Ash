@@ -19,6 +19,7 @@ fog_enabled = true
 fog_color = Color(0.03, 0.05, 0.1, 1)
 fog_density = 0.01
 rain = false
+street_life = 1
 ambient_sound = ExtResource("sound")
 stars = 0.7
 music = Array[AudioStream]([ExtResource("m0")])

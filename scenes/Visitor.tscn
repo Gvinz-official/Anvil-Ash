@@ -1,43 +1,25 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/world/visitor.gd" id="e1"]
+[ext_resource type="Script" path="res://scripts/world/visitor.gd" id="script"]
 [ext_resource type="Script" path="res://scripts/people/person_rig.gd" id="rig"]
-[ext_resource type="PackedScene" path="res://assets/models/visitor_body.glb" id="m_visitor_body"]
-[ext_resource type="PackedScene" path="res://assets/models/visitor_robe.glb" id="m_visitor_robe"]
-[ext_resource type="PackedScene" path="res://assets/models/hat_straw.glb" id="m_hat_straw"]
-[ext_resource type="PackedScene" path="res://assets/models/hat_scarf.glb" id="m_hat_scarf"]
-[ext_resource type="PackedScene" path="res://assets/models/hat_helmet.glb" id="m_hat_helmet"]
-[ext_resource type="PackedScene" path="res://assets/models/hat_hood.glb" id="m_hat_hood"]
+[ext_resource type="PackedScene" path="res://assets/models/visitor_body.glb" id="body"]
 
-[sub_resource type="CylinderShape3D" id="r1"]
+[sub_resource type="CylinderShape3D" id="shape"]
 height = 1.75
 radius = 0.32
 
 [node name="Visitor" type="StaticBody3D"]
 collision_layer = 3
-script = ExtResource("e1")
+script = ExtResource("script")
 
 [node name="WorkpieceSlot" type="Marker3D" parent="."]
 
 [node name="Collision" type="CollisionShape3D" parent="."]
-shape = SubResource("r1")
 position = Vector3(0, 0.875, 0)
+shape = SubResource("shape")
 
 [node name="Figure" type="Node3D" parent="." node_paths=PackedStringArray("body")]
 script = ExtResource("rig")
 body = NodePath("Body")
 
-[node name="Hood" parent="Figure" instance=ExtResource("m_hat_hood")]
-visible = false
-
-[node name="Helmet" parent="Figure" instance=ExtResource("m_hat_helmet")]
-visible = false
-
-[node name="Scarf" parent="Figure" instance=ExtResource("m_hat_scarf")]
-visible = false
-
-[node name="StrawHat" parent="Figure" instance=ExtResource("m_hat_straw")]
-
-[node name="Robe" parent="Figure" instance=ExtResource("m_visitor_robe")]
-
-[node name="Body" parent="Figure" instance=ExtResource("m_visitor_body")]
+[node name="Body" parent="Figure" instance=ExtResource("body")]

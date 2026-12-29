@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="VillagerData" format=3]
+
+[ext_resource type="Script" path="res://scripts/village/villager_data.gd" id="data"]
+[ext_resource type="Script" path="res://scripts/village/villager_stop.gd" id="stop"]
+[ext_resource type="Script" path="res://scripts/people/person_look.gd" id="look"]
+
+[sub_resource type="Resource" id="look_1"]
+script = ExtResource("look")
+color = Color(0.55, 0.22, 0.24, 1)
+headwear = 7
+outfit = 0
+apron = false
+is_child = true
+
+[sub_resource type="Resource" id="stop_1"]
+script = ExtResource("stop")
+place = "play_c"
+activity = 6
+duration = 2.0
+
+[sub_resource type="Resource" id="stop_2"]
+script = ExtResource("stop")
+place = "play_d"
+activity = 6
+duration = 3.0
+
+[sub_resource type="Resource" id="stop_3"]
+script = ExtResource("stop")
+place = "play_c"
+activity = 6
+duration = 3.0
+
+[sub_resource type="Resource" id="stop_4"]
+script = ExtResource("stop")
+place = "play_b"
+activity = 6
+duration = 2.0
+
+[sub_resource type="Resource" id="stop_5"]
+script = ExtResource("stop")
+place = "play_a"
+activity = 6
+duration = 3.0
+
+[sub_resource type="Resource" id="stop_6"]
+script = ExtResource("stop")
+place = "play_b"
+activity = 6
+duration = 3.0
+
+[resource]
+script = ExtResource("data")
+name = "Зоя"
+look = SubResource("look_1")
+house = 1
+speed = 2.6
+routine = Array[ExtResource("stop")]([SubResource("stop_1"), SubResource("stop_2"), SubResource("stop_3"), SubResource("stop_4"), SubResource("stop_5"), SubResource("stop_6")])
+is_customer = false
+is_watchman = false
+has_basket = false
+calm = PackedStringArray("Подкова на вкус как подкова. Можешь не проверять.", "Мишка меня не догонит. Никто не догонит. Кобыла один раз догнала.")
+alarmed = PackedStringArray("Тётя Веда сказала бегать только до ворот. А ворота закрыты, поэтому до ворот.", "Когда вырасту, буду сержантом. Они громче всех кричат.")
+peaceful = PackedStringArray("Почему я всегда обоз? Завтра обозом будет Мишка.", "А из звезды можно сделать санки?")

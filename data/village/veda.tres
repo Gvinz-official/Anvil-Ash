@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="VillagerData" format=3]
+
+[ext_resource type="Script" path="res://scripts/village/villager_data.gd" id="data"]
+[ext_resource type="Script" path="res://scripts/village/villager_stop.gd" id="stop"]
+[ext_resource type="Script" path="res://scripts/people/person_look.gd" id="look"]
+
+[sub_resource type="Resource" id="look_1"]
+script = ExtResource("look")
+color = Color(0.3, 0.38, 0.28, 1)
+headwear = 1
+outfit = 0
+apron = false
+is_child = false
+
+[sub_resource type="Resource" id="stop_1"]
+script = ExtResource("stop")
+place = "chat_c"
+activity = 0
+duration = 28.0
+
+[sub_resource type="Resource" id="stop_2"]
+script = ExtResource("stop")
+place = "stall_b"
+activity = 0
+duration = 18.0
+
+[sub_resource type="Resource" id="stop_3"]
+script = ExtResource("stop")
+place = "sign"
+activity = 0
+duration = 14.0
+
+[sub_resource type="Resource" id="stop_4"]
+script = ExtResource("stop")
+place = "home"
+activity = 0
+duration = 16.0
+
+[sub_resource type="Resource" id="stop_5"]
+script = ExtResource("stop")
+place = "chat_b"
+activity = 0
+duration = 26.0
+
+[resource]
+script = ExtResource("data")
+name = "Веда"
+look = SubResource("look_1")
+house = 2
+speed = 1.25
+routine = Array[ExtResource("stop")]([SubResource("stop_1"), SubResource("stop_2"), SubResource("stop_3"), SubResource("stop_4"), SubResource("stop_5")])
+is_customer = true
+is_watchman = false
+has_basket = false
+calm = PackedStringArray("Хожу, считаю дворы, дымы и бездельников. Сегодня всё сошлось.", "Рожь стоит, крыши целы, кузница дымит. Старосте больше ничего и не надо.")
+alarmed = PackedStringArray("Воду запасли, детей пересчитали. Дважды. Они бегают.", "Не бойся вслух, вот и всё правило. Про себя можно.")
+peaceful = PackedStringArray("Я уже забыла, как это, когда никто ничего не просит. Странное чувство.", "Сарай новый ставим. С замком. И серпы теперь под счёт.")

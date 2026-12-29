@@ -2,6 +2,9 @@ class_name AtmospherePreset
 extends Resource
 ## Набор настроек света, тумана и звука для AtmosphereManager.
 
+## BUSY — все на улице, INDOORS — попрятались, GATHERED — вышли смотреть на небо.
+enum StreetLife { BUSY, INDOORS, GATHERED }
+
 @export var id: StringName
 @export var display_name: String
 @export var sky_color: Color = Color.SKY_BLUE
@@ -26,6 +29,8 @@ extends Resource
 @export var falling_stars: bool = false
 ## Пожары и огненные снаряды у замка.
 @export var siege: bool = false
+## Чем занята деревня.
+@export var street_life := StreetLife.BUSY
 @export var ambient_sound: AudioStream
 ## Играют по очереди, с паузами; трек-петля звучит без конца.
 @export var music: Array[AudioStream] = []

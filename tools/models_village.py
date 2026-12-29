@@ -1,0 +1,430 @@
+"""Деревня за воротами: улица, дома, прилавок, куры, а также одежда и утварь жителей.
+
+Места, куда ходят жители, лежат в scripts/village/village_map.gd; двигая здесь дома
+или прилавок, поправьте и их.
+"""
+import math
+from types import SimpleNamespace
+
+import numpy as np
+
+import rig
+from modelkit import Model, TAU, ellipse
+from models_forge import barrel_staves, bucket, crate, planks
+from models_people import belt, cloth, head, helmet_shape, limb, sack
+from models_world import bark, blob, fence_post, fence_rail, flower, grass_tuft, house, leaves, patch, timber
+
+BUILDERS = {}
+
+
+def builder(fn):
+    BUILDERS[fn.__name__] = fn
+    return fn
+
+
+# --- Улица ----------------------------------------------------------------
+
+# Дома 1-3 стоят в расстановке двора, эти два — только здесь.
+HOUSES = [((-16.5, 0, 26.5), 165, 0.96), ((21.0, 0, 26.5), 212, 1.03)]
+FENCES = [((-11.5, 18.2), (-21, 18.2)), ((11.5, 18.2), (24.5, 18.2)), ((-21, 18.2), (-21, 21.6)), ((-21, 25.4), (-21, 28.6)), ((24.5, 18.2), (24.5, 21.6)), ((24.5, 25.4), (24.5, 28.6)),
+          ((-21, 28.6), (-19, 28.6)), ((-14, 28.6), (-9.2, 28.6)), ((-4.8, 28.6), (2.8, 28.6)), ((7.2, 28.6), (11.6, 28.6)), ((16.6, 28.6), (18.4, 28.6)), ((23.4, 28.6), (24.5, 28.6)),
+          ((-11.5, 17), (-11.5, 18.2)), ((11.5, 17), (11.5, 18.2))]
+LAMPS = [(-12.7, 25.3), (-2.9, 21.7), (8.0, 25.8), (17.2, 21.9)]
+
+
+def road_z(x):
+    return 23.5 + 0.35 * math.sin(x * 0.23)
+
+
+def fence(m, a, b):
+    a, b = np.array(a, float), np.array(b, float)
+    length = float(np.hypot(*(b - a)))
+    yaw = -math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+    count = max(1, round(length / 1.85))
+    for i in range(count + 1):
+        x, z = a + (b - a) * i / count
+        fence_post(m, SimpleNamespace(pos=(x, 0.55, z), rot=(0, m.rand(9), 0), size=(0.12, 1.15, 0.12), mat="wood"))
+    x, z = (a + b) / 2
+    for y in (0.45, 0.85):
+        fence_rail(m, SimpleNamespace(pos=(x, y, z), rot=(0, yaw, 0), size=(length, 0.08, 0.05), mat="wood_light"))
+
+
+def gate(m, x):
+    """Запертые ворота на конце улицы."""
+    for z in (21.6, 25.4):
+        timber(m, (0.2, 1.9, 0.2), (x, 0.95, z), "wood_dark")
+        m.box((0.26, 0.08, 0.26), (x, 1.93, z), "wood", bevel=0.02)
+    for s in (-1, 1):
+        with m.at((x, 0, 23.5 + s * 0.93)):
+            for y in (0.35, 0.8, 1.2):
+                m.box((0.05, 0.12, 1.78), (0, y, 0), "wood", bevel=0.01, vary=0.12)
+            m.box((0.045, 0.1, 1.95), (0.03, 0.78, 0), "wood_light", (s * 26, 0, 0), bevel=0.01)
+            for z in (-0.8, 0.8):
+                m.box((0.06, 1.1, 0.1), (0, 0.78, z), "wood_dark", bevel=0.01)
+    m.box((0.08, 0.1, 0.8), (x + 0.06, 1.0, 23.5), "wood_dark", bevel=0.012)
+
+
+def lamp_post(m, x, z, side):
+    timber(m, (0.12, 2.6, 0.12), (x, 1.3, z), "wood_dark")
+    timber(m, (0.08, 0.08, 0.62), (x, 2.45, z + side * 0.26), "wood_dark")
+    timber(m, (0.06, 0.4, 0.06), (x, 2.28, z + side * 0.16), "wood_dark", (side * 45, 0, 0))
+    with m.at((x, 2.08, z + side * 0.48)):
+        m.tube([(0, 0.34, 0), (0, 0.24, 0)], 0.008, "iron", 5)
+        m.box((0.13, 0.2, 0.13), (0, 0.08, 0), "lamp_glow", bevel=0.01)
+        for a in (-1, 1):
+            for b in (-1, 1):
+                m.box((0.018, 0.24, 0.018), (a * 0.075, 0.08, b * 0.075), "iron", bevel=0.003)
+        m.box((0.19, 0.03, 0.19), (0, -0.045, 0), "iron", bevel=0.006)
+        m.loft([ellipse(0.15, 0.15, 0.2, 4, phase=math.pi / 4), ellipse(0.03, 0.03, 0.28, 4, phase=math.pi / 4)], "iron")
+
+
+def pie(m, pos, r=0.1):
+    x, y, z = pos
+    m.lathe([(r * 0.8, y), (r, y + 0.03), (r * 0.96, y + 0.045), (r * 0.5, y + 0.06), (0.0, y + 0.064)], 14, (x, 0, z), mat="straw", tint=(1.0, 0.72, 0.45), ring_tints=[0.7, 0.9, 1.25, 1.1, 1.15])
+    for a in (0, 90):
+        m.box((r * 0.9, 0.006, 0.012), (x, y + 0.062, z), "brick", (0, a + 20, 0), bevel=0.002, tint=0.7)
+
+
+def stall(m, x, z):
+    """Прилавок Марты: покупатели со стороны -Z."""
+    with m.at((x, 0, z)):
+        planks(m, (2.4, 0.06, 0.75), (0, 0.92, 0), 5, "x", ("wood_light", "wood"))
+        planks(m, (2.3, 0.75, 0.04), (0, 0.5, -0.33), 9, "y", ("wood", "wood_dark"))
+        for sx in (-1.1, 1.1):
+            timber(m, (0.1, 2.25, 0.1), (sx, 1.12, -0.42), "wood_dark")
+            timber(m, (0.1, 2.55, 0.1), (sx, 1.27, 0.55), "wood_dark")
+            timber(m, (0.07, 0.07, 1.0), (sx, 0.85, 0.05), "wood_dark")
+        # Полосатый навес с фестонами.
+        for i in range(9):
+            x0, x1 = -1.35 + i * 0.3, -1.05 + i * 0.3
+            mat = "cloth_red" if i % 2 == 0 else "plaster"
+            rows = [[(a, y, d) for a in (x0, (x0 + x1) / 2, x1)] for y, d in ((2.58, 0.68), (2.47, 0.1), (2.27, -0.6))]
+            for row in rows[1:2]:
+                row[:] = [(a, y - 0.03, d) for a, y, d in row]
+            m.loft(rows, mat, wrap=False, both=True, vary=0.04)
+            m.loft([[(x0, 2.27, -0.6), ((x0 + x1) / 2, 2.27, -0.6), (x1, 2.27, -0.6)], [(x0, 2.16, -0.62), ((x0 + x1) / 2, 2.08, -0.63), (x1, 2.16, -0.62)]], mat, wrap=False, both=True, tint=0.92)
+        for px, pz in ((-0.85, -0.12), (-0.6, 0.12), (-0.35, -0.14), (-0.1, 0.1)):
+            pie(m, (px, 0.95, pz))
+        for i in range(5):
+            with m.at((0.35 + (i % 3) * 0.17 + (0.08 if i > 2 else 0), 1.0 + (0.09 if i > 2 else 0), 0.05), (0, 14 + m.rand(12), 0)):
+                m.ball(0.07, (0, 0, 0), "straw", 10, 6, (0.95, 0.7, 2.0), tint=(1.0, 0.7, 0.42), vary=0.06)
+                for k in range(3):
+                    m.box((0.07, 0.006, 0.012), (0, 0.047, -0.06 + k * 0.06), "straw", (0, 24, 0), bevel=0.002, tint=1.2)
+        with m.at((0.95, 0.95, 0.0)):
+            m.lathe([(0.05, 0), (0.09, 0.05), (0.085, 0.14), (0.05, 0.19), (0.062, 0.22)], 12, mat="brick", tint=1.1)
+        # Гирлянда лука.
+        for k in range(7):
+            m.ball(0.036, (-1.03 + (0.02 if k % 2 else -0.02), 2.0 - k * 0.055, -0.5), "straw", 8, 5, (1, 0.9, 1), tint=(1.0, 0.66, 0.4))
+    crate(m, (0.55, 0.4, 0.4), (x + 1.65, 0.2, z + 0.1), (0, 12, 0), open_top=True)
+    for i in range(9):
+        m.ball(0.06, (x + 1.47 + (i % 3) * 0.17, 0.38 + 0.03 * (i % 2), z - 0.03 + (i // 3) * 0.12), "cloth_red", 8, 5, tint=(1.2, 0.9, 0.7) if i % 3 else (0.9, 1.4, 0.6))
+    sack(m, (x - 1.6, 0, z + 0.25), 0.25, 0.44, 20)
+
+
+def bench(m, x, z, yaw):
+    with m.at((x, 0, z), (0, yaw, 0)):
+        planks(m, (1.7, 0.06, 0.38), (0, 0.44, 0), 3, "x", ("wood", "wood_light"))
+        for s in (-0.65, 0.65):
+            m.box((0.1, 0.41, 0.32), (s, 0.205, 0), "wood_dark", bevel=0.014)
+        m.box((1.2, 0.07, 0.05), (0, 0.2, 0), "wood_dark", bevel=0.01)
+
+
+@builder
+def village(name):
+    m = Model(name, 307)
+    m.part("Road")
+    rows = []
+    for k in range(97):
+        x = -21.6 + k * 46.6 / 96
+        middle, half = road_z(x), 1.45 + 0.16 * math.sin(k * 0.7) + m.rand(0.1)
+        rows.append([(x, 0.003 if abs(u) == 1 else 0.024 - 0.015 * (abs(abs(u) - 0.45) < 0.16), middle + u * half) for u in np.linspace(-1, 1, 11)])
+    m.loft(rows, "dirt", wrap=False, both=True, vary=0.1)
+    for i, z in enumerate((20.5, 21.1, 21.7)):
+        patch(m, 0.45, (-0.6 + m.rand(0.35), 0, z), "stone", 0.028, 7, 0.14, 1 + m.rand(0.1))
+    # Тропинки к дверям и к огороду.
+    for x0, z0, x1, z1 in ((-7, 24.6, -6.62, 24.9), (4.8, 24.9, 4.8, 27.9), (12.9, 24.6, 13.1, 25.0), (-15.9, 24.5, -16.0, 24.4), (20.0, 24.6, 20.0, 24.9), (7.9, 22.2, 7.4, 21.4)):
+        steps = max(1, round(math.hypot(x1 - x0, z1 - z0) / 0.62))
+        for i in range(steps + 1):
+            t = i / steps
+            patch(m, 0.36, (x0 + (x1 - x0) * t + m.rand(0.1), 0, z0 + (z1 - z0) * t), "stone", 0.03, 7, 0.14, 1 + m.rand(0.12))
+    for _ in range(60):
+        x = m.rng.uniform(-20, 23)
+        s = m.rng.uniform(0.03, 0.08)
+        m.box((s * 1.4, s, s), (x, s * 0.2, road_z(x) + m.rand(1.5)), "stone", (0, m.rng.uniform(0, 90), 0), bevel=s * 0.25)
+
+    m.part("Houses")
+    for pos, yaw, tone in HOUSES:
+        house(m, pos, (0, yaw, 0), tone)
+
+    m.part("Street")
+    for a, b in FENCES:
+        fence(m, a, b)
+    gate(m, -21)
+    gate(m, 24.5)
+    for x, z in LAMPS:
+        lamp_post(m, x, z, 1 if z < 23 else -1)
+    stall(m, -1.2, 26.4)
+    bench(m, 9.7, 26.4, 180)
+    bench(m, -10.7, 26.2, 180)
+    # Бочка под стоком, дрова, ящики, корыто.
+    for x, z, k in ((-4.4, 25.7, 1.0), (16.2, 27.0, 0.9), (-13.9, 26.6, 0.95)):
+        with m.at((x, 0, z), scale=k):
+            barrel_staves(m, [(0.24, 0), (0.29, 0.22), (0.305, 0.42), (0.29, 0.62), (0.24, 0.84)], 14, 0.025)
+            m.cylinder(0.235, 0.02, (0, 0.74, 0), mat="cloth_blue", n=14, tint=0.7)
+    crate(m, (0.6, 0.5, 0.5), (2.2, 0.25, 28.0), (0, -8, 0))
+    crate(m, (0.45, 0.38, 0.4), (2.25, 0.69, 28.0), (0, 20, 0))
+    sack(m, (1.6, 0, 28.1), 0.26, 0.46, 0)
+    for row, count in enumerate((6, 5, 4)):
+        for i in range(count):
+            m.cylinder(0.085, 0.6, (-20.2 + 0.6, 0.09 + row * 0.15, 19.4 + i * 0.175 + row * 0.087), (0, 0, 90), "wood" if (i + row) % 3 else "wood_dark", 8, bevel=0.006, vary=0.12)
+
+    m.part("Plants")
+    for x, z, r in ((-18.4, 20.4, 1.1), (18.6, 20.0, 1.0)):
+        bark(m, 0.11, 0.17, 1.9, (x, 0.95, z), 3)
+        for _ in range(6):
+            a = m.rng.uniform(0, TAU)
+            k, spot = r * m.rng.uniform(0.5, 0.7), (x + math.cos(a) * r * 0.6, 2.5 + m.rand(0.4), z + math.sin(a) * r * 0.6)
+            blob(m, k, spot, "leaf_light", levels=2)
+            leaves(m, k, spot, "leaf_light", 420, 0.13)
+        blob(m, r * 0.8, (x, 2.9, z), "leaf_light", levels=2)
+        leaves(m, r * 0.8, (x, 2.9, z), "leaf_light", 800, 0.13)
+        for _ in range(22):
+            a, b = m.rng.uniform(0, TAU), m.rng.uniform(-0.6, 0.6)
+            m.ball(0.05, (x + math.cos(a) * r * 1.08, 2.55 + b * r * 0.7, z + math.sin(a) * r * 1.08), "cloth_red", 7, 4, tint=1.25)
+    placed = 0
+    while placed < 330:
+        x, z = m.rng.uniform(-20.6, 24), m.rng.uniform(18.4, 28.4)
+        if abs(z - road_z(x)) < 1.75 or (abs(x + 0.6) < 0.9 and z < 23) or (4.9 < x < 9.1 and 18 < z < 21.8) or (-3.2 < x < 2.8 and z > 24.8):
+            continue
+        if m.rng.random() < 0.72:
+            grass_tuft(m, x, z, m.rng.uniform(0.1, 0.24), ("grass", "leaf_light", "leaf")[m.rng.integers(3)])
+        else:
+            flower(m, x, z, ("paper", "gold", "cloth_red", "cloth_blue")[m.rng.integers(4)])
+        placed += 1
+    for x, z, s in ((-20.3, 27.6, 0.6), (-12.0, 27.8, 0.55), (10.9, 27.9, 0.5), (17.4, 28.0, 0.5), (23.6, 19.2, 0.6), (-12.4, 19.0, 0.5)):
+        for _ in range(4):
+            k, spot, mat = s * m.rng.uniform(0.6, 1), (x + m.rand(s), s * 0.4, z + m.rand(s * 0.5)), ("leaf", "leaf_light")[m.rng.integers(2)]
+            blob(m, k, spot, mat, levels=1)
+            leaves(m, k, spot, mat, 260, 0.1)
+    return m
+
+
+@builder
+def house_door(name):
+    """Дверь дома: петли в начале координат, полотно уходит в +X, наружная сторона +Z."""
+    m = Model(name, 311)
+    planks(m, (0.86, 1.96, 0.05), (0.43, 0.98, 0), 5, "y", ("wood_dark", "wood"))
+    for s in (-1, 1):
+        for y in (0.4, 1.6):
+            m.box((0.62, 0.05, 0.012), (0.33, y, s * 0.031), "iron", bevel=0.004)
+            m.rivets([(x, y, s * 0.038) for x in (0.1, 0.3, 0.5)], 0.01, "iron")
+        m.ball(0.03, (0.76, 0.98, s * 0.055), "gold", 7, 4)
+    return m
+
+
+# --- Одежда жителей -------------------------------------------------------
+
+@builder
+def villager_tunic(name):
+    """Рубаха до колен; перекрашивается, как и длинное платье."""
+    m = Model(name, 313)
+    with m.bone(rig.skirt):
+        cloth(m, [(0.245, 0.215, 0.6, 0, 1), (0.25, 0.22, 0.612, 0, 1), (0.225, 0.19, 0.76, 0, 0.6), (0.2, 0.158, 0.93, 0, 0.1)], "plaster", 8, 0.06, 32, tones=[0.7, 1.15, 0.95, 0.85])
+    with m.bone(rig.torso):
+        cloth(m, [(0.2, 0.158, 0.93, 0, 0), (0.212, 0.163, 1.02, 0, 0), (0.232, 0.168, 1.2, 0, 0), (0.238, 0.153, 1.33, 0, 0), (0.19, 0.12, 1.41, 0, 0), (0.09, 0.08, 1.46, 0, 0)],
+              "plaster", 5, 0.02, 24, tones=[0.85, 0.95, 1, 1.05, 1.1, 1.1], power=0.92)
+        m.box((0.012, 0.2, 0.006), (0, 1.3, 0.166), "plaster", (-9, 0, 0), bevel=0.002, tint=0.5)
+        for i in range(3):
+            m.ball(0.008, (0.014, 1.24 + i * 0.055, 0.172 - i * 0.007), "plaster", 6, 4, tint=0.45)
+    for s in (-1, 1):
+        with m.bone(rig.arm("L" if s > 0 else "R")):
+            limb(m, [(s * 0.2, 1.36, 0), (s * 0.265, 1.32, 0.0), (s * 0.298, 1.23, 0.0), (s * 0.305, 1.13, 0), (s * 0.306, 1.09, 0), (s * 0.306, 1.07, 0)],
+                 [0.073, 0.08, 0.074, 0.07, 0.074, 0.078], "plaster", 10, tones=[1, 1.1, 1.05, 1, 1.15, 0.85])
+    return m
+
+
+@builder
+def villager_trousers(name):
+    m = Model(name, 317)
+    for s in (-1, 1):
+        x = s * 0.1
+        with m.bone(rig.leg("L" if s > 0 else "R")):
+            limb(m, [(x, 0.2, -0.012), (x, 0.3, -0.005), (x, 0.42, 0.0), (x, 0.52, 0.012), (x, 0.74, 0.0), (x * 0.95, 0.88, 0)], [0.07, 0.078, 0.074, 0.078, 0.09, 0.098], "leather", 10, tint=0.8,
+                 tones=[0.8, 1.1, 0.95, 1.05, 1, 1])
+    return m
+
+
+@builder
+def villager_apron(name):
+    m = Model(name, 331)
+    front = lambda rx, rz, y, wave=0.0: [(math.cos(a) * rx, y, math.sin(a) * rz * (1 + wave * math.cos(a * 9))) for a in np.linspace(math.pi * 0.17, math.pi * 0.83, 13)]
+    with m.bone(rig.skirt):
+        m.loft([front(0.31, 0.29, 0.36, 0.04), front(0.292, 0.27, 0.55, 0.03), front(0.265, 0.24, 0.75, 0.02), front(0.236, 0.206, 0.93), front(0.232, 0.202, 0.975)], "paper", wrap=False, both=True, ring_tints=[1.1, 0.95, 1, 0.9, 0.9])
+    with m.bone(rig.torso):
+        m.loft([[(x * w, y, z - x * x * 1.7) for x in np.linspace(-0.13, 0.13, 7)] for y, z, w in ((0.97, 0.202, 1.15), (1.1, 0.2, 1.05), (1.2, 0.2, 0.95), (1.28, 0.194, 0.85))], "paper", wrap=False, both=True)
+        m.loft([ellipse(0.226 + d, 0.194 + d, 0.975 + h, 24) for d, h in ((0, -0.016), (0.008, 0), (0, 0.016))], "paper", caps=False, tint=0.82)
+        for q in (-1, 1):
+            m.tube([(q * 0.105, 1.275, 0.18), (q * 0.12, 1.36, 0.15), (q * 0.1, 1.43, 0.09)], 0.011, "paper", 5, 0.4, tint=0.85)
+    return m
+
+
+def _cap(m, mat):
+    n = 18
+    with m.bone(rig.rigid("Head")):
+        cloth(m, [(0.121, 0.13, 1.7, -0.006, 0), (0.13, 0.139, 1.703, -0.006, 0), (0.132, 0.141, 1.735, -0.008, 0), (0.123, 0.131, 1.745, -0.01, 0)], mat, n=n, tint=1.2)
+        cloth(m, [(0.121, 0.13, 1.735, -0.01, 0), (0.122, 0.13, 1.79, -0.018, 1), (0.09, 0.1, 1.84, -0.03, 1), (0.035, 0.04, 1.862, -0.04, 1)], mat, 6, 0.03, n)
+
+
+@builder
+def hat_cap(name):
+    m = Model(name, 337)
+    _cap(m, "leather")
+    head(m, "stone", 0.9, moustache=True, covered=True, age=0.6)
+    return m
+
+
+@builder
+def hat_guard(name):
+    m = Model(name, 347)
+    helmet_shape(m, 1.71)
+    head(m, "wood", 1.0, moustache=True, stubble=True, covered=True, brow=1.1)
+    return m
+
+
+@builder
+def hair_bearded(name):
+    m = Model(name, 349)
+    head(m, "brick", 0.95, beard="short", brow=1.15)
+    return m
+
+
+@builder
+def hair_braid(name):
+    m = Model(name, 353)
+    head(m, "straw", 0.95, braid=True, soft=True)
+    return m
+
+
+@builder
+def hair_short(name):
+    m = Model(name, 359)
+    head(m, "wood", 1.1, soft=True, brow=0.8)
+    return m
+
+
+# --- Утварь ---------------------------------------------------------------
+
+@builder
+def prop_bucket(name):
+    """Дужка в начале координат, ведро висит ниже."""
+    m = Model(name, 367)
+    bucket(m, 0.15, 0.26, (0, -0.36, 0))
+    m.cylinder(0.118, 0.01, (0, -0.16, 0), mat="cloth_blue", n=11, tint=0.75)
+    m.cylinder(0.014, 0.1, (0, -0.01, 0), (0, 0, 90), "wood", 8)
+    return m
+
+
+@builder
+def prop_basket(name):
+    m = Model(name, 373)
+    rings = [ellipse(r * 1.25, r, -0.36 + y, 18) for r, y in ((0.1, 0), (0.125, 0.04), (0.14, 0.09), (0.15, 0.15), (0.155, 0.17), (0.14, 0.17), (0.12, 0.09))]
+    m.loft(rings, "straw", vary=0.2, tint=0.85, ring_tints=[0.7, 1.05, 0.85, 1.1, 1.2, 0.8, 0.6])
+    for a in np.arange(18) / 18 * TAU:
+        m.tube([(math.cos(a) * 0.128, -0.355, math.sin(a) * 0.102), (math.cos(a) * 0.178, -0.27, math.sin(a) * 0.142), (math.cos(a) * 0.196, -0.19, math.sin(a) * 0.157)], 0.007, "straw", 4, vary=0.2)
+    m.tube([(math.cos(a) * 0.19, -0.2 + math.sin(a) * 0.2, 0) for a in np.linspace(0, math.pi, 11)], 0.012, "straw", 6, vary=0.15)
+    for x, z in ((-0.07, 0), (0.06, 0.04), (0.02, -0.05)):
+        m.ball(0.062, (x, -0.2, z), "straw", 9, 5, (1.2, 0.8, 0.9), tint=(1.0, 0.7, 0.42))
+    m.loft([[(x, -0.165 - abs(x) * 0.12 + 0.012 * math.sin(x * 40 + z * 30), z) for x in np.linspace(-0.13, 0.05, 6)] for z in (-0.11, 0, 0.11)], "paper", wrap=False, both=True)
+    return m
+
+
+def _pole(m, length, mat="wood_light", r=0.015):
+    m.tube([(0, -0.15, 0), (0.004, length * 0.4, 0.002), (0, length, 0)], [r, r * 1.05, r], mat, 7, vary=0.06)
+
+
+@builder
+def prop_hoe(name):
+    """Черенок вдоль +Y от верхней руки к земле."""
+    m = Model(name, 379)
+    _pole(m, 1.2)
+    m.lathe([(0.02, 1.12), (0.024, 1.16), (0.022, 1.22)], 8, mat="iron")
+    m.loft([[(-0.03, 1.2, 0.015), (0.03, 1.2, 0.015), (0.03, 1.21, 0.022), (-0.03, 1.21, 0.022)], [(-0.075, 1.2, -0.16), (0.075, 1.2, -0.16), (0.075, 1.204, -0.16), (-0.075, 1.204, -0.16)]], "iron", tint=1.2)
+    return m
+
+
+@builder
+def prop_broom(name):
+    m = Model(name, 383)
+    _pole(m, 1.0)
+    for i in range(46):
+        a, r = i * 2.4, 0.012 + 0.03 * math.sqrt(i / 46)
+        m.tube([(math.cos(a) * r * 0.5, 0.86, math.sin(a) * r * 0.5), (math.cos(a) * r, 1.02, math.sin(a) * r), (math.cos(a) * r * 2.4, 1.27 + m.rand(0.03), math.sin(a) * r * 1.7)], [0.005, 0.005, 0.002], "straw", 4, vary=0.2)
+    for y in (0.9, 0.97):
+        m.lathe([(0.026, y - 0.012), (0.034, y), (0.026, y + 0.012)], 9, mat="leather", caps=False)
+    return m
+
+
+@builder
+def prop_spear(name):
+    """Держат за середину, остриё в +Y."""
+    m = Model(name, 389)
+    m.tube([(0, -1.0, 0), (0, 0, 0), (0, 1.0, 0)], 0.016, "wood", 8)
+    m.lathe([(0.018, -1.02), (0.022, -0.98), (0.018, -0.92)], 8, mat="iron")
+    m.lathe([(0.021, 0.94), (0.024, 0.98), (0.015, 1.05)], 8, mat="iron")
+    ring = lambda w, y: [(-w, y, 0), (0, y, 0.011), (w, y, 0), (0, y, -0.011)]
+    m.loft([ring(0.012, 1.03), ring(0.038, 1.1), ring(0.026, 1.2), ring(0.002, 1.3)], "steel", tint=1.1)
+    m.loft([[(0, 0.9, 0.018), (0, 0.98, 0.018)], [(0.09, 0.86, 0.03), (0.1, 0.97, 0.03)], [(0.2, 0.84, 0.0), (0.19, 0.93, 0.0)]], "cloth_red", wrap=False, both=True)
+    return m
+
+
+@builder
+def prop_lantern(name):
+    m = Model(name, 397)
+    m.tube([(math.cos(a) * 0.06, -0.09 + math.sin(a) * 0.09, 0) for a in np.linspace(0, math.pi, 9)], 0.006, "iron", 5)
+    m.box((0.1, 0.15, 0.1), (0, -0.2, 0), "lamp_glow", bevel=0.01)
+    for a in (-1, 1):
+        for b in (-1, 1):
+            m.box((0.014, 0.17, 0.014), (a * 0.056, -0.2, b * 0.056), "iron", bevel=0.003)
+    m.box((0.14, 0.022, 0.14), (0, -0.29, 0), "iron", bevel=0.005)
+    m.loft([ellipse(0.105, 0.105, -0.115, 4, phase=math.pi / 4), ellipse(0.03, 0.03, -0.07, 4, phase=math.pi / 4)], "iron")
+    return m
+
+
+# --- Курица ---------------------------------------------------------------
+
+def _hen(m, mat):
+    """Голова и ноги — отдельные узлы, их качает игра (scripts/village/hen.gd)."""
+    m.part("Body")
+    body = [(0.02, 0.02, -0.15, 0.27), (0.06, 0.05, -0.12, 0.25), (0.1, 0.095, -0.04, 0.2), (0.105, 0.1, 0.04, 0.19), (0.075, 0.08, 0.1, 0.21), (0.03, 0.035, 0.135, 0.22)]
+    m.loft([[(math.cos(a) * rx, y + math.sin(a) * ry, z) for a in np.arange(12) / 12 * TAU] for rx, ry, z, y in body], mat, vary=0.09)
+    for i in range(5):
+        m.box((0.012, 0.1, 0.035), ((i - 2) * 0.014, 0.31, -0.155), mat, (-32, (i - 2) * 9, 0), bevel=0.004, tint=0.8, vary=0.15)
+    for s in (-1, 1):
+        m.loft([[(s * 0.098, 0.24, 0.05), (s * 0.106, 0.2, 0.05), (s * 0.098, 0.16, 0.04)], [(s * 0.1, 0.24, -0.05), (s * 0.112, 0.2, -0.06), (s * 0.1, 0.17, -0.06)], [(s * 0.06, 0.22, -0.13)] * 3], mat, tint=0.82, vary=0.12)
+    # Шея начинается у (0, 0.23, 0.09): туда игра ставит узел головы.
+    m.part("Head")
+    m.tube([(0, -0.02, -0.02), (0, 0.08, 0.04), (0, 0.14, 0.05)], [0.055, 0.038, 0.032], mat, 8, vary=0.08)
+    m.ball(0.036, (0, 0.14, 0.058), mat, 9, 6)
+    with m.at((0, 0.14, 0.058)):
+        m.lathe([(0.013, 0), (0.0, 0.035)], 5, (0, 0, 0.03), (90, 0, 0), "gold")
+        for i in range(3):
+            m.box((0.008, 0.024, 0.018), (0, 0.04, 0.018 - i * 0.016), "cloth_red", (-20, 0, 0), bevel=0.003, tint=1.3)
+        m.ball(0.01, (0, -0.026, 0.03), "cloth_red", 6, 4, (0.7, 1.5, 0.7), tint=1.3)
+        for s in (-1, 1):
+            m.ball(0.006, (s * 0.03, 0.008, 0.018), "ash", 6, 4)
+    for s, part in ((-1, "LegR"), (1, "LegL")):
+        m.part(part)
+        m.tube([(0, 0.02, 0.0), (0, -0.08, -0.02), (0, -0.132, 0)], 0.007, "gold", 5)
+        for a in (-28, 0, 28):
+            m.box((0.008, 0.007, 0.05), (math.sin(math.radians(a)) * 0.022, -0.135, 0.02), "gold", (0, a, 0), bevel=0.002)
+    return m
+
+
+@builder
+def hen_white(name):
+    return _hen(Model(name, 401), "paper")
+
+
+@builder
+def hen_brown(name):
+    return _hen(Model(name, 409), "brick")

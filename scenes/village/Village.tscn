@@ -1,0 +1,315 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/village/village.gd" id="script"]
+[ext_resource type="PackedScene" path="res://assets/models/village.glb" id="model"]
+[ext_resource type="PackedScene" path="res://scenes/models/Grass.tscn" id="grass"]
+[ext_resource type="PackedScene" path="res://scenes/village/HenWhite.tscn" id="hen_white"]
+[ext_resource type="PackedScene" path="res://scenes/village/HenBrown.tscn" id="hen_brown"]
+[ext_resource type="PackedScene" path="res://scenes/village/Villager.tscn" id="villager"]
+[ext_resource type="Resource" path="res://data/village/tikhon.tres" id="tikhon"]
+[ext_resource type="Resource" path="res://data/village/veda.tres" id="veda"]
+[ext_resource type="Resource" path="res://data/village/marta.tres" id="marta"]
+[ext_resource type="Resource" path="res://data/village/osip.tres" id="osip"]
+[ext_resource type="Resource" path="res://data/village/gordey.tres" id="gordey"]
+[ext_resource type="Resource" path="res://data/village/lada.tres" id="lada"]
+[ext_resource type="Resource" path="res://data/village/agafya.tres" id="agafya"]
+[ext_resource type="Resource" path="res://data/village/mishka.tres" id="mishka"]
+[ext_resource type="Resource" path="res://data/village/zoya.tres" id="zoya"]
+[ext_resource type="Resource" path="res://data/village/zhdan.tres" id="zhdan"]
+[ext_resource type="Script" path="res://scripts/village/villager_data.gd" id="villager_data"]
+[ext_resource type="AudioStream" path="res://assets/audio/wood_knock.wav" id="knock"]
+
+[sub_resource type="BoxShape3D" id="house"]
+size = Vector3(4.1, 4, 3.5)
+
+[sub_resource type="BoxShape3D" id="stall"]
+size = Vector3(2.6, 2, 0.9)
+
+[sub_resource type="BoxShape3D" id="bench"]
+size = Vector3(1.7, 0.9, 0.4)
+
+[sub_resource type="BoxShape3D" id="tree"]
+size = Vector3(0.4, 3, 0.4)
+
+[sub_resource type="BoxShape3D" id="back"]
+size = Vector3(46, 4, 0.4)
+
+[sub_resource type="BoxShape3D" id="side"]
+size = Vector3(0.4, 4, 11)
+
+[sub_resource type="BoxShape3D" id="near"]
+size = Vector3(9.6, 4, 0.4)
+
+[sub_resource type="BoxShape3D" id="near_east"]
+size = Vector3(13.2, 4, 0.4)
+
+[sub_resource type="BoxShape3D" id="corner"]
+size = Vector3(0.4, 4, 1.4)
+
+[sub_resource type="Gradient" id="puff_colors"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="puff"]
+gradient = SubResource("puff_colors")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.96, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="smoke_mat"]
+transparency = 1
+vertex_color_use_as_albedo = true
+albedo_texture = SubResource("puff")
+billboard_mode = 3
+proximity_fade_enabled = true
+proximity_fade_distance = 0.4
+
+[sub_resource type="QuadMesh" id="smoke_mesh"]
+material = SubResource("smoke_mat")
+size = Vector2(0.7, 0.7)
+
+[sub_resource type="Gradient" id="smoke_fade"]
+offsets = PackedFloat32Array(0, 0.15, 1)
+colors = PackedColorArray(0.62, 0.6, 0.6, 0, 0.7, 0.68, 0.68, 0.75, 0.75, 0.75, 0.78, 0)
+
+[sub_resource type="GradientTexture1D" id="smoke_ramp"]
+gradient = SubResource("smoke_fade")
+
+[sub_resource type="Curve" id="smoke_grow"]
+_data = [Vector2(0, 0.35), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="smoke_scale"]
+curve = SubResource("smoke_grow")
+
+[sub_resource type="ParticleProcessMaterial" id="smoke"]
+direction = Vector3(0.35, 1, 0.1)
+spread = 9.0
+initial_velocity_min = 0.5
+initial_velocity_max = 0.8
+gravity = Vector3(0.12, 0.05, 0)
+angle_max = 360.0
+scale_min = 1.2
+scale_max = 2.4
+scale_curve = SubResource("smoke_scale")
+color_ramp = SubResource("smoke_ramp")
+
+[node name="Village" type="Node3D"]
+script = ExtResource("script")
+villager_scene = ExtResource("villager")
+residents = Array[ExtResource("villager_data")]([ExtResource("tikhon"), ExtResource("veda"), ExtResource("marta"), ExtResource("osip"), ExtResource("gordey"), ExtResource("lada"), ExtResource("agafya"), ExtResource("mishka"), ExtResource("zoya"), ExtResource("zhdan")])
+
+[node name="Model" parent="." instance=ExtResource("model")]
+
+[node name="Grass" parent="." instance=ExtResource("grass")]
+area = Rect2(-20.8, 18.2, 45, 10.3)
+building = Rect2(-21, 21.9, 46, 3.2)
+count = 15000
+clearings = PackedVector3Array(-7.00, 27.00, 2.50, 5.00, 30.00, 2.50, 14.00, 27.00, 2.50, -16.50, 26.50, 2.50, 21.00, 26.50, 2.50, -1.20, 26.40, 1.50, 1.20, 27.20, 0.90, 7.00, 18.60, 1.90, 5.70, 19.20, 1.20, 8.30, 19.20, 1.20, 7.40, 20.90, 0.80, -0.60, 18.50, 0.50, -0.60, 19.30, 0.50, -0.60, 20.40, 0.50, -0.60, 21.10, 0.50, -0.60, 21.70, 0.50)
+
+[node name="People" type="Node3D" parent="."]
+
+[node name="Knock" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("knock")
+volume_db = -12.0
+max_distance = 25.0
+
+[node name="Hens" type="Node3D" parent="."]
+
+[node name="Hen1" parent="Hens" instance=ExtResource("hen_white")]
+position = Vector3(3.6, 0, 9.4)
+
+[node name="Hen2" parent="Hens" instance=ExtResource("hen_brown")]
+position = Vector3(4.7, 0, 10.2)
+
+[node name="Hen3" parent="Hens" instance=ExtResource("hen_white")]
+position = Vector3(4.2, 0, 10.9)
+
+[node name="Hen4" parent="Hens" instance=ExtResource("hen_brown")]
+position = Vector3(3.2, 0, 10.4)
+
+[node name="Hen5" parent="Hens" instance=ExtResource("hen_white")]
+position = Vector3(4.6, 0, 8.8)
+
+[node name="Lamps" type="Node3D" parent="."]
+visible = false
+
+[node name="Lamp1" type="OmniLight3D" parent="Lamps"]
+position = Vector3(-12.7, 2.1, 24.68)
+light_color = Color(1, 0.68, 0.36, 1)
+light_energy = 1.8
+omni_range = 8.0
+
+[node name="Lamp2" type="OmniLight3D" parent="Lamps"]
+position = Vector3(-2.9, 2.1, 22.32)
+light_color = Color(1, 0.68, 0.36, 1)
+light_energy = 1.8
+omni_range = 8.0
+
+[node name="Lamp3" type="OmniLight3D" parent="Lamps"]
+position = Vector3(8.0, 2.1, 25.18)
+light_color = Color(1, 0.68, 0.36, 1)
+light_energy = 1.8
+omni_range = 8.0
+
+[node name="Lamp4" type="OmniLight3D" parent="Lamps"]
+position = Vector3(17.2, 2.1, 22.52)
+light_color = Color(1, 0.68, 0.36, 1)
+light_energy = 1.8
+omni_range = 8.0
+
+[node name="Smoke" type="Node3D" parent="."]
+
+[node name="Smoke1" type="GPUParticles3D" parent="Smoke"]
+transform = Transform3D(-0.9848, 0, 0.1736, 0, 1, 0, -0.1736, 0, -0.9848, -8.170, 5.25, 27.301)
+cast_shadow = 0
+amount = 14
+lifetime = 6.0
+preprocess = 6.0
+visibility_aabb = AABB(-4, -1, -4, 8, 9, 8)
+process_material = SubResource("smoke")
+draw_pass_1 = SubResource("smoke_mesh")
+
+[node name="Smoke2" type="GPUParticles3D" parent="Smoke"]
+transform = Transform3D(-0.9962, 0, -0.0872, 0, 1, 0, 0.0872, 0, -0.9962, 3.948, 5.25, 30.594)
+cast_shadow = 0
+amount = 14
+lifetime = 6.0
+preprocess = 6.0
+visibility_aabb = AABB(-4, -1, -4, 8, 9, 8)
+process_material = SubResource("smoke")
+draw_pass_1 = SubResource("smoke_mesh")
+
+[node name="Smoke3" type="GPUParticles3D" parent="Smoke"]
+transform = Transform3D(-0.9063, 0, -0.4226, 0, 1, 0, 0.4226, 0, -0.9063, 13.214, 5.25, 27.918)
+cast_shadow = 0
+amount = 14
+lifetime = 6.0
+preprocess = 6.0
+visibility_aabb = AABB(-4, -1, -4, 8, 9, 8)
+process_material = SubResource("smoke")
+draw_pass_1 = SubResource("smoke_mesh")
+
+[node name="Smoke4" type="GPUParticles3D" parent="Smoke"]
+transform = Transform3D(-0.9659, 0, 0.2588, 0, 1, 0, -0.2588, 0, -0.9659, -17.692, 5.25, 26.698)
+cast_shadow = 0
+amount = 14
+lifetime = 6.0
+preprocess = 6.0
+visibility_aabb = AABB(-4, -1, -4, 8, 9, 8)
+process_material = SubResource("smoke")
+draw_pass_1 = SubResource("smoke_mesh")
+
+[node name="Smoke5" type="GPUParticles3D" parent="Smoke"]
+transform = Transform3D(-0.8480, 0, -0.5299, 0, 1, 0, 0.5299, 0, -0.8480, 20.332, 5.25, 27.507)
+cast_shadow = 0
+amount = 14
+lifetime = 6.0
+preprocess = 6.0
+visibility_aabb = AABB(-4, -1, -4, 8, 9, 8)
+process_material = SubResource("smoke")
+draw_pass_1 = SubResource("smoke_mesh")
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="House1" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(-0.9848, 0, 0.1736, 0, 1, 0, -0.1736, 0, -0.9848, -7.000, 2, 27.000)
+shape = SubResource("house")
+
+[node name="House2" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(-0.9962, 0, -0.0872, 0, 1, 0, 0.0872, 0, -0.9962, 5.000, 2, 30.000)
+shape = SubResource("house")
+
+[node name="House3" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(-0.9063, 0, -0.4226, 0, 1, 0, 0.4226, 0, -0.9063, 14.000, 2, 27.000)
+shape = SubResource("house")
+
+[node name="House4" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(-0.9659, 0, 0.2588, 0, 1, 0, -0.2588, 0, -0.9659, -16.500, 2, 26.500)
+shape = SubResource("house")
+
+[node name="House5" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(-0.8480, 0, -0.5299, 0, 1, 0, 0.5299, 0, -0.8480, 21.000, 2, 26.500)
+shape = SubResource("house")
+
+[node name="Stall" type="CollisionShape3D" parent="Body"]
+position = Vector3(-1.2, 1, 26.4)
+shape = SubResource("stall")
+
+[node name="Crate" type="CollisionShape3D" parent="Body"]
+position = Vector3(0.45, 1, 26.5)
+shape = SubResource("tree")
+
+[node name="Bench" type="CollisionShape3D" parent="Body"]
+position = Vector3(-10.7, 0.45, 26.2)
+shape = SubResource("bench")
+
+[node name="Bench2" type="CollisionShape3D" parent="Body"]
+position = Vector3(9.7, 0.45, 26.4)
+shape = SubResource("bench")
+
+[node name="Tree1" type="CollisionShape3D" parent="Body"]
+position = Vector3(-18.4, 1.5, 20.4)
+shape = SubResource("tree")
+
+[node name="Tree2" type="CollisionShape3D" parent="Body"]
+position = Vector3(18.6, 1.5, 20)
+shape = SubResource("tree")
+
+[node name="Tree3" type="CollisionShape3D" parent="Body"]
+position = Vector3(-5, 1.5, 21)
+shape = SubResource("tree")
+
+[node name="Tree4" type="CollisionShape3D" parent="Body"]
+position = Vector3(6, 1.5, 22)
+shape = SubResource("tree")
+
+[node name="Tree5" type="CollisionShape3D" parent="Body"]
+position = Vector3(13, 1.5, 20)
+shape = SubResource("tree")
+
+[node name="Tree6" type="CollisionShape3D" parent="Body"]
+position = Vector3(-12.7, 1.5, 25.3)
+shape = SubResource("tree")
+
+[node name="Tree7" type="CollisionShape3D" parent="Body"]
+position = Vector3(-2.9, 1.5, 21.7)
+shape = SubResource("tree")
+
+[node name="Tree8" type="CollisionShape3D" parent="Body"]
+position = Vector3(8.0, 1.5, 25.8)
+shape = SubResource("tree")
+
+[node name="Tree9" type="CollisionShape3D" parent="Body"]
+position = Vector3(17.2, 1.5, 21.9)
+shape = SubResource("tree")
+
+[node name="Back" type="CollisionShape3D" parent="Body"]
+position = Vector3(1.75, 2, 28.6)
+shape = SubResource("back")
+
+[node name="West" type="CollisionShape3D" parent="Body"]
+position = Vector3(-21, 2, 23.4)
+shape = SubResource("side")
+
+[node name="East" type="CollisionShape3D" parent="Body"]
+position = Vector3(24.5, 2, 23.4)
+shape = SubResource("side")
+
+[node name="NearWest" type="CollisionShape3D" parent="Body"]
+position = Vector3(-16.3, 2, 18.2)
+shape = SubResource("near")
+
+[node name="NearEast" type="CollisionShape3D" parent="Body"]
+position = Vector3(18, 2, 18.2)
+shape = SubResource("near_east")
+
+[node name="CornerWest" type="CollisionShape3D" parent="Body"]
+position = Vector3(-11.5, 2, 17.6)
+shape = SubResource("corner")
+
+[node name="CornerEast" type="CollisionShape3D" parent="Body"]
+position = Vector3(11.5, 2, 17.6)
+shape = SubResource("corner")

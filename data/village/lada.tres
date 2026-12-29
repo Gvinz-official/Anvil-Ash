@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="VillagerData" format=3]
+
+[ext_resource type="Script" path="res://scripts/village/villager_data.gd" id="data"]
+[ext_resource type="Script" path="res://scripts/village/villager_stop.gd" id="stop"]
+[ext_resource type="Script" path="res://scripts/people/person_look.gd" id="look"]
+
+[sub_resource type="Resource" id="look_1"]
+script = ExtResource("look")
+color = Color(0.24, 0.36, 0.5, 1)
+headwear = 7
+outfit = 0
+apron = false
+is_child = false
+
+[sub_resource type="Resource" id="stop_1"]
+script = ExtResource("stop")
+place = "home"
+activity = 0
+duration = 6.0
+
+[sub_resource type="Resource" id="stop_2"]
+script = ExtResource("stop")
+place = "well"
+activity = 4
+duration = 16.0
+
+[sub_resource type="Resource" id="stop_3"]
+script = ExtResource("stop")
+place = "home"
+activity = 0
+duration = 8.0
+
+[sub_resource type="Resource" id="stop_4"]
+script = ExtResource("stop")
+place = "sweep_0"
+activity = 3
+duration = 24.0
+
+[sub_resource type="Resource" id="stop_5"]
+script = ExtResource("stop")
+place = "home"
+activity = 0
+duration = 8.0
+
+[sub_resource type="Resource" id="stop_6"]
+script = ExtResource("stop")
+place = "stall_b"
+activity = 0
+duration = 16.0
+
+[sub_resource type="Resource" id="stop_7"]
+script = ExtResource("stop")
+place = "chat_c"
+activity = 0
+duration = 22.0
+
+[resource]
+script = ExtResource("data")
+name = "Лада"
+look = SubResource("look_1")
+house = 0
+speed = 1.25
+routine = Array[ExtResource("stop")]([SubResource("stop_1"), SubResource("stop_2"), SubResource("stop_3"), SubResource("stop_4"), SubResource("stop_5"), SubResource("stop_6"), SubResource("stop_7")])
+is_customer = true
+is_watchman = false
+has_basket = false
+calm = PackedStringArray("Вода у кузницы самая холодная. А может, дома просто жарко от тёткиных советов.", "Куры на тебя не сердятся, они на всех так смотрят.")
+alarmed = PackedStringArray("Ношу воду впрок. Если загорится, хоть вёдра наготове.", "Брат на заставе. Если увидишь Руту, спроси. Нет, не спрашивай.")
+peaceful = PackedStringArray("Брат вернулся и третий день спит. Хожу на цыпочках и всё равно улыбаюсь.", "В праздник танцевать будешь? Клещи только оставь.")

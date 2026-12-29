@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="VillagerData" format=3]
+
+[ext_resource type="Script" path="res://scripts/village/villager_data.gd" id="data"]
+[ext_resource type="Script" path="res://scripts/village/villager_stop.gd" id="stop"]
+[ext_resource type="Script" path="res://scripts/people/person_look.gd" id="look"]
+
+[sub_resource type="Resource" id="look_1"]
+script = ExtResource("look")
+color = Color(0.55, 0.3, 0.16, 1)
+headwear = 1
+outfit = 0
+apron = true
+is_child = false
+
+[sub_resource type="Resource" id="stop_1"]
+script = ExtResource("stop")
+place = "stall_back"
+activity = 5
+duration = 150.0
+
+[sub_resource type="Resource" id="stop_2"]
+script = ExtResource("stop")
+place = "home"
+activity = 0
+duration = 10.0
+
+[resource]
+script = ExtResource("data")
+name = "Марта"
+look = SubResource("look_1")
+house = 1
+speed = 1.25
+routine = Array[ExtResource("stop")]([SubResource("stop_1"), SubResource("stop_2")])
+is_customer = false
+is_watchman = false
+has_basket = false
+calm = PackedStringArray("Пироги с капустой, с грибами и с сюрпризом. Сюрприз в том, что тоже с капустой.", "Бери, пока горячий. Кузнецы худые бывают только плохие.")
+alarmed = PackedStringArray("Пеку вдвое. Страх на голодный желудок страшнее.", "Страже за полцены, тебе даром. И не спорь, у меня скалка.")
+peaceful = PackedStringArray("Все гуляют, все едят. Наконец-то нормальная работа!", "Нож твой режет и хлеб, и разговоры. Как достану, все сразу вежливые.")

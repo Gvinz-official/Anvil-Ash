@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="VillagerData" format=3]
+
+[ext_resource type="Script" path="res://scripts/village/villager_data.gd" id="data"]
+[ext_resource type="Script" path="res://scripts/village/villager_stop.gd" id="stop"]
+[ext_resource type="Script" path="res://scripts/people/person_look.gd" id="look"]
+
+[sub_resource type="Resource" id="look_1"]
+script = ExtResource("look")
+color = Color(0.36, 0.2, 0.34, 1)
+headwear = 1
+outfit = 0
+apron = false
+is_child = false
+scarf_color = Color(0.72, 0.55, 0.2, 1)
+
+[sub_resource type="Resource" id="stop_1"]
+script = ExtResource("stop")
+place = "stall_a"
+activity = 0
+duration = 20.0
+
+[sub_resource type="Resource" id="stop_2"]
+script = ExtResource("stop")
+place = "home"
+activity = 0
+duration = 10.0
+
+[sub_resource type="Resource" id="stop_3"]
+script = ExtResource("stop")
+place = "sweep_3"
+activity = 3
+duration = 28.0
+
+[sub_resource type="Resource" id="stop_4"]
+script = ExtResource("stop")
+place = "home"
+activity = 0
+duration = 8.0
+
+[sub_resource type="Resource" id="stop_5"]
+script = ExtResource("stop")
+place = "chat_a"
+activity = 0
+duration = 28.0
+
+[sub_resource type="Resource" id="stop_6"]
+script = ExtResource("stop")
+place = "chat_d"
+activity = 0
+duration = 20.0
+
+[resource]
+script = ExtResource("data")
+name = "Агафья"
+look = SubResource("look_1")
+house = 3
+speed = 1.25
+routine = Array[ExtResource("stop")]([SubResource("stop_1"), SubResource("stop_2"), SubResource("stop_3"), SubResource("stop_4"), SubResource("stop_5"), SubResource("stop_6")])
+is_customer = true
+is_watchman = false
+has_basket = true
+calm = PackedStringArray("Я не сплетничаю, я рассказываю раньше всех.", "Говорят, Бран в горы не просто так ушёл. Кто говорит? Я и говорю.")
+alarmed = PackedStringArray("Мету крыльцо. Враг врагом, а чтоб по чистому.", "Видела ночью человека в капюшоне. Вежливый! Поздоровался и пропал.")
+peaceful = PackedStringArray("Про твой пир ещё внуки рассказывать будут. Я им уже начала.", "Новостей нет, представляешь? Приходится вспоминать старые.")

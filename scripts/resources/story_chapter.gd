@@ -2,8 +2,6 @@ class_name StoryChapter
 extends Resource
 ## Глава кампании: утренняя сцена, гость, заказ и развязка.
 
-enum Headwear { STRAW_HAT, SCARF, HELMET, HOOD }
-
 @export var title: String
 @export var intro: Array[StoryPage] = []
 @export var order: OrderData
@@ -33,6 +31,6 @@ enum Headwear { STRAW_HAT, SCARF, HELMET, HOOD }
 @export_group("Гость")
 @export var visitor_name: String
 @export var visitor_color: Color = Color(0.4, 0.3, 0.2)
-@export var visitor_headwear := Headwear.STRAW_HAT
+@export var visitor_headwear := PersonLook.Headwear.STRAW_HAT
 @export_multiline var visitor_waiting: String
 @export_multiline var visitor_done: String

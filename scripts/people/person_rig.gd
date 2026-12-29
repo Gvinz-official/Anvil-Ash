@@ -54,10 +54,19 @@ func _ready() -> void:
 	for i in _skeleton.get_bone_count():
 		_bones[_skeleton.get_bone_name(i)] = i
 		_rest[_skeleton.get_bone_name(i)] = _skeleton.get_bone_global_rest(i).origin
-	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-		if mesh.skin:
-			mesh.skeleton = mesh.get_path_to(_skeleton)
+	_bind(self)
 	_last_yaw = rotation.y
+
+
+## Надевает часть, сделанную на том же скелете: лицо, одежду.
+func wear(part: Node3D) -> void:
+	add_child(part)
+	_bind(part)
+
+
+## Размер головы: у детей она крупнее относительно роста.
+func set_head_scale(value: float) -> void:
+	_skeleton.set_bone_pose_scale(_bones["Head"], Vector3.ONE * value)
 
 
 ## Сразу встаёт в позу, без перехода.
@@ -70,6 +79,12 @@ func snap(pose: PersonPose) -> void:
 func kick(direction: Vector3, force: float) -> void:
 	var push := direction.rotated(Vector3.UP, -global_rotation.y).normalized() * force
 	_kick_speed += Vector3(push.z, push.x * 0.4, -push.x) * 7.0
+
+
+func _bind(part: Node3D) -> void:
+	for mesh: MeshInstance3D in part.find_children("*", "MeshInstance3D", true, false):
+		if mesh.skin:
+			mesh.skeleton = mesh.get_path_to(_skeleton)
 
 
 ## Кисть с кулаком в координатах фигуры: сюда крепится оружие.

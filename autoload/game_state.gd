@@ -77,6 +77,10 @@ var volume: float = 0.8:
 ## true только в настоящей игре; тесты сохранение не трогают.
 var saving_enabled := false
 
+## Деревня отправляет покупателя к прилавку, и вещь продаётся, когда он дойдёт.
+## Возвращает false, если идти некому.
+var send_buyer: Callable
+
 var _sell_timer := 0.0
 var _generator := OrderGenerator.new()
 
@@ -96,7 +100,8 @@ func advance_shop(delta: float) -> void:
 	_sell_timer += delta
 	if _sell_timer >= SELL_INTERVAL:
 		_sell_timer = 0.0
-		_sell_one()
+		if not (send_buyer.is_valid() and send_buyer.call()):
+			sell_one()
 
 
 func get_recipe(id: StringName) -> CraftRecipe:
@@ -275,7 +280,10 @@ func _fill_board() -> void:
 		board.append(_generator.generate(get_unlocked_recipes(), reputation, board))
 
 
-func _sell_one() -> void:
+## Продаёт вещь с витрины; false — лавка закрыта или витрина пуста.
+func sell_one() -> bool:
+	if not shop_open or stock.is_empty():
+		return false
 	var id: StringName = stock.keys().pick_random()
 	var recipe := get_recipe(id)
 	var price := get_shelf_price(recipe)
@@ -288,3 +296,11 @@ func _sell_one() -> void:
 	stock_changed.emit()
 	notified.emit("Продано с витрины: %s, +%d" % [recipe.item_name, price])
 	save_game()
+	return true
+
+
+func get_stock_size() -> int:
+	var total := 0
+	for count: int in stock.values():
+		total += count
+	return total

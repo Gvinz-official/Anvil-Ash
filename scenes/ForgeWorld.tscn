@@ -23,6 +23,8 @@
 [ext_resource type="PackedScene" path="res://scenes/stations/ShopCounter.tscn" id="ShopCounter"]
 [ext_resource type="PackedScene" path="res://scenes/stations/TestStand.tscn" id="TestStand"]
 
+[ext_resource type="PackedScene" path="res://scenes/village/Village.tscn" id="village"]
+
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_cover = ExtResource("stars")
 sky_cover_modulate = Color(0, 0, 0, 1)
@@ -131,6 +133,8 @@ draw_pass_1 = SubResource("meteor_mesh")
 [node name="Building" parent="." instance=ExtResource("Building")]
 
 [node name="Yard" parent="." instance=ExtResource("Yard")]
+
+[node name="Village" parent="." instance=ExtResource("village")]
 
 [node name="Stations" type="Node3D" parent="."]
 

@@ -1,0 +1,424 @@
+class_name Villager
+extends Person
+## Житель деревни: ходит по распорядку, болтает с соседями, прячется от дождя и осады,
+## заходит в лавку и смотрит учебные бои.
+
+enum Duty { ROUTINE, INDOORS, SKY, SHOP, RING, AWAY }
+enum Prop { NONE, HOE, BROOM, BUCKET, BASKET, SPEAR }
+
+const PROPS := {
+	Prop.HOE: preload("res://assets/models/prop_hoe.glb"),
+	Prop.BROOM: preload("res://assets/models/prop_broom.glb"),
+	Prop.BUCKET: preload("res://assets/models/prop_bucket.glb"),
+	Prop.BASKET: preload("res://assets/models/prop_basket.glb"),
+	Prop.SPEAR: preload("res://assets/models/prop_spear.glb"),
+}
+const LANTERN := preload("res://assets/models/prop_lantern.glb")
+const TOOLS := {
+	VillagerStop.Activity.HOE: Prop.HOE,
+	VillagerStop.Activity.SWEEP: Prop.BROOM,
+	VillagerStop.Activity.DRAW_WATER: Prop.BUCKET,
+}
+const HURRY := 2.3
+const BUY_TIME := 2.6
+const CHAT_DISTANCE := 1.7
+const CHAT_TURN := 3.4
+## Точка на небе, куда падают звёзды.
+const SKY := Vector3(0, 26, 62)
+
+var data: VillagerData
+var village: Village
+var duty := Duty.ROUTINE
+## Место, занятое жителем, чтобы другие туда не шли.
+var claimed := ""
+
+var _index := 0
+var _left := 0.0
+var _idle := VillagerPoses.Idle.RELAXED
+var _idle_left := 0.0
+var _line := 0
+var _prop_kind := Prop.NONE
+var _prop: Node3D
+var _lantern: Node3D
+var _light: OmniLight3D
+var _is_dark := false
+
+
+func setup(new_data: VillagerData, new_village: Village) -> void:
+	data = new_data
+	village = new_village
+
+
+func _ready() -> void:
+	super()
+	station_name = data.name
+	dress(data.look)
+	if data.look.is_child:
+		var shape: CylinderShape3D = _collision.shape.duplicate()
+		shape.height = 1.2
+		_collision.shape = shape
+		_collision.position.y = 0.6
+	if data.is_watchman:
+		_lantern = LANTERN.instantiate()
+		_light = OmniLight3D.new()
+		_light.light_color = Color(1.0, 0.68, 0.36)
+		_light.light_energy = 1.6
+		_light.omni_range = 6.5
+		_light.position.y = -0.2
+		_lantern.add_child(_light)
+		_figure.add_child(_lantern)
+
+
+func interact(_carrier: Player) -> void:
+	var lines := data.calm
+	if Story.get_chapter() == null or Story.index >= 6:
+		lines = data.peaceful
+	elif Story.index >= 2:
+		lines = data.alarmed
+	_say(lines[_line % lines.size()])
+	_line += 1
+
+
+func get_home() -> String:
+	return "home_%d" % data.house
+
+
+## Ставит жителя сразу на место: утром и при загрузке. step сдвигает распорядок.
+func settle(new_duty: Duty, step: int) -> void:
+	duty = new_duty
+	village.release(self)
+	_index = step % data.routine.size()
+	_left = 0.0
+	put(get_home())
+	_set_present(false)
+	match duty:
+		Duty.ROUTINE:
+			var stop := _get_stop()
+			if stop.place != "home" and village.claim(stop.place, self):
+				put(stop.place)
+				_set_present(true)
+			_left = stop.duration * randf_range(0.3, 1.0)
+		Duty.SKY:
+			put(village.claim_free("sky", self))
+			_set_present(true)
+	_update_prop()
+
+
+## Меняет занятие: дойти до нового места нужно самому.
+func assign(new_duty: Duty) -> void:
+	if duty == new_duty:
+		return
+	var was_away := duty == Duty.AWAY
+	duty = new_duty
+	village.release(self)
+	match duty:
+		Duty.ROUTINE:
+			# Расходятся не все разом.
+			_left = randf_range(0.0, 9.0) if not visible else 0.0
+			if visible:
+				_next_stop()
+		Duty.INDOORS:
+			travel(get_home(), HURRY)
+		Duty.SKY:
+			_set_present(true)
+			travel(village.claim_free("sky", self), 1.6)
+		Duty.SHOP:
+			_set_present(true)
+			travel("door", 1.6)
+		Duty.RING:
+			_set_present(true)
+			put(village.claim_free("ring", self))
+		Duty.AWAY:
+			put(get_home())
+			_set_present(false)
+	if was_away and duty == Duty.INDOORS:
+		put(get_home())
+	_update_prop()
+
+
+func set_dark(dark: bool) -> void:
+	_is_dark = dark
+	if _lantern:
+		_lantern.visible = dark
+
+
+func _get_sidestep() -> Vector3:
+	var ahead := (_points[0] - global_position) * Vector3(1, 0, 1)
+	if ahead.length() < 1.0 or VillageMap.get_house(spot) >= 0:
+		return Vector3.ZERO
+	if village.find_obstacle(self, ahead.normalized()) == null:
+		return Vector3.ZERO
+	return ahead.cross(Vector3.UP) * 0.6
+
+
+## Внутри дома никого не видно, но время идёт.
+func _process(delta: float) -> void:
+	if not visible and not get_tree().paused and village.is_visible_in_tree():
+		_tick_inside(delta)
+	super(delta)
+
+
+func _tick_inside(delta: float) -> void:
+	if duty != Duty.ROUTINE:
+		return
+	_left -= delta
+	if _left <= 0.0:
+		_next_stop()
+
+
+func _live(delta: float, in_scene: bool, is_my_line: bool) -> void:
+	_update_solidity()
+	if is_my_line:
+		_figure.velocity = Vector3.ZERO
+		_figure.look_target = _player.global_position + Vector3.UP * Player.EYE_HEIGHT
+		_turn_to(_yaw_to(_player.global_position), delta)
+		_gesticulate(delta, VillagerPoses.Idle.RELAXED)
+		_idle_left = 0.0
+		_dress_hands()
+		return
+	if in_scene:
+		_figure.velocity = Vector3.ZERO
+		return
+	if is_walking():
+		_figure.pace = 6.0
+		_figure.is_talking = false
+		_figure.goal = PersonPose.new()
+		_look_around()
+		_dress_hands()
+		_walk(delta)
+		return
+	_left -= delta
+	_stay(delta)
+	if _left <= 0.0:
+		_finish_stay()
+
+
+## Стоит на месте и делает своё дело.
+func _stay(delta: float) -> void:
+	var activity := _get_activity()
+	_figure.pace = 6.0
+	match activity:
+		VillagerStop.Activity.SIT:
+			_figure.goal = VillagerPoses.sit(_time)
+		VillagerStop.Activity.HOE:
+			_figure.pace = 14.0
+			_figure.goal = VillagerPoses.hoe(_time)
+		VillagerStop.Activity.SWEEP:
+			_figure.pace = 12.0
+			_figure.goal = VillagerPoses.sweep(_time)
+		VillagerStop.Activity.DRAW_WATER:
+			_figure.pace = 12.0
+			_figure.goal = VillagerPoses.draw_water(_time)
+	var is_busy := activity in [
+		VillagerStop.Activity.HOE, VillagerStop.Activity.SWEEP, VillagerStop.Activity.DRAW_WATER
+	]
+	var yaw := VillageMap.get_yaw(spot)
+	_figure.is_talking = false
+	if duty == Duty.SKY:
+		_figure.look_target = SKY
+		_idle_left -= delta
+		if _idle_left <= 0.0:
+			_idle_left = randf_range(5.0, 10.0)
+			_figure.goal = (
+				VillagerPoses.gaze_up(0.012) if randf() < 0.4 else VillagerPoses.rest(_pick_idle())
+			)
+	elif duty == Duty.RING:
+		_figure.look_target = Village.RING_CENTER + Vector3.UP * 1.2
+		_cheer(delta)
+	elif is_busy:
+		_look_around()
+	else:
+		var neighbor := village.find_neighbor(self, CHAT_DISTANCE)
+		if neighbor and activity != VillagerStop.Activity.SIT:
+			_chat(neighbor, delta)
+			yaw = _yaw_to(neighbor.global_position)
+		else:
+			_look_around()
+			if activity != VillagerStop.Activity.SIT:
+				_stand_idle(delta)
+	_turn_to(yaw, delta, 4.0)
+	_dress_hands()
+
+
+## Говорят по очереди: у соседей очередь противоположная.
+func _chat(neighbor: Villager, delta: float) -> void:
+	var turn := int(village.time / CHAT_TURN) % 2 == 0
+	_figure.is_talking = turn == (get_index() < neighbor.get_index())
+	_figure.look_target = neighbor.global_position + Vector3.UP * 1.6 * neighbor.data_scale()
+	_gesticulate(delta, VillagerPoses.Idle.FRONT if data.look.headwear == PersonLook.Headwear.SCARF else VillagerPoses.Idle.RELAXED)
+	_idle_left = 0.0
+
+
+func data_scale() -> float:
+	return _figure.scale.x
+
+
+func _stand_idle(delta: float) -> void:
+	_figure.pace = 3.5
+	_figure.brows = 0.0
+	_idle_left -= delta
+	if _idle_left > 0.0:
+		return
+	_idle_left = randf_range(5.0, 10.0)
+	_idle = _pick_idle()
+	_figure.goal = VillagerPoses.rest(_idle, 0.014 if randf() < 0.5 else -0.014)
+
+
+func _pick_idle() -> VillagerPoses.Idle:
+	return randi_range(0, 3) as VillagerPoses.Idle
+
+
+func _cheer(delta: float) -> void:
+	_idle_left -= delta
+	if _idle_left <= 0.0:
+		_idle_left = randf_range(1.2, 4.0)
+		_gesture = randi_range(0, 3)
+	_figure.brows = 0.8
+	if _gesture < 2:
+		_figure.pace = 12.0
+		_figure.goal = VillagerPoses.cheer(_time, _gesture)
+	else:
+		_figure.pace = 5.0
+		_figure.goal = VillagerPoses.rest(_gesture as VillagerPoses.Idle)
+
+
+func _look_around() -> void:
+	var is_near := _player.global_position.distance_to(global_position) < NOTICE_DISTANCE
+	var ahead := absf(angle_difference(_figure.rotation.y, _yaw_to(_player.global_position))) < 1.3
+	if is_near and ahead and _player.is_visible_in_tree():
+		_figure.look_target = _player.global_position + Vector3.UP * Player.EYE_HEIGHT
+	else:
+		_figure.look_target = Vector3.INF
+
+
+func _get_stop() -> VillagerStop:
+	return data.routine[_index]
+
+
+func _get_activity() -> VillagerStop.Activity:
+	return _get_stop().activity if duty == Duty.ROUTINE else VillagerStop.Activity.REST
+
+
+func _finish_stay() -> void:
+	match duty:
+		Duty.ROUTINE:
+			_next_stop()
+		Duty.SHOP:
+			if spot == "counter":
+				if GameState.sell_one():
+					village.on_sold(self)
+				assign(village.get_duty(self))
+			elif village.claim("counter", self):
+				travel("counter", 1.3)
+			else:
+				_left = 1.0
+
+
+func _next_stop() -> void:
+	village.release(self)
+	for i in data.routine.size():
+		_index = (_index + 1) % data.routine.size()
+		var stop := _get_stop()
+		var target := get_home() if stop.place == "home" else stop.place
+		if stop.place != "home" and not village.claim(target, self):
+			continue
+		_set_present(true)
+		_update_prop()
+		travel(target, data.speed)
+		return
+	_left = 3.0
+
+
+func _on_arrived() -> void:
+	_idle_left = 0.0
+	if VillageMap.get_house(spot) >= 0:
+		_set_present(false)
+	match duty:
+		Duty.ROUTINE:
+			_left = _get_stop().duration * randf_range(0.8, 1.25)
+		Duty.SHOP:
+			_left = BUY_TIME if spot == "counter" else 0.0
+		_:
+			_left = INF
+
+
+## Инструмент несут из дома и обратно домой, корзину — всегда.
+func _update_prop() -> void:
+	var kind := Prop.NONE
+	if data.is_watchman:
+		kind = Prop.SPEAR
+	elif duty == Duty.ROUTINE:
+		var stop := _get_stop()
+		var before: VillagerStop = data.routine[posmod(_index - 1, data.routine.size())]
+		if TOOLS.has(stop.activity):
+			kind = TOOLS[stop.activity]
+		elif stop.place == "home" and TOOLS.has(before.activity):
+			kind = TOOLS[before.activity]
+	if kind == Prop.NONE and (data.has_basket or duty == Duty.SHOP) and duty != Duty.RING:
+		kind = Prop.BASKET
+	if kind == _prop_kind:
+		return
+	_prop_kind = kind
+	if _prop:
+		_prop.queue_free()
+		_prop = null
+	if PROPS.has(kind):
+		_prop = PROPS[kind].instantiate()
+		_figure.add_child(_prop)
+
+
+## Руки заняты вещью, поверх любой позы.
+func _dress_hands() -> void:
+	_figure.arm_swing = 1.0
+	var is_working := not is_walking() and TOOLS.has(_get_activity())
+	match _prop_kind:
+		Prop.HOE, Prop.BROOM:
+			if not is_working:
+				VillagerPoses.shoulder_tool(_figure.goal)
+				_figure.arm_swing = 0.4
+		Prop.BUCKET, Prop.BASKET:
+			if not is_working:
+				VillagerPoses.carry(_figure.goal)
+				_figure.arm_swing = 0.35
+		Prop.SPEAR:
+			VillagerPoses.hold_spear(_figure.goal)
+			_figure.arm_swing = 0.2
+	if _lantern and _is_dark:
+		VillagerPoses.hold_lantern(_figure.goal)
+
+
+func _after_advance() -> void:
+	if _lantern and _is_dark:
+		_lantern.transform = Transform3D(Basis.IDENTITY, _get_grip(PersonPose.LEFT))
+	if _prop == null:
+		return
+	var grip := _get_grip(PersonPose.RIGHT)
+	match _prop_kind:
+		Prop.HOE, Prop.BROOM:
+			var along := Vector3(0.05, 0.8, -0.6)
+			if not is_walking() and TOOLS.has(_get_activity()):
+				along = _get_grip(PersonPose.LEFT) - grip
+			_prop.transform = Transform3D(_stick_basis(along), grip)
+		Prop.BUCKET:
+			_prop.position = grip
+			if not is_walking() and _get_activity() == VillagerStop.Activity.DRAW_WATER:
+				# Пока тянут верёвку, ведро стоит у ног.
+				_prop.position = Vector3(-0.42, 0.37, 0.12)
+		Prop.BASKET:
+			_prop.position = grip
+			_prop.rotation.x = -_figure.velocity.length() * 0.05 * sin(_time * 6.0)
+		Prop.SPEAR:
+			_prop.position = grip
+
+
+## Середина сжатых пальцев.
+func _get_grip(side: int) -> Vector3:
+	return _figure.get_hand(side) * Vector3(0.0, -0.095, 0.0)
+
+
+func _stick_basis(along: Vector3) -> Basis:
+	var y := along.normalized()
+	var x := y.cross(Vector3.BACK).normalized()
+	if y.cross(Vector3.BACK).length() < 0.01:
+		x = Vector3.RIGHT
+	return Basis(x, y, x.cross(y))

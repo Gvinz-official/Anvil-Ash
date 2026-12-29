@@ -447,31 +447,6 @@ def _clutter(m):
                 m.tube([corner + (p - corner) * t, corner + ((p + q) / 2 - corner) * t * 0.82, corner + (q - corner) * t], 0.0014, "paper", 3, caps=False, tint=0.9)
 
 
-def hen(m, pos, yaw, mat="paper", peck=False):
-    """Курица; peck — клюёт землю."""
-    with m.at(pos, (0, yaw, 0)):
-        body = [(0.02, 0.02, -0.15, 0.27), (0.06, 0.05, -0.12, 0.25), (0.1, 0.095, -0.04, 0.2), (0.105, 0.1, 0.04, 0.19), (0.075, 0.08, 0.1, 0.21), (0.03, 0.035, 0.135, 0.22)]
-        m.loft([[(math.cos(a) * rx, y + math.sin(a) * ry, z) for a in np.arange(10) / 10 * TAU] for rx, ry, z, y in body], mat, vary=0.09)
-        for i in range(5):
-            m.box((0.012, 0.1, 0.035), ((i - 2) * 0.014, 0.31, -0.155), mat, (-32, (i - 2) * 9, 0), bevel=0.004, tint=0.8, vary=0.15)
-        for s in (-1, 1):
-            m.loft([[(s * 0.098, 0.24, 0.05), (s * 0.106, 0.2, 0.05), (s * 0.098, 0.16, 0.04)], [(s * 0.1, 0.24, -0.05), (s * 0.112, 0.2, -0.06), (s * 0.1, 0.17, -0.06)], [(s * 0.06, 0.22, -0.13)] * 3], mat, tint=0.82, vary=0.12)
-            m.tube([(s * 0.035, 0.13, 0.01), (s * 0.035, 0.06, -0.01), (s * 0.035, 0.008, 0.01)], 0.007, "gold", 5)
-            for a in (-28, 0, 28):
-                m.box((0.008, 0.007, 0.05), (s * 0.035 + math.sin(math.radians(a)) * 0.022, 0.005, 0.03), "gold", (0, a, 0), bevel=0.002)
-        neck = [(0, 0.22, 0.09), (0, 0.17, 0.17), (0, 0.09, 0.21)] if peck else [(0, 0.23, 0.09), (0, 0.31, 0.13), (0, 0.37, 0.14)]
-        m.tube(neck, [0.055, 0.038, 0.032], mat, 8, vary=0.08)
-        x, y, z = neck[-1]
-        m.ball(0.036, (0, y, z + 0.008), mat, 9, 6)
-        with m.at((0, y, z + 0.008), (62 if peck else 0, 0, 0)):
-            m.lathe([(0.013, 0), (0.0, 0.035)], 5, (0, 0, 0.03), (90, 0, 0), "gold")
-            for i in range(3):
-                m.box((0.008, 0.024, 0.018), (0, 0.04, 0.018 - i * 0.016), "cloth_red", (-20, 0, 0), bevel=0.003, tint=1.3)
-            m.ball(0.01, (0, -0.026, 0.03), "cloth_red", 6, 4, (0.7, 1.5, 0.7), tint=1.3)
-            for s in (-1, 1):
-                m.ball(0.006, (s * 0.03, 0.008, 0.018), "ash", 6, 4)
-
-
 def _yard_life(m):
     """Хозяйство вокруг кузницы."""
     # Бочки, дрова и лавка под стеной.
@@ -537,9 +512,7 @@ def _yard_life(m):
         m.loft([[(x + u * w, top - h * v, 14.6 + (0.015 + 0.05 * v) * math.sin(u * 8 + v * 2 + x)) for u in np.linspace(0, 1, 9)] for v in np.linspace(0, 1, 5)], mat, wrap=False, both=True, vary=0.05)
         for u in (0.08, 0.92):
             m.box((0.014, 0.05, 0.022), (x + u * w, top + 0.004, 14.6), "wood_light", bevel=0.003)
-    # Куры у стога.
-    for x, z, yaw, mat, peck in ((4.6, 9.6, 30, "paper", True), (5.3, 10.1, 200, "leather", False), (4.1, 10.5, 115, "paper", False), (4.9, 8.7, 280, "brick", True)):
-        hen(m, (x, 0, z), yaw, mat, peck)
+    # Зерно для кур.
     for _ in range(40):
         m.box((0.012, 0.006, 0.008), (5 + m.rng.normal(0, 0.5), 0.004, 9.9 + m.rng.normal(0, 0.4)), "gold", (0, m.rng.uniform(0, 180), 0), bevel=0)
 
@@ -665,13 +638,11 @@ def house(m, pos, rot, seed_tone=1.0):
             m.box((0.72, 0.16, 0.18), (x, 1.05, 1.78), "wood", bevel=0.014)
             for i in range(6):
                 blob(m, 0.07, (x - 0.27 + i * 0.108, 1.17, 1.79), ("leaf_light", "leaf", "cloth_red")[i % 3], levels=0)
-        planks(m, (0.86, 1.66, 0.06), (0, 0.83, 1.72), 5, "y", ("wood_dark", "wood"))
-        m.box((1.06, 0.13, 0.14), (0, 1.73, 1.73), "wood_dark", bevel=0.014)
-        for x in (-0.49, 0.49):
-            m.box((0.12, 1.7, 0.14), (x, 0.85, 1.73), "wood_dark", bevel=0.014)
-        for y in (0.4, 1.3):
-            m.box((0.5, 0.05, 0.015), (-0.16, y, 1.76), "iron", bevel=0.004)
-        m.ball(0.03, (0.32, 0.85, 1.77), "gold", 7, 4)
+        # Проём; сама дверь — отдельная модель house_door, её открывает игра.
+        m.box((0.88, 1.98, 0.02), (0, 1.0, 1.7), "ash", bevel=0, tint=0.5, vary=0)
+        m.box((1.1, 0.14, 0.14), (0, 2.08, 1.73), "wood_dark", bevel=0.014)
+        for x in (-0.5, 0.5):
+            m.box((0.12, 2.04, 0.14), (x, 1.02, 1.73), "wood_dark", bevel=0.014)
         m.box((1.2, 0.14, 0.45), (0, 0.05, 1.95), "stone_light", bevel=0.03)
 
 

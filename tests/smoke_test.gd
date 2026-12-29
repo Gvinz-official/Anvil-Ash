@@ -58,6 +58,7 @@ func _ready() -> void:
 	_test_quenching()
 	await _test_full_cycle(player, stations)
 	_test_shop(player, stations)
+	_test_village(world, player)
 	await _test_story(world, player)
 	await _test_legend(player, stations)
 	_check(Story.get_chapter() == null and Story.get_order() == null, "кампания пройдена")
@@ -86,6 +87,14 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	Input.action_release("move_back")
 	_check(player.global_position.z > 1.5, "игрок ходит")
+	# Через ворота можно выйти на улицу.
+	player.rotation.y = PI
+	player.global_position = Vector3(0.3, 0.1, 15.5)
+	Input.action_press("move_forward")
+	for i in 90:
+		await get_tree().physics_frame
+	Input.action_release("move_forward")
+	_check(player.global_position.z > 18.5 and player.is_on_floor(), "игрок выходит в деревню")
 
 	print("SMOKE TEST: %s" % ("OK" if _failures == 0 else "ошибок: %d" % _failures))
 	get_tree().quit(1 if _failures else 0)
@@ -370,9 +379,12 @@ func _test_shop(player: Player, stations: Node) -> void:
 	GameState.advance_shop(60.0)
 	_check(GameState.stock[recipe.id] == GameState.BATCH_SIZE, "закрытая лавка не торгует")
 	GameState.shop_open = true
+	var send_buyer := GameState.send_buyer
+	GameState.send_buyer = Callable()
 	for i in GameState.BATCH_SIZE:
 		GameState.advance_shop(GameState.SELL_INTERVAL)
 	_check(GameState.stock.is_empty() and GameState.money > 1000, "партия распродана с прибылью")
+	GameState.send_buyer = send_buyer
 
 	GameState.reputation = 0
 	_check(GameState.get_unlocked_recipes().size() == 3, "без репутации три рецепта")
@@ -386,6 +398,71 @@ func _test_shop(player: Player, stations: Node) -> void:
 	_check(panel.visible and get_tree().paused, "окно прилавка открыто, игра на паузе")
 	panel.close()
 	_check(not get_tree().paused, "игра продолжается")
+
+
+## Распорядок, укрытие от непогоды, покупатель, зрители, приход и уход гостя.
+func _test_village(world: Node, player: Player) -> void:
+	var village: Village = world.get_node("Village")
+	var atmosphere: AtmosphereManager = world.get_node("AtmosphereManager")
+	var rest := player.global_position
+	player.global_position = Vector3(-3, 0.1, 0)
+	GameState.active_order = null
+	for villager in village.villagers:
+		for stop in villager.data.routine:
+			var target := villager.get_home() if stop.place == "home" else stop.place
+			_check(
+				not VillageMap.find_path("counter", target).is_empty(),
+				"%s: есть путь к %s" % [villager.data.name, target]
+			)
+		for lines: PackedStringArray in [villager.data.calm, villager.data.alarmed, villager.data.peaceful]:
+			_check(not lines.is_empty(), "%s: есть что сказать" % villager.data.name)
+	var guest := village.villagers.filter(func(v: Villager) -> bool: return v.duty == Villager.Duty.AWAY)
+	_check(guest.size() == 1 and guest[0].data.name == "Тихон", "гость главы не двоится")
+	_check(village.villagers.filter(func(v: Villager) -> bool: return v.visible).size() >= 5, "на улице люди")
+
+	GameState.stock = {GameState.RECIPES[0].id: 1}
+	GameState.shop_open = true
+	var money := GameState.money
+	GameState.advance_shop(GameState.SELL_INTERVAL)
+	_check(GameState.money == money, "покупатель ещё идёт")
+	_live_village(village, 45.0)
+	_check(GameState.stock.is_empty() and GameState.money > money, "покупатель дошёл и заплатил")
+
+	atmosphere.override_preset = load("res://data/atmosphere/siege.tres")
+	_live_village(village, 45.0)
+	var outside := village.villagers.filter(func(v: Villager) -> bool: return v.visible)
+	_check(outside.size() == 1 and outside[0].data.is_watchman, "в осаду на улице только страж")
+	atmosphere.override_preset = null
+	village.start_bout()
+	for villager in village.villagers:
+		_check(
+			villager.duty == Villager.Duty.AWAY or villager.global_position.distance_to(Village.RING_CENTER) > 5.0,
+			"зрители стоят вне круга"
+		)
+	village.finish_bout()
+
+	var visitor: Visitor = world.get_node("Stations/Visitor")
+	var post := visitor.global_position
+	visitor.arrive()
+	_check(visitor.global_position.distance_to(post) > 3.0, "гость приходит с улицы")
+	for i in 120:
+		visitor._process(0.05)
+	_check(visitor.global_position.distance_to(post) < 0.1 and not visitor.is_walking(), "гость у входа")
+	Story.order_done = true
+	for i in 1800:
+		visitor._process(0.05)
+	_check(visitor.is_leaving() and not visitor.visible, "с готовым заказом гость уходит домой")
+	Story.order_done = false
+	Story.changed.emit()
+	_check(visitor.visible and visitor.global_position == post, "гость на месте")
+	player.global_position = rest
+
+
+func _live_village(village: Village, seconds: float) -> void:
+	for i in int(seconds / 0.05):
+		village._process(0.05)
+		for villager in village.villagers:
+			villager._process(0.05)
 
 
 ## Семь глав до звезды: сцены, выбор, настроение, переход по утрам.

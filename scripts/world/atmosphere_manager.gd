@@ -4,6 +4,8 @@ extends Node
 
 signal preset_applied(preset: AtmospherePreset)
 
+const RAIN_START := 11.4
+
 @export var default_preset: AtmospherePreset
 @export var transition_time: float = 2.0
 
@@ -34,6 +36,14 @@ func _ready() -> void:
 	Graphics.changed.connect(_apply_quality)
 	_apply_quality()
 	apply_preset(default_preset, 0.0)
+
+
+## Дождь идёт вокруг игрока, но не ближе стены кузницы.
+func _process(_delta: float) -> void:
+	var player: Node3D = get_tree().get_first_node_in_group("player")
+	if player and _rain.emitting:
+		_rain.position.x = player.global_position.x
+		_rain.position.z = maxf(player.global_position.z, RAIN_START)
 
 
 func _apply_quality() -> void:

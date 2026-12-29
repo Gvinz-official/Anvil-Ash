@@ -8,15 +8,17 @@ import numpy as np
 
 import models_forge
 import models_people
+import models_village
 import models_world
 
-BUILDERS = {**models_forge.BUILDERS, **models_people.BUILDERS, **models_world.BUILDERS}
+BUILDERS = {**models_forge.BUILDERS, **models_people.BUILDERS, **models_world.BUILDERS, **models_village.BUILDERS}
 
 
 # Тени в щелях: размер ячейки, дальность, сила; у больших сцен — границы, где они нужны.
 OCCLUSION = {
     "building": dict(cell=0.045, radius=0.75, strength=0.8),
     "yard": dict(cell=0.11, radius=1.1, strength=0.8, bounds=((-15, -0.3, -8), (15, 7, 30))),
+    "village": dict(cell=0.11, radius=1.1, strength=0.8, bounds=((-22, -0.3, 17), (26, 6, 30))),
     "field": dict(cell=0.11, radius=1.1, strength=0.8, bounds=((-14, -0.3, -4), (14, 7, 62))),
     "bout_ring": dict(cell=0.04, radius=0.4),
     "wagon": dict(cell=0.03, radius=0.5),

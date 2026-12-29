@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="VillagerData" format=3]
+
+[ext_resource type="Script" path="res://scripts/village/villager_data.gd" id="data"]
+[ext_resource type="Script" path="res://scripts/village/villager_stop.gd" id="stop"]
+[ext_resource type="Script" path="res://scripts/people/person_look.gd" id="look"]
+
+[sub_resource type="Resource" id="look_1"]
+script = ExtResource("look")
+color = Color(0.4, 0.13, 0.11, 1)
+headwear = 5
+outfit = 1
+apron = false
+is_child = false
+
+[sub_resource type="Resource" id="stop_1"]
+script = ExtResource("stop")
+place = "post"
+activity = 7
+duration = 30.0
+
+[sub_resource type="Resource" id="stop_2"]
+script = ExtResource("stop")
+place = "w4"
+activity = 7
+duration = 16.0
+
+[sub_resource type="Resource" id="stop_3"]
+script = ExtResource("stop")
+place = "cross"
+activity = 7
+duration = 8.0
+
+[sub_resource type="Resource" id="stop_4"]
+script = ExtResource("stop")
+place = "e5"
+activity = 7
+duration = 18.0
+
+[resource]
+script = ExtResource("data")
+name = "Ждан"
+look = SubResource("look_1")
+house = 4
+speed = 1.15
+routine = Array[ExtResource("stop")]([SubResource("stop_1"), SubResource("stop_2"), SubResource("stop_3"), SubResource("stop_4")])
+is_customer = false
+is_watchman = true
+has_basket = false
+calm = PackedStringArray("Застава, рядовой Ждан. Хожу туда. Потом обратно. Служба.", "На посту не положено разговаривать. Но вы продолжайте, скучно.")
+alarmed = PackedStringArray("Лучше бы вам под крышу. А мне лучше бы шлем покрепче.", "Ночью смотрю на костры и считаю. Вчера было больше. Это хорошо или плохо?")
+peaceful = PackedStringArray("Служба та же, только спится лучше. Не на посту, конечно.", "Рута велела вам кланяться. Я кланяюсь. Мысленно, шлем тяжёлый.")
