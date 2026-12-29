@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="OrderData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/order_data.gd" id="script"]
+[ext_resource type="Resource" path="res://data/recipes/star_blade.tres" id="recipe"]
+[ext_resource type="Resource" path="res://data/atmosphere/starfall.tres" id="atmosphere"]
+
+[resource]
+script = ExtResource("script")
+id = &"star_blade"
+customer_name = "Вы сами"
+note = "За холмом упала звезда. Металла хватит на один клинок."
+recipe = ExtResource("recipe")
+required_quality = 90.0
+reward = 0
+atmosphere = ExtResource("atmosphere")

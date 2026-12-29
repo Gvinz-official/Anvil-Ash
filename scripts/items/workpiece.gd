@@ -22,9 +22,9 @@ const QUENCH_RATES := {
 const HARDENING_TEMP := 600.0
 ## До скольких °C держать в бочке и ниже скольких можно испытывать.
 const COLD_TEMP := 200.0
-const TEMPER_MIN := 200.0
-const TEMPER_MAX := 400.0
 const TEST_HITS := 3
+const LEGEND_QUALITY := 90.0
+const LEGEND_GLOW := Color(0.35, 0.6, 1.0)
 ## Прочность, которую съедает каждый следующий удар испытания.
 const TEST_LOAD := 0.15
 const STAGE_WEIGHTS := {
@@ -317,7 +317,7 @@ func get_target_window() -> Vector2:
 	if not is_quenched:
 		return Vector2(recipe.metal_type.quench_temp_min, recipe.metal_type.quench_temp_max)
 	if recipe.needs_tempering and not is_tempered:
-		return Vector2(TEMPER_MIN, TEMPER_MAX)
+		return Vector2(recipe.metal_type.temper_temp_min, recipe.metal_type.temper_temp_max)
 	return Vector2.ZERO
 
 
@@ -417,13 +417,28 @@ func clear_parts() -> void:
 	stage_scores.erase("assembly")
 
 
+func is_legendary() -> bool:
+	return recipe.category == CraftRecipe.Category.LEGENDARY
+
+
+## Сразу готовое изделие без изъянов; вызывать после setup() и до add_child().
+func finish() -> void:
+	zones.fill(1.0)
+	is_quenched = true
+	is_tempered = recipe.needs_tempering
+	while get_next_part():
+		place_part(get_next_part().target)
+	is_tested = true
+
+
 ## Удар на тест-стенде. false — изделие не выдержало.
 func test_hit() -> bool:
 	test_hits += 1
-	if not is_tested and get_integrity() < TEST_LOAD * test_hits:
+	if not is_tested and get_integrity() < TEST_LOAD * mini(test_hits, TEST_HITS):
 		is_cracked = true
 		return false
-	if test_hits >= TEST_HITS:
+	# Легендарный клинок признаёт только почти безупречную работу.
+	if test_hits >= TEST_HITS and (not is_legendary() or get_quality() >= LEGEND_QUALITY):
 		is_tested = true
 	return true
 
@@ -437,25 +452,27 @@ func _get_next_step() -> String:
 		]
 	if recipe.needs_tempering and not is_tempered:
 		var tint := ""
-		if _temper_peak >= TEMPER_MIN:
+		if _temper_peak >= recipe.metal_type.temper_temp_min:
 			tint = ", цвет %s" % HeatScale.get_temper_name(_temper_peak)
 		return "закалка %d%%. Отпустить в горне: %d–%d °C%s" % [
-			stage_scores["quenching"], TEMPER_MIN, TEMPER_MAX, tint
+			stage_scores["quenching"], metal.temper_temp_min, metal.temper_temp_max, tint
 		]
 	if not recipe.assembly_parts.is_empty() and not is_assembled:
 		return "соберите на верстаке: деталей %d из %d" % [_parts.size(), recipe.assembly_parts.size()]
 	if not is_tested:
 		return "готово, проверьте на тест-стенде"
+	if is_legendary():
+		return "руны горят, клинку место на крюках у стены"
 	return "проверено, качество %d%%" % get_quality()
 
 
 func _finish_tempering() -> void:
-	if not is_quenched or not recipe.needs_tempering or _temper_peak < TEMPER_MIN:
+	if not is_quenched or not recipe.needs_tempering or _temper_peak < recipe.metal_type.temper_temp_min:
 		return
 	is_tempered = true
 	# Перегрев при отпуске съедает твёрдость.
 	stage_scores["tempering"] = 100.0 * clampf(
-		1.0 - inverse_lerp(TEMPER_MAX, HARDENING_TEMP, _temper_peak), 0.0, 1.0
+		1.0 - inverse_lerp(recipe.metal_type.temper_temp_max, HARDENING_TEMP, _temper_peak), 0.0, 1.0
 	)
 
 
@@ -488,10 +505,15 @@ func _rebuild_mesh() -> void:
 func _update_glow() -> void:
 	var glow := HeatScale.get_glow(temperature)
 	_material.albedo_color = recipe.metal_type.base_color
-	if is_quenched and recipe.needs_tempering and _temper_peak > 0.0:
+	var is_awake := is_legendary() and is_tested
+	if is_quenched and recipe.needs_tempering and _temper_peak > 0.0 and not is_awake:
 		_material.albedo_color = HeatScale.get_temper_color(_temper_peak)
 	_material.emission = HeatScale.get_color(temperature)
 	_material.emission_energy_multiplier = 0.8 + glow * 1.2
 	_glow.visible = glow > 0.0
 	_glow.light_color = _material.emission
 	_glow.light_energy = glow * 1.2
+	if glow <= 0.0 and is_awake:
+		_glow.visible = true
+		_glow.light_color = LEGEND_GLOW
+		_glow.light_energy = 0.8

@@ -18,4 +18,7 @@ enum QuenchMedium { WATER, OIL }
 @export var quench_temp_min: float = 800.0
 @export var quench_temp_max: float = 900.0
 @export var quench_medium := QuenchMedium.WATER
+## Окно отпуска.
+@export var temper_temp_min: float = 200.0
+@export var temper_temp_max: float = 400.0
 @export var strength: float = 1.0

@@ -6,6 +6,8 @@ extends Resource
 @export var display_name: String
 @export var sky_color: Color = Color.SKY_BLUE
 @export var horizon_color: Color = Color.LIGHT_BLUE
+## Яркость звёзд, 0 — не видны.
+@export_range(0.0, 1.0) var stars: float = 0.0
 @export var ambient_color: Color = Color.WHITE
 @export var ambient_energy: float = 0.5
 
@@ -21,4 +23,5 @@ extends Resource
 
 @export_group("Погода и звук")
 @export var rain: bool = false
+@export var falling_stars: bool = false
 @export var ambient_sound: AudioStream

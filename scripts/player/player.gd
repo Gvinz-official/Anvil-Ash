@@ -163,7 +163,7 @@ func _update_target(delta: float) -> void:
 		_tongs.visible = carried.temperature > TONGS_TEMP
 	else:
 		_tongs.visible = false
-		if station:
+		if station and station.workpiece and station.workpiece.is_in_group("workpieces"):
 			item = station.workpiece
 		if status.is_empty() and GameState.active_order and _is_world_empty():
 			status = "Возьмите заготовку на стеллаже у горна"

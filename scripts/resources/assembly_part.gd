@@ -12,6 +12,8 @@ enum Shape { BOX, ROD, RING, RIVET }
 @export var size: Vector3 = Vector3(0.05, 0.05, 0.05)
 @export var color: Color = Color.GRAY
 @export var metallic: float = 0.0
+## Свечение; чёрный — не светится.
+@export var emission: Color = Color.BLACK
 ## Верное место в координатах заготовки.
 @export var target: Vector3
 
@@ -43,6 +45,9 @@ func create_instance() -> MeshInstance3D:
 	material.albedo_color = color
 	material.metallic = metallic
 	material.roughness = 0.6
+	if emission != Color.BLACK:
+		material.emission_enabled = true
+		material.emission = emission
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	instance.material_override = material
 	return instance

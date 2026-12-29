@@ -54,7 +54,7 @@ func _get_refusal(item: Workpiece, order: OrderData) -> String:
 	if item.is_scrap():
 		return "Брак не сдать — выбросьте его на стеллаже"
 	if item.recipe.is_unique_unsellable:
-		return "Эту вещь нельзя продать"
+		return "Эту вещь нельзя продать. Её место на крюках у стены"
 	if item.recipe != order.recipe:
 		return "Заказ другой: %s" % order.recipe.item_name
 	if not item.is_tested:

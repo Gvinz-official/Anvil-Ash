@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MetalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/metal_data.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+id = &"star_steel"
+display_name = "Звёздная сталь"
+base_color = Color(0.42, 0.5, 0.68, 1)
+optimal_temp_min = 980.0
+optimal_temp_max = 1140.0
+max_temp = 1200.0
+melting_temp = 1420.0
+quench_temp_min = 830.0
+quench_temp_max = 880.0
+quench_medium = 1
+strength = 2.0
+temper_temp_min = 240.0
+temper_temp_max = 330.0

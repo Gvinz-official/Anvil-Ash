@@ -1871,16 +1871,6 @@ position = Vector3(-3.7, 0.25, 3.45)
 mesh = SubResource("r175")
 position = Vector3(-3.3, 0.25, 3.6)
 
-[node name="Shield" type="MeshInstance3D" parent="."]
-mesh = SubResource("r176")
-position = Vector3(-4.9, 2.2, 0.9)
-rotation = Vector3(0, 0, 1.571)
-
-[node name="ShieldBoss" type="MeshInstance3D" parent="."]
-mesh = SubResource("r177")
-position = Vector3(-4.86, 2.2, 0.9)
-rotation = Vector3(0, 0, -1.571)
-
 [node name="Body" type="StaticBody3D" parent="."]
 
 [node name="Wall" type="CollisionShape3D" parent="Body"]

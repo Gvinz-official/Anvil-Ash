@@ -80,6 +80,9 @@ func _refresh() -> void:
 	var order := GameState.active_order
 	_order.visible = order != null
 	if order:
+		if order.recipe.is_unique_unsellable:
+			_order.text = "%s, от %d%%" % [order.recipe.item_name, order.required_quality]
+			return
 		_order.text = "%s: %s, от %d%%, %d монет" % [
 			order.customer_name, order.recipe.item_name.to_lower(), order.required_quality, order.reward
 		]

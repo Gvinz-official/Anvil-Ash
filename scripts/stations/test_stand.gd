@@ -72,6 +72,12 @@ func _impact(player: Player) -> void:
 	var held := item.test_hit()
 	if not held:
 		_feedback = "Изделие лопнуло!"
+	elif item.is_tested and item.is_legendary():
+		_feedback = "Руны вспыхнули!"
+	elif item.test_hits >= Workpiece.TEST_HITS and not item.is_tested:
+		_feedback = "Руны молчат: качество %d%%, нужно %d%%. Перекуйте клинок" % [
+			item.get_quality(), Workpiece.LEGEND_QUALITY
+		]
 	elif item.is_tested:
 		_feedback = "Испытание пройдено!"
 		GameState.certify(item.recipe, item.get_quality())
@@ -90,7 +96,10 @@ func _impact(player: Player) -> void:
 
 
 func _holds_weapon(player: Player) -> bool:
-	return player.carried != null and player.carried.recipe.category == CraftRecipe.Category.WEAPON
+	if player.carried == null:
+		return false
+	var category := player.carried.recipe.category
+	return category in [CraftRecipe.Category.WEAPON, CraftRecipe.Category.LEGENDARY]
 
 
 func _is_busy() -> bool:

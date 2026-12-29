@@ -110,6 +110,11 @@ def main():
     x = t(0.6)
     coin = metal([2600, 4170, 6900], [9, 12, 18], 0.6, 0.2)
     save("coin", coin + np.roll(coin, int(0.09 * RATE)) * (x > 0.09) * 0.8, 0.5)
+    x = t(5.0)
+    chord = sum(np.sin(2 * np.pi * f * x) * np.exp(-x * 0.7) * (1 - np.exp(-x * (9 - i)))
+                for i, f in enumerate((146.8, 220.0, 293.7, 370.0, 440.0, 587.3)))
+    shimmer = scatter(5, 60, lambda: metal([rng.uniform(2200, 5200)], [9], 0.5, 0)) * np.exp(-x * 0.8)
+    save("legend", chord + shimmer * 0.35, 0.7)
     x = t(0.25)
     save("paper", band(noise(0.25), 1500, 8000) * np.sin(np.pi * x / 0.25) * swell(0.25, 5, 0.5), 0.35)
 

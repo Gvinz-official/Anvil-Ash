@@ -19,3 +19,4 @@ fog_color = Color(0.03, 0.05, 0.1, 1)
 fog_density = 0.01
 rain = false
 ambient_sound = ExtResource("sound")
+stars = 0.7

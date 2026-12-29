@@ -80,11 +80,14 @@ func _make_order_card(order: OrderData) -> Control:
 	rows.add_child(UIKit.label(order.customer_name, 15, UIKit.MUTED))
 	var note := UIKit.label("«%s»" % order.note, 15)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size.y = 46
+	note.custom_minimum_size.y = 68
 	rows.add_child(note)
 	rows.add_child(UIKit.label("Материал: %s" % order.recipe.metal_type.display_name.to_lower(), 15))
 	rows.add_child(UIKit.label("Качество от %d%%" % order.required_quality, 15))
-	rows.add_child(UIKit.label("Награда %d" % order.reward, 18, UIKit.GOOD))
+	var reward := "Награда %d" % order.reward
+	if order.recipe.is_unique_unsellable:
+		reward = "Не продаётся"
+	rows.add_child(UIKit.label(reward, 18, UIKit.GOOD))
 	var take := UIKit.button("В работе" if is_active else "Взяться", _on_take.bind(order))
 	take.disabled = is_active
 	rows.add_child(take)

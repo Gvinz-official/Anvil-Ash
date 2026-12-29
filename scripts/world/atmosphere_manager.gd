@@ -13,6 +13,7 @@ var _tween: Tween
 @onready var _environment: Environment = ($WorldEnvironment as WorldEnvironment).environment
 @onready var _sky: ProceduralSkyMaterial = _environment.sky.sky_material
 @onready var _rain: GPUParticles3D = $Rain
+@onready var _falling_stars: GPUParticles3D = $FallingStars
 @onready var _sun: DirectionalLight3D = $Sun
 @onready var _ambience: AudioStreamPlayer = $Ambience
 
@@ -44,6 +45,7 @@ func apply_preset(preset: AtmospherePreset, duration: float = transition_time) -
 		[_sky, "sky_horizon_color", preset.horizon_color],
 		[_sky, "ground_horizon_color", preset.horizon_color],
 		[_sky, "ground_bottom_color", preset.sky_color],
+		[_sky, "sky_cover_modulate", Color(preset.stars, preset.stars, preset.stars)],
 		[_environment, "ambient_light_color", preset.ambient_color],
 		[_environment, "ambient_light_energy", preset.ambient_energy],
 		[_environment, "fog_light_color", preset.fog_color],
@@ -63,6 +65,7 @@ func apply_preset(preset: AtmospherePreset, duration: float = transition_time) -
 		_tween.chain().tween_callback(_environment.set.bind("fog_enabled", preset.fog_enabled))
 
 	_rain.emitting = preset.rain
+	_falling_stars.emitting = preset.falling_stars
 	_ambience.stream = preset.ambient_sound
 	if preset.ambient_sound:
 		_ambience.play()

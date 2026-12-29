@@ -50,6 +50,7 @@ func _ready() -> void:
 	_test_quenching()
 	await _test_full_cycle(player, stations)
 	_test_shop(player, stations)
+	await _test_legend(player, stations)
 
 	# Игрок стоит на полу и видит станцию перед собой.
 	player.global_position = Vector3(0.0, 0.1, 0.8)
@@ -314,6 +315,72 @@ func _test_shop(player: Player, stations: Node) -> void:
 	_check(panel.visible and get_tree().paused, "окно прилавка открыто, игра на паузе")
 	panel.close()
 	_check(not get_tree().paused, "игра продолжается")
+
+
+## Легендарный клинок: открытие, один слиток, порог качества, место на стене.
+func _test_legend(player: Player, stations: Node) -> void:
+	var legend := GameState.LEGEND_ORDER
+	var rack: MaterialRack = stations.get_node("MaterialRack")
+	var stand: TestStand = stations.get_node("TestStand")
+	var hooks: LegendStand = stations.get_node("LegendStand")
+	_check(legend not in GameState.board, "без репутации звезда не падает")
+	GameState.reputation = 10
+	GameState.start_next_day()
+	_check(legend in GameState.board and GameState.board.size() == 4, "легендарный заказ на доске")
+	GameState.active_order = legend
+	GameState.start_next_day()
+	_check(GameState.board.count(legend) == 1 and GameState.board.size() == 4, "он остаётся до конца")
+
+	rack.interact(player)
+	var item := player.carried
+	stations.get_node("QuenchOil").interact(player)
+	rack.interact(player)
+	_check(player.carried == null, "второй слиток не выдают")
+	stations.get_node("QuenchOil").interact(player)
+	_check(GameState.legend_attempts == 1, "попытка посчитана")
+
+	item.temperature = 1060.0
+	_forge_all(item)
+	_check(_quench(item, 855.0, MetalData.QuenchMedium.OIL), "закалка звёздной стали")
+	item.set_forge_temperature(800.0)
+	while item.temperature < 290.0:
+		item.advance(0.02)
+	item.set_forge_temperature(0.0)
+	item.temperature = 100.0
+	for part in item.recipe.assembly_parts:
+		item.place_part(part.target)
+	hooks.interact(player)
+	_check(player.carried == item, "неиспытанный клинок на стену не вешают")
+
+	var forging: float = item.stage_scores["forging"]
+	item.stage_scores["forging"] = 60.0
+	for i in Workpiece.TEST_HITS:
+		stand.test(player)
+		await get_tree().create_timer(0.55).timeout
+	_check(not item.is_tested and not item.is_scrap(), "посредственный клинок руны не принимают")
+	item.stage_scores["forging"] = forging
+	stand.test(player)
+	await get_tree().create_timer(0.55).timeout
+	_check(item.is_tested, "руны загораются")
+	stations.get_node("ShopCounter").interact(player)
+	_check(player.carried == item and not GameState.certified.has(item.recipe.id), "продать нельзя")
+
+	hooks.interact(player)
+	_check(hooks.workpiece == item and player.carried == null, "клинок на стене")
+	_check(GameState.legend_quality >= 90.0 and legend not in GameState.board, "легенда завершена")
+	await get_tree().create_timer(LegendStand.PANEL_DELAY + 0.2).timeout
+	var panel: LegendPanel = get_tree().get_first_node_in_group("legend_panel")
+	_check(panel.visible, "финальное окно")
+	panel.close()
+	hooks.interact(player)
+	_check(hooks.workpiece == item, "снять клинок нельзя")
+	GameState.start_next_day()
+	_check(GameState.board.size() == 3, "второго заказа не бывает")
+
+	var copy := (load("res://scenes/stations/LegendStand.tscn") as PackedScene).instantiate() as LegendStand
+	add_child(copy)
+	_check(copy.workpiece != null and copy.workpiece.is_assembled, "после загрузки клинок на месте")
+	copy.free()
 
 
 func _forged(recipe: CraftRecipe) -> Workpiece:
