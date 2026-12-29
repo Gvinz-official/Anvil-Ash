@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/world/visitor.gd" id="e1"]
+[ext_resource type="Script" path="res://scripts/people/person_rig.gd" id="rig"]
 [ext_resource type="PackedScene" path="res://assets/models/visitor_body.glb" id="m_visitor_body"]
 [ext_resource type="PackedScene" path="res://assets/models/visitor_robe.glb" id="m_visitor_robe"]
 [ext_resource type="PackedScene" path="res://assets/models/hat_straw.glb" id="m_hat_straw"]
@@ -22,7 +23,9 @@ script = ExtResource("e1")
 shape = SubResource("r1")
 position = Vector3(0, 0.875, 0)
 
-[node name="Figure" type="Node3D" parent="."]
+[node name="Figure" type="Node3D" parent="." node_paths=PackedStringArray("body")]
+script = ExtResource("rig")
+body = NodePath("Body")
 
 [node name="Hood" parent="Figure" instance=ExtResource("m_hat_hood")]
 visible = false

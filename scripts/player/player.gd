@@ -106,6 +106,17 @@ func move_focus(view: Transform3D, fov: float = FOV) -> void:
 	_camera_tween.parallel().tween_property(_camera, "fov", fov, 0.3)
 
 
+## Плавно поворачивает взгляд к точке: в разговоре — к собеседнику.
+func look_toward(point: Vector3, delta: float) -> void:
+	if _focused_station or _is_camera_moving():
+		return
+	var line := point - _camera.global_position
+	var weight := 1.0 - exp(-5.0 * delta)
+	rotation.y = lerp_angle(rotation.y, atan2(-line.x, -line.z), weight)
+	var pitch := atan2(line.y, Vector2(line.x, line.z).length())
+	_camera.rotation.x = lerp_angle(_camera.rotation.x, pitch, weight)
+
+
 func exit_focus() -> void:
 	_kill_camera_tween()
 	_focused_station = null

@@ -12,6 +12,8 @@ from pathlib import Path
 
 import numpy as np
 
+from rig import BONES
+
 ROOT = Path(__file__).resolve().parent.parent
 MATERIALS = ROOT / "assets/materials"
 MODELS = ROOT / "assets/models"
@@ -112,6 +114,15 @@ class Model:
         # Свой генератор, чтобы развёртка и силуэты не сдвигали остальной узор.
         self._uv_rng = np.random.default_rng(seed + 1000)
         self.auto_shadow = name in SILHOUETTES
+        # Правило, по которому новые грани следуют за костями; None — модель без скелета.
+        self._weigher = None
+        self.weighers = {}
+
+    @contextmanager
+    def bone(self, weigher):
+        saved, self._weigher = self._weigher, weigher
+        yield self
+        self._weigher = saved
 
     def part(self, name):
         """Дальнейшие грани попадут в отдельный узел с этим именем."""
@@ -153,6 +164,7 @@ class Model:
             color = np.concatenate([color, color[:, ::-1]])
             uv = np.concatenate([uv, uv[:, ::-1]])
         self._faces.setdefault(mat, []).append((tris, color, uv))
+        self.weighers.setdefault((id(self._faces), mat), []).append(self._weigher)
 
     def _unwrap(self, tris):
         """Проекция каждой грани на ближайшую плоскость; U — вдоль длинной стороны."""
@@ -511,21 +523,32 @@ def write_material(name):
     (folder / f"{name}.tres").write_text("\n".join(['[gd_resource type="StandardMaterial3D" format=3]', "", *head, "[resource]", *body, ""]))
 
 
+def skin_weights(weighers, chunks):
+    """Четыре самые сильные кости каждой вершины."""
+    full = np.concatenate([weigh(chunk[0].reshape(-1, 3)) for weigh, chunk in zip(weighers, chunks)])
+    joints = np.argsort(-full, axis=1, kind="stable")[:, :4]
+    weights = np.take_along_axis(full, joints, 1)
+    joints = np.where(weights > 0, joints, 0)
+    return joints.astype(np.uint8), (weights / weights.sum(1, keepdims=True)).astype(np.float32)
+
+
 def write_glb(model, path):
     blob = bytearray()
     views, accessors, materials, meshes, nodes = [], [], [], [], []
     known = {}
+    skinned = any(w for group in model.weighers.values() for w in group)
 
-    def accessor(data, kind, component, target=34962):
+    def accessor(data, kind, component, target=34962, normalized=False):
         while len(blob) % 4:
             blob.append(0)
         raw = data.tobytes()
-        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(raw), "target": target})
+        view = {"buffer": 0, "byteOffset": len(blob), "byteLength": len(raw)}
+        views.append({**view, "target": target} if target else view)
         blob.extend(raw)
         entry = {"bufferView": len(views) - 1, "componentType": component, "count": len(data), "type": kind}
         if kind == "VEC3":
             entry["min"], entry["max"] = data.min(0).tolist(), data.max(0).tolist()
-        if component == 5121:
+        if normalized:
             entry["normalized"] = True
         accessors.append(entry)
         return len(accessors) - 1
@@ -549,18 +572,34 @@ def write_glb(model, path):
                 "attributes": {
                     "POSITION": accessor(tris.reshape(-1, 3).astype(np.float32), "VEC3", 5126),
                     "NORMAL": accessor(normal.astype(np.float32), "VEC3", 5126),
-                    "COLOR_0": accessor(rgba, "VEC4", 5121),
+                    "COLOR_0": accessor(rgba, "VEC4", 5121, normalized=True),
                     "TEXCOORD_0": accessor((uv.reshape(-1, 2) * [1, -1]).astype(np.float32), "VEC2", 5126),
                 },
                 "material": known[mat],
             })
+            if skinned:
+                joints, weights = skin_weights(model.weighers[id(faces), mat], chunks)
+                primitives[-1]["attributes"].update({"JOINTS_0": accessor(joints, "VEC4", 5121), "WEIGHTS_0": accessor(weights, "VEC4", 5126)})
         meshes.append({"name": name, "primitives": primitives})
-        nodes.append({"name": name, "mesh": len(meshes) - 1})
+        nodes.append({"name": name, "mesh": len(meshes) - 1, **({"skin": 0} if skinned else {})})
+    roots, skins = list(range(len(nodes))), []
+    if skinned:
+        first = len(nodes)
+        at = {name: np.array(pos, float) for name, _, pos in BONES}
+        for name, parent, _ in BONES:
+            offset = at[name] - (at[parent] if parent else 0)
+            children = [first + i for i, bone in enumerate(BONES) if bone[1] == name]
+            nodes.append({"name": name, "translation": offset.tolist(), **({"children": children} if children else {})})
+        inverse = np.tile(np.eye(4, dtype=np.float32), (len(BONES), 1, 1))
+        inverse[:, 3, :3] = [-at[name] for name, _, _ in BONES]  # столбцы подряд, как в glTF
+        skins = [{"inverseBindMatrices": accessor(inverse.reshape(-1, 16), "MAT4", 5126, None), "joints": list(range(first, first + len(BONES))), "skeleton": first}]
+        roots.append(first)
     document = {
         "asset": {"version": "2.0", "generator": "Anvil & Ash modelkit"},
-        "scene": 0, "scenes": [{"name": model.name, "nodes": list(range(len(nodes)))}],
+        "scene": 0, "scenes": [{"name": model.name, "nodes": roots}],
         "nodes": nodes, "meshes": meshes, "materials": materials,
         "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": len(blob)}],
+        **({"skins": skins} if skins else {}),
     }
     text = json.dumps(document, separators=(",", ":")).encode()
     text += b" " * (-len(text) % 4)

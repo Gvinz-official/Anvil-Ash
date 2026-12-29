@@ -25,9 +25,10 @@ const PINNED_TIME := 28.0
 ## Свои на отдельном слое: герой проходит сквозь них и не застревает.
 const ALLY_LAYER := 16
 const ALLY_DISTANCE := 2.8
-const ARM_REST := -0.7
-const ARM_RAISED := -2.8
-const ARM_HIT := -1.0
+## За сколько секунд до удара оружие идёт вниз: касание совпадает с уроном.
+const SWING_TIME := 0.11
+## Рукоять в модели оружия ниже начала координат: там было плечо.
+const GRIP := Vector3(0, 0.48, 0)
 
 var kind := Kind.RAIDER
 var state := State.IDLE
@@ -43,13 +44,14 @@ var is_sparring := false
 var _timer := 0.0
 var _pinned_left := PINNED_TIME
 var _knockback := Vector3.ZERO
-var _walk := 0.0
+var _shield_turn := 0.0
 var _strafe := 1.0
 var _stats: Dictionary
 
-@onready var _figure: Node3D = $Figure
-@onready var _arm: Node3D = $Figure/Arm
-@onready var _flash: Node3D = $Figure/Arm/Flash
+@onready var _figure: PersonRig = $Figure
+@onready var _weapon: Node3D = $Figure/Weapon
+@onready var _shield: Node3D = $Figure/Shield
+@onready var _flash: Node3D = $Figure/Weapon/Flash
 @onready var _sound: AudioStreamPlayer3D = $Sound
 
 
@@ -74,12 +76,17 @@ func _ready() -> void:
 	$Figure/EnemyCoat.visible = not is_ours
 	$Figure/Shield.visible = kind == Kind.SHIELDBEARER
 	$Figure/Crest.visible = kind == Kind.CAPTAIN
-	$Figure/Arm/Axe.visible = kind == Kind.CAPTAIN
-	$Figure/Arm/Sword.visible = kind != Kind.CAPTAIN
+	$Figure/Weapon/Axe.visible = kind == Kind.CAPTAIN
+	$Figure/Weapon/Sword.visible = kind != Kind.CAPTAIN
 	if kind == Kind.CAPTAIN:
 		_figure.scale = Vector3.ONE * 1.15
 	_flash.visible = false
 	_strafe = 1.0 if randf() < 0.5 else -1.0
+	_figure.arm_swing = 0.25
+	_figure.snap(SoldierPoses.waiting(kind))
+	if is_sparring:
+		_face(fighter, 1.0)
+	_animate(0.0)
 
 
 func wake() -> void:
@@ -107,10 +114,15 @@ func get_time_to_hit() -> float:
 
 func _physics_process(delta: float) -> void:
 	if is_down():
+		velocity = Vector3.ZERO
+		_animate(delta)
 		return
 	_timer -= delta
 	velocity = Vector3.ZERO
 	match state:
+		State.IDLE:
+			if is_sparring:
+				_face(fighter, delta * 4.0)
 		State.ADVANCE:
 			_advance(delta)
 		State.WINDUP:
@@ -146,12 +158,14 @@ func take_hit(damage: float, power: float, from: Vector3) -> HitResult:
 	if _is_guarding(from):
 		if power < SHIELD_BREAK_POWER:
 			_knockback = push * 1.5
+			_figure.kick(push, 0.25)
 			return HitResult.BLOCKED
 		# Полный замах отбивает щит в сторону, но сам удар теряет силу.
 		damage *= 0.4
 		stagger(1.3)
 	health -= damage
 	_knockback = push * lerpf(1.5, 5.0, power)
+	_figure.kick(push, lerpf(0.4, 1.0, power))
 	if health <= 0.0:
 		_go_down()
 		return HitResult.KILLED
@@ -173,10 +187,11 @@ func push_back(from: Vector3, force: float) -> void:
 
 
 ## Удар другого бойца; герой бьёт через take_hit().
-func receive_hit(damage: float, _attacker: SortieSoldier) -> void:
+func receive_hit(damage: float, attacker: SortieSoldier) -> void:
 	if is_down() or is_pinned():
 		return
 	health -= damage
+	_figure.kick(global_position - attacker.global_position, 0.5)
 	if health <= 0.0:
 		_go_down()
 
@@ -282,14 +297,20 @@ func _go_down() -> void:
 	_flash.visible = false
 	_end_duel()
 	($Collision as CollisionShape3D).set_deferred("disabled", true)
-	var tween := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	if is_sparring:
-		# Опускается, склонив голову и оружие.
-		tween.tween_property(_figure, "position:y", -0.42, 0.45)
-		tween.parallel().tween_property(_figure, "rotation:x", 0.3, 0.45)
+		_figure.goal = SoldierPoses.yielding(kind)
+		_figure.pace = 6.0
 	else:
-		tween.tween_property(_figure, "rotation:x", -PI * 0.48, 0.45)
-	tween.parallel().tween_property(_arm, "rotation:x", ARM_REST, 0.45)
+		# Колени подгибаются, затем тело падает: чаще навзничь, иногда ничком.
+		var face_down := randf() < 0.3
+		_figure.goal = SoldierPoses.falling(face_down)
+		_figure.pace = 7.0
+		var tween := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tween.tween_interval(0.12)
+		tween.tween_property(_figure, "rotation:x", PI * (0.5 if face_down else -0.48), 0.5)
+		tween.parallel().tween_property(_figure, "position:y", 0.24 if face_down else 0.17, 0.5)
+		tween.parallel().tween_property(_figure, "eyes_closed", 1.0, 0.5)
+		tween.tween_callback(func() -> void: _figure.goal = SoldierPoses.lying(face_down))
 	fell.emit(self)
 
 
@@ -302,17 +323,47 @@ func _face(target: Node3D, weight: float) -> void:
 
 
 func _animate(delta: float) -> void:
-	var goal := ARM_REST
-	var pace := 8.0
-	if state == State.WINDUP:
-		goal = ARM_RAISED
-		pace = 5.0
-		_flash.visible = _timer < FLASH_TIME
-	elif state == State.RECOVER and _timer > 0.25:
-		goal = ARM_HIT
-		pace = 28.0
-	_arm.rotation.x = lerpf(_arm.rotation.x, goal, minf(delta * pace, 1.0))
-	_walk += velocity.length() * delta
-	_figure.position.y = absf(sin(_walk * 3.2)) * 0.06
-	var lean := -0.3 if state == State.STAGGER else 0.0
-	_figure.rotation.x = lerpf(_figure.rotation.x, lean, minf(delta * 10.0, 1.0))
+	_figure.velocity = velocity
+	if not is_down():
+		_figure.goal = _choose_pose()
+		var target := _get_target() if state != State.IDLE or is_sparring else null
+		_figure.look_target = target.global_position + Vector3.UP * 1.5 if target else Vector3.INF
+		_figure.brows = 0.0 if state == State.IDLE else -0.8
+	_figure.advance(delta)
+
+	# Оружие в правой руке, щит перед левой.
+	_weapon.transform = _figure.get_hand(PersonPose.RIGHT) * Transform3D(Basis.IDENTITY, GRIP)
+	if kind == Kind.SHIELDBEARER:
+		var hand := _figure.get_hand(PersonPose.LEFT)
+		_shield_turn = lerpf(_shield_turn, _get_shield_turn(), 1.0 - exp(-10.0 * delta))
+		var turn := Basis(Vector3.UP, _shield_turn)
+		_shield.transform = Transform3D(turn, hand.origin + turn * Vector3(0, 0, 0.09))
+
+
+func _choose_pose() -> PersonPose:
+	_figure.pace = 8.0
+	match state:
+		State.IDLE:
+			_figure.pace = 3.0
+			return SoldierPoses.waiting(kind)
+		State.WINDUP:
+			_flash.visible = _timer < FLASH_TIME
+			if _timer < SWING_TIME:
+				_figure.pace = 26.0
+				return SoldierPoses.strike(kind)
+			_figure.pace = 7.0
+			return SoldierPoses.windup(kind)
+		State.RECOVER:
+			_figure.pace = 24.0 if _timer > 0.3 else 7.0
+			return SoldierPoses.strike(kind) if _timer > 0.3 else SoldierPoses.guard(kind)
+		State.STAGGER:
+			_figure.pace = 14.0
+			return SoldierPoses.stagger(kind)
+	return SoldierPoses.pinned() if is_pinned() else SoldierPoses.guard(kind)
+
+
+## Щит уходит в сторону, пока боец бьёт или оглушён; сдавшийся опускает его.
+func _get_shield_turn() -> float:
+	if state in [State.WINDUP, State.RECOVER, State.STAGGER]:
+		return 0.75
+	return 0.35 if is_down() or state == State.IDLE else 0.0

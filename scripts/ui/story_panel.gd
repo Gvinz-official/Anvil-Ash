@@ -76,6 +76,15 @@ func next() -> void:
 		_finish()
 
 
+## Кто сейчас говорит; пусто — рассказчик или вопрос игроку.
+func get_speaker() -> String:
+	return _speaker.text if visible and _box.visible and _speaker.visible else ""
+
+
+func is_typing() -> bool:
+	return _typing != null and _typing.is_running()
+
+
 func choose(accepted: bool) -> void:
 	Story.choose(_choice, accepted)
 	_choice = null

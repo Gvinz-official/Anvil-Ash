@@ -58,12 +58,14 @@ func _ready() -> void:
 	_test_quenching()
 	await _test_full_cycle(player, stations)
 	_test_shop(player, stations)
-	_test_story(world, player)
+	await _test_story(world, player)
 	await _test_legend(player, stations)
 	_check(Story.get_chapter() == null and Story.get_order() == null, "кампания пройдена")
 
 	# Игрок стоит на полу и видит станцию перед собой.
 	player.global_position = Vector3(0.0, 0.1, 0.8)
+	# В разговорах игрок поворачивался к гостю.
+	player.rotation.y = 0.0
 	player.get_node("Camera").rotation.x = -0.6
 	for i in 30:
 		await get_tree().physics_frame
@@ -388,6 +390,7 @@ func _test_shop(player: Player, stations: Node) -> void:
 
 ## Семь глав до звезды: сцены, выбор, настроение, переход по утрам.
 func _test_story(world: Node, player: Player) -> void:
+	_test_person_rig()
 	var panel: StoryPanel = world.get_node("StoryPanel")
 	var visitor: Visitor = world.get_node("Stations/Visitor")
 	var atmosphere: AtmosphereManager = world.get_node("AtmosphereManager")
@@ -402,6 +405,8 @@ func _test_story(world: Node, player: Player) -> void:
 			_check(atmosphere.current_preset == chapter.order.atmosphere, "настроение главы")
 		visitor.interact(player)
 		_check(panel.visible and visitor.visible, "гость разговаривает")
+		if i == 0:
+			await _test_visitor_speech(visitor, player)
 		_click_through(panel)
 		GameState.start_next_day()
 		_check(Story.index == i, "без сданного заказа глава не меняется")
@@ -451,6 +456,57 @@ func _test_music() -> void:
 		Music._process(600.0)
 		_check(Music.get_current_track() == preset.music[0], "петля %s не кончается" % id)
 	Music.play(before)
+
+
+## Пока текст печатается, гость двигает челюстью, а игрок поворачивается к нему.
+func _test_visitor_speech(visitor: Visitor, player: Player) -> void:
+	var skeleton: Skeleton3D = visitor.find_children("*", "Skeleton3D", true, false)[0]
+	for candidate: Skeleton3D in visitor.get_node("Figure/Body").find_children("*", "Skeleton3D", true, false):
+		skeleton = candidate
+	var jaw := skeleton.find_bone("Jaw")
+	var widest := 0.0
+	for i in 60:
+		await get_tree().process_frame
+		widest = maxf(widest, skeleton.get_bone_pose_rotation(jaw).get_angle())
+	_check(widest > 0.03, "гость двигает челюстью")
+	var line := visitor.global_position - player.global_position
+	var facing := Vector2(line.x, line.z).normalized().dot(
+		Vector2(-player.global_basis.z.x, -player.global_basis.z.z)
+	)
+	_check(facing > 0.95, "игрок смотрит на собеседника")
+
+
+## Опорная стопа не скользит, меши разных моделей сидят на одном скелете.
+func _test_person_rig() -> void:
+	var soldier := (load("res://scenes/sortie/SortieSoldier.tscn") as PackedScene).instantiate() as SortieSoldier
+	soldier.setup(SortieSoldier.Kind.RAIDER, null)
+	add_child(soldier)
+	soldier.set_physics_process(false)
+	var rig: PersonRig = soldier.get_node("Figure")
+	var skeleton: Skeleton3D = rig.get_node("Body").find_children("*", "Skeleton3D", true, false)[0]
+	for mesh: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
+		if mesh.skin:
+			_check(mesh.get_node(mesh.skeleton) == skeleton, "общий скелет: %s" % mesh.get_path())
+	var speed := 2.5
+	rig.velocity = Vector3(0, 0, speed)
+	var delta := 1.0 / 60.0
+	for i in 90:
+		rig.advance(delta)
+	var slides := PackedFloat32Array()
+	var highest := 0.0
+	for i in 120:
+		var before := [rig.get_foot(0), rig.get_foot(1)]
+		rig.advance(delta)
+		var slowest := INF
+		for side in 2:
+			var step: Vector3 = (rig.get_foot(side) - before[side]) / delta
+			slowest = minf(slowest, absf(step.z + speed))
+			highest = maxf(highest, rig.get_foot(side).y)
+		slides.append(slowest)
+	slides.sort()
+	_check(slides[60] < 0.5, "опорная нога не скользит: %.2f м/с" % slides[60])
+	_check(highest > 0.15 and highest < 0.5, "ноги поднимаются: %.2f" % highest)
+	soldier.free()
 
 
 ## Вылазка: правила боя, поджог, потери, возвращение в кузницу.

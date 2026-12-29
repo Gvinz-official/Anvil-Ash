@@ -1,13 +1,13 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/sortie/sortie_soldier.gd" id="e1"]
+[ext_resource type="Script" path="res://scripts/people/person_rig.gd" id="rig"]
 [ext_resource type="AudioStream" path="res://assets/audio/whoosh.wav" id="e12"]
 [ext_resource type="PackedScene" path="res://assets/models/soldier_body.glb" id="m_soldier_body"]
 [ext_resource type="PackedScene" path="res://assets/models/soldier_coat_ally.glb" id="m_soldier_coat_ally"]
 [ext_resource type="PackedScene" path="res://assets/models/soldier_coat_enemy.glb" id="m_soldier_coat_enemy"]
 [ext_resource type="PackedScene" path="res://assets/models/soldier_crest.glb" id="m_soldier_crest"]
 [ext_resource type="PackedScene" path="res://assets/models/soldier_shield.glb" id="m_soldier_shield"]
-[ext_resource type="PackedScene" path="res://assets/models/soldier_arm.glb" id="m_soldier_arm"]
 [ext_resource type="PackedScene" path="res://assets/models/soldier_sword.glb" id="m_soldier_sword"]
 [ext_resource type="PackedScene" path="res://assets/models/soldier_axe.glb" id="m_soldier_axe"]
 [ext_resource type="PackedScene" path="res://assets/models/soldier_face_1.glb" id="m_soldier_face_1"]
@@ -36,11 +36,12 @@ script = ExtResource("e1")
 position = Vector3(0, 0.9, 0)
 shape = SubResource("r1")
 
-[node name="Figure" type="Node3D" parent="."]
+[node name="Figure" type="Node3D" parent="." node_paths=PackedStringArray("body")]
+script = ExtResource("rig")
+body = NodePath("Body")
 
 [node name="Shield" parent="Figure" instance=ExtResource("m_soldier_shield")]
 visible = false
-position = Vector3(-0.2, 1.12, 0.36)
 
 [node name="Crest" parent="Figure" instance=ExtResource("m_soldier_crest")]
 visible = false
@@ -60,21 +61,17 @@ visible = false
 [node name="Face3" parent="Figure" instance=ExtResource("m_soldier_face_3")]
 visible = false
 
-[node name="Arm" type="Node3D" parent="Figure"]
-position = Vector3(0.31, 1.38, 0)
-rotation = Vector3(-0.7, 0, 0)
+[node name="Weapon" type="Node3D" parent="Figure"]
 
-[node name="Axe" parent="Figure/Arm" instance=ExtResource("m_soldier_axe")]
+[node name="Axe" parent="Figure/Weapon" instance=ExtResource("m_soldier_axe")]
 visible = false
 
-[node name="Sword" parent="Figure/Arm" instance=ExtResource("m_soldier_sword")]
+[node name="Sword" parent="Figure/Weapon" instance=ExtResource("m_soldier_sword")]
 
-[node name="Sleeve" parent="Figure/Arm" instance=ExtResource("m_soldier_arm")]
-
-[node name="Flash" type="Node3D" parent="Figure/Arm"]
+[node name="Flash" type="Node3D" parent="Figure/Weapon"]
 visible = false
 
-[node name="Star" type="MeshInstance3D" parent="Figure/Arm/Flash"]
+[node name="Star" type="MeshInstance3D" parent="Figure/Weapon/Flash"]
 position = Vector3(0, -0.52, 0.86)
 rotation = Vector3(0.78, 0.78, 0)
 mesh = SubResource("r28")

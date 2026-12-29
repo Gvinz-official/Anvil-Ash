@@ -33,6 +33,9 @@ const SWING_TIME := 0.42
 const SWORD_REST := [Vector3(0.34, -0.36, -0.62), Vector3(-28, 0, -14)]
 const SWORD_RAISED := [Vector3(0.46, -0.12, -0.5), Vector3(18, -10, -46)]
 const SWORD_LOW := [Vector3(-0.22, -0.4, -0.72), Vector3(-92, 0, 48)]
+## Плечо героя относительно камеры, за краем кадра: к нему всегда тянется рукав.
+const SHOULDER := Vector3(0.42, -0.55, 0.12)
+const WRIST_TO_SLEEVE := 0.21
 const SHIELD_REST := Vector3(-0.5, -0.52, -0.68)
 const SHIELD_RAISED := Vector3(-0.1, -0.24, -0.6)
 
@@ -78,6 +81,7 @@ func _ready() -> void:
 	_sword.get_node("Hold").add_child(_make_item(weapon, _get_grip_offset()))
 	_shield.get_node("Hold").add_child(_make_item(SHIELD, Vector3.ZERO))
 	_pose(_sword, SWORD_REST, 1.0)
+	_reach_from_shoulder()
 	_shield.position = SHIELD_REST
 
 
@@ -239,6 +243,7 @@ func _animate(delta: float) -> void:
 		_pose(_sword, SWORD_RAISED, weight)
 	else:
 		_pose(_sword, SWORD_REST, weight)
+	_reach_from_shoulder()
 	_shield.position = _shield.position.lerp(
 		SHIELD_RAISED if is_blocking else SHIELD_REST, minf(delta * 20.0, 1.0)
 	)
@@ -252,6 +257,16 @@ func _animate(delta: float) -> void:
 	_camera.h_offset = randf_range(-_shake, _shake)
 	_camera.v_offset = randf_range(-_shake, _shake)
 	_camera.position.y = EYE_HEIGHT + sin(_walked / 1.6 * TAU) * 0.025
+
+
+func _reach_from_shoulder() -> void:
+	var along := (SHOULDER - _sword.position).normalized()
+	var side := Vector3.UP.cross(along).normalized()
+	var arm := Transform3D(
+		Basis(side, along.cross(side), along), _sword.position + along * WRIST_TO_SLEEVE
+	)
+	for part: Node3D in [$Camera/Sword/Bracer, $Camera/Sword/Sleeve]:
+		part.transform = _sword.transform.affine_inverse() * arm
 
 
 func _pose(node: Node3D, pose: Array, weight: float) -> void:
