@@ -32,3 +32,9 @@ shape = SubResource("shape")
 
 [node name="WorkpieceSlot" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+
+[node name="Lamp" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0.4)
+light_color = Color(1, 0.72, 0.42, 1)
+light_energy = 0.8
+omni_range = 3.0

@@ -1,25 +1,19 @@
 class_name AnvilStation
-extends Station
+extends FocusStation
 ## Наковальня: мышь ведёт молот, удержание "strike" набирает силу, отпускание бьёт.
 
 signal struck(result: Workpiece.StrikeResult, power: float)
 
 const CHARGE_TIME := 0.7
 const MIN_POWER := 0.15
-const AIM_SPEED := 0.0008
-const AIM_LIMIT := Vector2(0.42, 0.2)
 const HOVER_HEIGHT := 0.14
 const RAISE_HEIGHT := 0.3
 const HITSTOP_TIME := 0.04
 
-var aim := Vector2.ZERO
-var _player: Player
 var _charge := -1.0
 var _swing: Tween
-var _feedback := ""
 var _markers: Array[MeshInstance3D] = []
 
-@onready var _focus_point: Marker3D = $FocusPoint
 @onready var _hammer: Node3D = $Hammer
 @onready var _sparks: GPUParticles3D = $Sparks
 @onready var _scale: GPUParticles3D = $Scale
@@ -40,36 +34,15 @@ func _process(delta: float) -> void:
 	_update_markers()
 
 
-func interact(player: Player) -> void:
-	super(player)
-	if workpiece:
-		_player = player
-		_feedback = ""
-		aim = Vector2.ZERO
-		_hammer.visible = true
-		player.enter_focus(self, _focus_point.global_transform)
-	elif _player:
-		_player.set_power(0.0)
-		_player.exit_focus()
-		_player = null
-
-
 func get_prompt(player: Player) -> String:
 	if _player:
 		return "[ЛКМ] Держать — замах, отпустить — удар   [E] Забрать"
 	return super(player)
 
 
-func get_status() -> String:
-	if workpiece == null:
-		return ""
-	return "%s\n%s" % [_feedback, workpiece.get_status()]
-
-
 func focus_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
-		aim = (aim + event.relative * AIM_SPEED).clamp(-AIM_LIMIT, AIM_LIMIT)
-	elif event.is_action_pressed("strike") and not _is_swinging():
+	super(event)
+	if event.is_action_pressed("strike") and not _is_swinging():
 		_charge = 0.0
 	elif event.is_action_released("strike") and _charge >= 0.0:
 		swing(maxf(_charge, MIN_POWER))
@@ -153,6 +126,7 @@ func _aim_position() -> Vector3:
 
 
 func _on_workpiece_placed(item: Workpiece) -> void:
+	_hammer.visible = true
 	for i in item.zones.size():
 		var marker := MeshInstance3D.new()
 		marker.mesh = ($MarkerTemplate as MeshInstance3D).mesh

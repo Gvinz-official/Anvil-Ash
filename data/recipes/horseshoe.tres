@@ -22,4 +22,3 @@ item_name = "Подкова"
 category = 0
 metal_type = ExtResource("metal")
 hit_zones_count = 4
-assembly_parts = Array[StringName]([])

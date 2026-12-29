@@ -18,7 +18,8 @@ enum Category { DOMESTIC, WEAPON, ARMOR, LEGENDARY }
 @export var hit_zones_count: int = 4
 ## Как заготовка деформируется от слитка к готовой форме.
 @export var shape: ForgeShape
-@export var assembly_parts: Array[StringName] = []
+## Детали в порядке сборки; пусто — сборка не нужна.
+@export var assembly_parts: Array[AssemblyPart] = []
 
 ## После закалки нужен отпуск — мягкий нагрев, снимающий хрупкость.
 @export var needs_tempering: bool = false

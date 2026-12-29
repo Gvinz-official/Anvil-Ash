@@ -188,7 +188,21 @@ func _test_quenching(stations: Node) -> void:
 	while item.temperature < 300.0:
 		item.advance(0.02)
 	item.set_forge_temperature(0.0)
-	_check(item.is_tempered and item.get_quality() > 95.0, "отпуск завершён")
+	_check(item.is_tempered and item.stage_scores["tempering"] > 95.0, "отпуск завершён")
+	item.temperature = 100.0
+	_check(item.get_test_blocker() != "", "несобранный кинжал не испытывают")
+	_check(item.place_part(Vector3(1, 0, 0)) < 0.0, "мимо оси деталь не встаёт")
+	for part in dagger.assembly_parts:
+		item.place_part(part.target + Vector3(0, 0, 0.015))
+	_check(item.is_assembled and is_equal_approx(item.stage_scores["assembly"], 50.0), "криво — 50%")
+	item.clear_parts()
+	_check(not item.is_assembled and item.get_next_part() == dagger.assembly_parts[0], "разборка")
+	for part in dagger.assembly_parts:
+		item.place_part(part.target)
+	_check(item.get_quality() > 95.0, "сборка по оси — высокое качество")
+	item.temperature = 500.0
+	item.advance(0.01)
+	_check(not item.is_assembled, "рукоять обгорает в горне")
 	item.free()
 
 
@@ -221,6 +235,15 @@ func _test_full_cycle(player: Player, stations: Node) -> void:
 			forge.interact(player)
 			_check(item.is_tempered, "отпуск в горне")
 			item.temperature = 100.0
+
+		var bench: WorkbenchStation = stations.get_node("WorkbenchStation")
+		bench.drift_strength = 0.0
+		bench.interact(player)
+		for part in item.recipe.assembly_parts:
+			bench.aim = Vector2(part.target.x, part.target.z)
+			bench.fit_part()
+		_check(item.is_assembled == not item.recipe.assembly_parts.is_empty(), "%s: сборка" % order.id)
+		bench.interact(player)
 
 		shop.interact(player)
 		_check(player.carried == item, "непроверенное не принимают")

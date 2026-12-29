@@ -27,7 +27,16 @@ const TEMPER_MAX := 400.0
 const TEST_HITS := 3
 ## Прочность, которую съедает каждый следующий удар испытания.
 const TEST_LOAD := 0.15
-const STAGE_WEIGHTS := {"forging": 0.5, "quenching": 0.3, "tempering": 0.2}
+const STAGE_WEIGHTS := {
+	"forging": 0.5,
+	"quenching": 0.3,
+	"tempering": 0.2,
+	"assembly": 0.3,
+}
+## Ошибка посадки детали, при которой оценка падает до 0; дальше деталь не встаёт.
+const FIT_TOLERANCE := 0.03
+## Горячее этого рукоять обгорает, заклёпки отпускает.
+const PARTS_BURN_TEMP := 400.0
 
 
 class StrikeResult:
@@ -68,6 +77,8 @@ var _liquid_rate: float = 0.0
 ## Оценка идущей закалки; -1 — металл опустили слишком холодным.
 var _pending_quench_score: float = -1.0
 var _temper_peak: float = 0.0
+var _parts: Array[MeshInstance3D] = []
+var _part_scores: PackedFloat32Array = []
 var _hit_quality_sum: float = 0.0
 var _hit_count: int = 0
 
@@ -153,6 +164,8 @@ func advance(delta: float) -> void:
 	if _in_liquid:
 		rate = _liquid_rate
 	temperature = lerpf(target, temperature, exp(-rate * delta))
+	if temperature > PARTS_BURN_TEMP and not _parts.is_empty():
+		clear_parts()
 	if is_quenched:
 		if in_forge:
 			_temper_peak = maxf(_temper_peak, temperature)
@@ -224,8 +237,7 @@ func strike(local_point: Vector3, power: float) -> StrikeResult:
 	if result.zone < 0 or is_scrap():
 		return result
 
-	is_tested = false
-	test_hits = 0
+	clear_parts()
 	var was_forged := is_forged()
 	result.accuracy = 1.0 - _flat_distance(local_point, get_zone_point(result.zone)) / HIT_RADIUS
 	if temperature < recipe.get_optimal_temp_min():
@@ -281,6 +293,8 @@ func get_quality() -> float:
 	for stage: String in STAGE_WEIGHTS:
 		if stage == "tempering" and not recipe.needs_tempering:
 			continue
+		if stage == "assembly" and recipe.assembly_parts.is_empty():
+			continue
 		total += STAGE_WEIGHTS[stage] * stage_scores.get(stage, 0.0)
 		weights += STAGE_WEIGHTS[stage]
 	return total / weights
@@ -302,7 +316,65 @@ func get_test_blocker() -> String:
 		return "Сначала докуйте изделие"
 	if temperature > COLD_TEMP:
 		return "Слишком горячее для испытания"
+	if not recipe.assembly_parts.is_empty() and not is_assembled:
+		return "Сначала соберите на верстаке"
 	return ""
+
+
+## Почему изделие нельзя собирать; пустая строка — можно.
+func get_assembly_blocker() -> String:
+	if is_scrap():
+		return "Это брак"
+	if recipe.assembly_parts.is_empty():
+		return "Сборка не нужна"
+	if not is_forged() or not is_quenched:
+		return "Сначала закончите ковку и закалку"
+	if temperature > COLD_TEMP:
+		return "Дайте остыть"
+	return ""
+
+
+## Следующая деталь по рецепту или null, если всё собрано.
+func get_next_part() -> AssemblyPart:
+	if _parts.size() >= recipe.assembly_parts.size():
+		return null
+	return recipe.assembly_parts[_parts.size()]
+
+
+## Ставит следующую деталь в точку. Возвращает оценку 0..100 или -1, если не встала.
+func place_part(local_point: Vector3) -> float:
+	var part := get_next_part()
+	var distance := _flat_distance(local_point, part.target)
+	if distance > FIT_TOLERANCE:
+		return -1.0
+	var instance := part.create_instance()
+	var spot := Vector2(local_point.x, local_point.z)
+	if part.shape == AssemblyPart.Shape.RIVET:
+		# Заклёпка съезжает вдоль обода, но не висит в воздухе.
+		spot = spot.normalized() * Vector2(part.target.x, part.target.z).length()
+	instance.position = Vector3(spot.x, part.target.y, spot.y)
+	add_child(instance)
+	_parts.append(instance)
+	var score := 100.0 * (1.0 - distance / FIT_TOLERANCE)
+	_part_scores.append(score)
+	if get_next_part() == null:
+		is_assembled = true
+		var total := 0.0
+		for value in _part_scores:
+			total += value
+		stage_scores["assembly"] = total / _part_scores.size()
+	return score
+
+
+func clear_parts() -> void:
+	for part in _parts:
+		part.queue_free()
+	_parts.clear()
+	_part_scores.clear()
+	is_assembled = false
+	is_tested = false
+	test_hits = 0
+	stage_scores.erase("assembly")
 
 
 ## Удар на тест-стенде. false — изделие не выдержало.
@@ -330,6 +402,8 @@ func _get_next_step() -> String:
 		return "закалка %d%%. Отпустить в горне: %d–%d °C%s" % [
 			stage_scores["quenching"], TEMPER_MIN, TEMPER_MAX, tint
 		]
+	if not recipe.assembly_parts.is_empty() and not is_assembled:
+		return "соберите на верстаке: деталей %d из %d" % [_parts.size(), recipe.assembly_parts.size()]
 	if not is_tested:
 		return "готово, проверьте на тест-стенде"
 	return "проверено, качество %d%%" % get_quality()

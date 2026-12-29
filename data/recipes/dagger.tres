@@ -1,8 +1,39 @@
-[gd_resource type="Resource" script_class="CraftRecipe" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CraftRecipe" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/craft_recipe.gd" id="script"]
 [ext_resource type="Resource" path="res://data/metals/steel.tres" id="metal"]
 [ext_resource type="Script" path="res://scripts/resources/forge_shape.gd" id="shape_script"]
+[ext_resource type="Script" path="res://scripts/resources/assembly_part.gd" id="part_script"]
+
+[sub_resource type="Resource" id="part0"]
+script = ExtResource("part_script")
+id = &"guard"
+display_name = "гарда"
+shape = 0
+size = Vector3(0.022, 0.026, 0.13)
+color = Color(0.55, 0.45, 0.25, 1)
+metallic = 0.5
+target = Vector3(-0.1, 0.007, 0)
+
+[sub_resource type="Resource" id="part1"]
+script = ExtResource("part_script")
+id = &"grip"
+display_name = "рукоять"
+shape = 1
+size = Vector3(0.11, 0.032, 0)
+color = Color(0.32, 0.18, 0.1, 1)
+metallic = 0.0
+target = Vector3(-0.166, 0.007, 0)
+
+[sub_resource type="Resource" id="part2"]
+script = ExtResource("part_script")
+id = &"pommel"
+display_name = "навершие"
+shape = 3
+size = Vector3(0.046, 0, 0)
+color = Color(0.55, 0.45, 0.25, 1)
+metallic = 0.5
+target = Vector3(-0.236, 0.007, 0)
 
 [sub_resource type="Resource" id="shape"]
 script = ExtResource("shape_script")
@@ -23,4 +54,4 @@ category = 1
 metal_type = ExtResource("metal")
 needs_tempering = true
 hit_zones_count = 5
-assembly_parts = Array[StringName]([&"guard", &"grip", &"pommel"])
+assembly_parts = Array[ExtResource("part_script")]([SubResource("part0"), SubResource("part1"), SubResource("part2")])

@@ -1,8 +1,59 @@
-[gd_resource type="Resource" script_class="CraftRecipe" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CraftRecipe" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/craft_recipe.gd" id="script"]
 [ext_resource type="Resource" path="res://data/metals/steel.tres" id="metal"]
 [ext_resource type="Script" path="res://scripts/resources/forge_shape.gd" id="shape_script"]
+[ext_resource type="Script" path="res://scripts/resources/assembly_part.gd" id="part_script"]
+
+[sub_resource type="Resource" id="part0"]
+script = ExtResource("part_script")
+id = &"band"
+display_name = "обод"
+shape = 2
+size = Vector3(0.254, 0.034, 0)
+color = Color(0.42, 0.36, 0.25, 1)
+metallic = 0.5
+target = Vector3(0, 0.017, 0)
+
+[sub_resource type="Resource" id="part1"]
+script = ExtResource("part_script")
+id = &"rivet_1"
+display_name = "заклёпка 1 из 4"
+shape = 3
+size = Vector3(0.018, 0, 0)
+color = Color(0.75, 0.62, 0.35, 1)
+metallic = 0.6
+target = Vector3(-0.1169, 0.018, 0.0521)
+
+[sub_resource type="Resource" id="part2"]
+script = ExtResource("part_script")
+id = &"rivet_2"
+display_name = "заклёпка 2 из 4"
+shape = 3
+size = Vector3(0.018, 0, 0)
+color = Color(0.75, 0.62, 0.35, 1)
+metallic = 0.6
+target = Vector3(-0.0479, 0.018, 0.1187)
+
+[sub_resource type="Resource" id="part3"]
+script = ExtResource("part_script")
+id = &"rivet_3"
+display_name = "заклёпка 3 из 4"
+shape = 3
+size = Vector3(0.018, 0, 0)
+color = Color(0.75, 0.62, 0.35, 1)
+metallic = 0.6
+target = Vector3(0.0479, 0.018, 0.1187)
+
+[sub_resource type="Resource" id="part4"]
+script = ExtResource("part_script")
+id = &"rivet_4"
+display_name = "заклёпка 4 из 4"
+shape = 3
+size = Vector3(0.018, 0, 0)
+color = Color(0.75, 0.62, 0.35, 1)
+metallic = 0.6
+target = Vector3(0.1169, 0.018, 0.0521)
 
 [sub_resource type="Resource" id="shape"]
 script = ExtResource("shape_script")
@@ -22,4 +73,4 @@ item_name = "Простой шлем"
 category = 2
 metal_type = ExtResource("metal")
 hit_zones_count = 6
-assembly_parts = Array[StringName]([&"plates", &"rivets"])
+assembly_parts = Array[ExtResource("part_script")]([SubResource("part0"), SubResource("part1"), SubResource("part2"), SubResource("part3"), SubResource("part4")])
