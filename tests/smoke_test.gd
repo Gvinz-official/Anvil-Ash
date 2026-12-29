@@ -273,8 +273,12 @@ func _test_full_cycle(player: Player, stations: Node) -> void:
 			stand.test(player)
 			await get_tree().create_timer(0.55).timeout
 		_check(item.is_tested, "%s: проверено на стенде" % order.id)
-		stand.interact(player)
+		if stand.workpiece:
+			stand.interact(player)
 		_check(player.carried == item, "изделие в руках после стенда")
+		if order.recipe.trial != CraftRecipe.Trial.NONE:
+			await _test_bout(player, stand)
+		_check(GameState.certified.has(order.recipe.id), "%s: образец принят" % order.id)
 
 		var scores := item.stage_scores.duplicate()
 		item.stage_scores["forging"] = 0.0
@@ -286,6 +290,61 @@ func _test_full_cycle(player: Player, stations: Node) -> void:
 		_check(player.carried == null, "%s: заказ сдан" % order.id)
 		_check(GameState.money == money + roundi(order.reward * 1.25), "оплата с доплатой за качество")
 		_check(GameState.active_order == null, "заказ закрыт")
+
+
+## Боевая проверка: без неё нет партии, проигрыш можно переиграть.
+func _test_bout(player: Player, stand: TestStand) -> void:
+	var item := player.carried
+	var recipe := item.recipe
+	var id := recipe.id
+	_check(not GameState.certified.has(id), "%s: одного стенда мало" % id)
+	stand.interact(player)
+	var bout := _get_bout()
+	_check(bout != null and player.process_mode == PROCESS_MODE_DISABLED, "%s: бой начался" % id)
+	bout.fighter.armor = 0.0
+	bout.fighter.receive_hit(1000, bout._partners[0])
+	_check(bout.is_over and not bout.fighter.is_physics_processing(), "%s: сбили с ног" % id)
+	await bout.finished
+	_check(not GameState.certified.has(id), "%s: проигрыш не засчитан" % id)
+	_check(player.carried == item and player.process_mode == PROCESS_MODE_INHERIT, "вещь цела")
+	await get_tree().process_frame
+
+	stand.interact(player)
+	bout = _get_bout()
+	var hero := bout.fighter
+	if recipe.trial == CraftRecipe.Trial.SHIELD:
+		for i in Bout.BLOCKS_NEEDED:
+			hero.is_blocking = true
+			hero._block_time = 0.0
+			bout._partners[0].global_position = hero.global_position + Vector3(0, 0, 1.5)
+			hero.receive_hit(10, bout._partners[0])
+	else:
+		if recipe.trial == CraftRecipe.Trial.WEAPON:
+			_check(hero.weapon == recipe, "%s: бьёмся своей вещью" % id)
+		else:
+			hero.receive_hit(10, bout._partners[0])
+			_check(hero.health > 90.0, "шлем гасит удар")
+		while not bout.is_over:
+			for partner in bout._partners:
+				partner.take_hit(1000, 1.0, hero.global_position)
+			await get_tree().process_frame
+	_check(bout.is_over, "%s: бой выигран" % id)
+	await bout.finished
+	_check(GameState.certified.has(id), "%s: бой открыл партию" % id)
+	_check(Music.get_current_track() != load("res://assets/music/battle.ogg"), "музыка вернулась")
+	await get_tree().process_frame
+
+	GameState.certified.erase(id)
+	stand.interact(player)
+	_get_bout().skip()
+	_check(
+		GameState.certified.has(id) == (item.get_quality() >= Bout.SKIP_QUALITY), "%s: пропуск боя" % id
+	)
+	await get_tree().process_frame
+
+
+func _get_bout() -> Bout:
+	return get_tree().get_first_node_in_group("sortie") as Bout
 
 
 ## По заказу на каждый рецепт: три начальных и новые.

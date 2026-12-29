@@ -78,3 +78,4 @@ needs_tempering = false
 hit_zones_count = 6
 shape = SubResource("shape")
 assembly_parts = Array[ExtResource("part_script")]([SubResource("part0"), SubResource("part1"), SubResource("part2"), SubResource("part3"), SubResource("part4")])
+trial = 2

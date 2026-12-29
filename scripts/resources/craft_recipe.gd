@@ -4,6 +4,9 @@ extends Resource
 
 enum Category { DOMESTIC, WEAPON, ARMOR, LEGENDARY }
 
+## Как вещь проверяют в учебном бою перед партией.
+enum Trial { NONE, WEAPON, SHIELD, HELMET }
+
 @export var id: StringName
 @export var item_name: String
 @export var category: Category = Category.DOMESTIC
@@ -28,6 +31,13 @@ enum Category { DOMESTIC, WEAPON, ARMOR, LEGENDARY }
 
 ## После закалки нужен отпуск — мягкий нагрев, снимающий хрупкость.
 @export var needs_tempering: bool = false
+
+@export_group("Боевая проверка")
+@export var trial: Trial = Trial.NONE
+## Дальность удара, м; урон полного замаха; время замаха, с.
+@export var strike_reach: float = 2.5
+@export var strike_damage: float = 40.0
+@export var strike_charge: float = 0.55
 
 @export_group("Особое")
 ## Легендарный предмет: один экземпляр, продать нельзя.

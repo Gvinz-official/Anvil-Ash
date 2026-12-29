@@ -2,6 +2,7 @@ class_name TestStand
 extends Station
 ## Тест-стенд: оружием игрок бьёт по манекену сам, остальное кладёт на колоду
 ## и испытывает молотом. Три выдержанных удара — изделие проверено.
+## Отсюда же с испытанным оружием или доспехом выходят на боевую проверку.
 
 const HAMMER_REST := 0.35
 const RING := preload("res://assets/audio/test_ring.wav")
@@ -16,7 +17,13 @@ var _swing: Tween
 
 
 func interact(player: Player) -> void:
-	if _is_busy() or _holds_weapon(player):
+	if _is_busy():
+		return
+	if _is_ready_for_bout(player):
+		_feedback = ""
+		get_tree().call_group("forge_world", "start_bout", player.carried)
+		return
+	if _holds_weapon(player):
 		return
 	_feedback = ""
 	super(player)
@@ -25,6 +32,8 @@ func interact(player: Player) -> void:
 
 
 func get_prompt(player: Player) -> String:
+	if _is_ready_for_bout(player):
+		return "[E] Боевая проверка: откроет партию"
 	if _holds_weapon(player):
 		return "[ЛКМ] Ударить по манекену"
 	if workpiece:
@@ -69,6 +78,7 @@ func _impact(player: Player) -> void:
 	var item := workpiece if workpiece else player.carried
 	if item == null:
 		return
+	var was_tested := item.is_tested
 	var held := item.test_hit()
 	if not held:
 		_feedback = "Изделие лопнуло!"
@@ -80,7 +90,8 @@ func _impact(player: Player) -> void:
 		]
 	elif item.is_tested:
 		_feedback = "Испытание пройдено!"
-		GameState.certify(item.recipe, item.get_quality())
+		if not was_tested:
+			GameState.certify(item.recipe, item.get_quality())
 	else:
 		_feedback = "Держит: удар %d из %d" % [item.test_hits, Workpiece.TEST_HITS]
 	# Чистый звон — изделие цело, глухой звук выдаёт скрытые дефекты.
@@ -93,6 +104,14 @@ func _impact(player: Player) -> void:
 		wobble.tween_property(_dummy, "rotation:x", 0.0, 0.6).set_trans(Tween.TRANS_ELASTIC).set_ease(
 			Tween.EASE_OUT
 		)
+
+
+func _is_ready_for_bout(player: Player) -> bool:
+	var item := player.carried
+	return (
+		item != null and workpiece == null and item.is_tested
+		and GameState.needs_bout(item.recipe, item.get_quality())
+	)
 
 
 func _holds_weapon(player: Player) -> bool:

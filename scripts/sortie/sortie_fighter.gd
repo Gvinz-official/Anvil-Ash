@@ -1,10 +1,13 @@
 class_name SortieFighter
 extends CharacterBody3D
-## Рута на вылазке, вид от первого лица. Удержание ЛКМ — замах, отпускание — удар;
+## Боец от первого лица: Рута на вылазке или кузнец на боевой проверке.
+## Удержание ЛКМ — замах, отпускание — удар;
 ## ПКМ или пробел — щит. Щит, поднятый перед самым ударом врага, парирует.
 
 signal downed
 signal health_changed
+## Удар принят на щит или отбит.
+signal guarded
 
 const WORKPIECE := preload("res://scenes/Workpiece.tscn")
 const SWORD := preload("res://data/recipes/short_sword.tres")
@@ -23,11 +26,8 @@ const GUARD_REGEN := 16.0
 const GUARD_BREAK_TIME := 1.6
 const PARRY_TIME := 0.28
 const PARRY_STAGGER := 1.6
-const FULL_CHARGE := 0.55
 const MIN_POWER := 0.35
 const SWING_TIME := 0.42
-const REACH := 2.5
-const DAMAGE := 40.0
 
 ## Положение и наклон меча в руке, градусы.
 const SWORD_REST := [Vector3(0.34, -0.36, -0.62), Vector3(-28, 0, -14)]
@@ -42,6 +42,10 @@ var guard := MAX_GUARD
 var edge := 1.0
 var sword_quality := 1.0
 var shield_quality := 1.0
+## Чем бьёт; менять до add_child().
+var weapon: CraftRecipe = SWORD
+## Доля урона, которую гасит доспех.
+var armor := 0.0
 var is_blocking := false
 ## 0, пока замаха нет.
 var charge := 0.0
@@ -71,7 +75,7 @@ func setup(sword: float, shield: float) -> void:
 
 
 func _ready() -> void:
-	_sword.get_node("Hold").add_child(_make_item(SWORD, Vector3(0.213, 0.0, 0.0)))
+	_sword.get_node("Hold").add_child(_make_item(weapon, _get_grip_offset()))
 	_shield.get_node("Hold").add_child(_make_item(SHIELD, Vector3.ZERO))
 	_pose(_sword, SWORD_REST, 1.0)
 	_shield.position = SHIELD_REST
@@ -121,7 +125,7 @@ func is_guard_broken() -> bool:
 
 ## Урон удара с учётом качества и остроты клинка.
 func get_damage(power: float) -> float:
-	return DAMAGE * power * lerpf(0.55, 1.0, sword_quality) * edge
+	return weapon.strike_damage * power * lerpf(0.55, 1.0, sword_quality) * edge
 
 
 func receive_hit(damage: float, attacker: SortieSoldier) -> void:
@@ -130,6 +134,7 @@ func receive_hit(damage: float, attacker: SortieSoldier) -> void:
 	var to_attacker := ((attacker.global_position - global_position) * Vector3(1, 0, 1)).normalized()
 	if is_blocking and to_attacker.dot(-global_basis.z) > 0.3:
 		if _block_time <= PARRY_TIME:
+			guarded.emit()
 			attacker.stagger(PARRY_STAGGER)
 			attacker.push_back(global_position, 3.0)
 			_play_impact(RING, 1.0)
@@ -143,8 +148,9 @@ func receive_hit(damage: float, attacker: SortieSoldier) -> void:
 			guard = 0.0
 			_broken_left = GUARD_BREAK_TIME
 			is_blocking = false
+		guarded.emit()
 		return
-	health = maxf(health - damage, 0.0)
+	health = maxf(health - damage * (1.0 - armor), 0.0)
 	_play_impact(HIT, 0.8)
 	_shake = 0.05
 	health_changed.emit()
@@ -185,7 +191,7 @@ func _update_strike(delta: float) -> void:
 	if not _charging:
 		return
 	if Input.is_action_pressed("strike"):
-		charge = minf(charge + delta / FULL_CHARGE, 1.0)
+		charge = minf(charge + delta / weapon.strike_charge, 1.0)
 		return
 	_swing_power = maxf(charge, MIN_POWER)
 	_charging = false
@@ -202,7 +208,7 @@ func _land_strike() -> void:
 	var targets: Array[SortieSoldier] = []
 	for enemy: SortieSoldier in get_tree().get_nodes_in_group("sortie_enemies"):
 		var offset := (enemy.global_position - global_position) * Vector3(1, 0, 1)
-		if enemy.is_down() or offset.length() > REACH:
+		if enemy.is_down() or offset.length() > weapon.strike_reach:
 			continue
 		if offset.normalized().dot(-global_basis.z) > 0.72:
 			targets.append(enemy)
@@ -258,6 +264,14 @@ func _play_impact(stream: AudioStream, pitch: float) -> void:
 	_impact.stream = stream
 	_impact.pitch_scale = pitch * randf_range(0.93, 1.07)
 	_impact.play()
+
+
+## Рукоять ложится в кулак, какой бы длины ни был клинок.
+func _get_grip_offset() -> Vector3:
+	for part in weapon.assembly_parts:
+		if part.id == &"grip":
+			return Vector3(-part.target.x, 0.0, 0.0)
+	return Vector3.ZERO
 
 
 func _make_item(recipe: CraftRecipe, offset: Vector3) -> Workpiece:

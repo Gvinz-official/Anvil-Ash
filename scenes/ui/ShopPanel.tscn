@@ -62,7 +62,7 @@ text = "Партии на витрину"
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.75, 0.68, 0.58, 1)
-text = "Испытайте изделие с качеством от 60% — по нему можно будет заказать партию.\nПартии продаются сами, пока лавка открыта."
+text = "Испытайте изделие с качеством от 60% — по нему можно будет заказать партию. Оружию и доспеху нужна ещё боевая проверка у тест-стенда.\nПартии продаются сами, пока лавка открыта."
 
 [node name="Batches" type="GridContainer" parent="Center/Panel/Margin/Rows"]
 layout_mode = 2

@@ -148,9 +148,21 @@ func complete_legend(quality: float) -> void:
 	save_game()
 
 
+## Оружию и доспеху для первой партии мало стенда, нужен ещё учебный бой.
+func needs_bout(recipe: CraftRecipe, quality: float) -> bool:
+	return (
+		recipe.trial != CraftRecipe.Trial.NONE
+		and quality >= CERTIFY_QUALITY
+		and not certified.has(recipe.id)
+	)
+
+
 ## Испытанное изделие становится образцом для партии.
-func certify(recipe: CraftRecipe, quality: float) -> void:
+func certify(recipe: CraftRecipe, quality: float, bout_won: bool = false) -> void:
 	if recipe.is_unique_unsellable or quality < CERTIFY_QUALITY:
+		return
+	if needs_bout(recipe, quality) and not bout_won:
+		notified.emit("Стенд пройден. Для партии нужна боевая проверка: [E] у стенда с вещью в руках")
 		return
 	if quality <= certified.get(recipe.id, 0.0):
 		return

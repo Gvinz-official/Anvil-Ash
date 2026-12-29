@@ -37,6 +37,9 @@ var fighter: SortieFighter
 ## Пара в поединке. Пока он идёт, враг занят, а свой прижат и может погибнуть.
 var duel: SortieSoldier
 
+## Стражник на боевой проверке: в цветах заставы и не падает, а сдаётся.
+var is_sparring := false
+
 var _timer := 0.0
 var _pinned_left := PINNED_TIME
 var _knockback := Vector3.ZERO
@@ -62,8 +65,9 @@ func _ready() -> void:
 	add_to_group("sortie_allies" if kind == Kind.ALLY else "sortie_enemies")
 	if kind == Kind.ALLY:
 		collision_layer = ALLY_LAYER
-	$Figure/AllyCoat.visible = kind == Kind.ALLY
-	$Figure/EnemyCoat.visible = kind != Kind.ALLY
+	var is_ours := kind == Kind.ALLY or is_sparring
+	$Figure/AllyCoat.visible = is_ours
+	$Figure/EnemyCoat.visible = not is_ours
 	$Figure/Shield.visible = kind == Kind.SHIELDBEARER
 	$Figure/Crest.visible = kind == Kind.CAPTAIN
 	$Figure/Arm/Axe.visible = kind == Kind.CAPTAIN
@@ -275,7 +279,12 @@ func _go_down() -> void:
 	_end_duel()
 	($Collision as CollisionShape3D).set_deferred("disabled", true)
 	var tween := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_property(_figure, "rotation:x", -PI * 0.48, 0.45)
+	if is_sparring:
+		# Опускается, склонив голову и оружие.
+		tween.tween_property(_figure, "position:y", -0.42, 0.45)
+		tween.parallel().tween_property(_figure, "rotation:x", 0.3, 0.45)
+	else:
+		tween.tween_property(_figure, "rotation:x", -PI * 0.48, 0.45)
 	tween.parallel().tween_property(_arm, "rotation:x", ARM_REST, 0.45)
 	fell.emit(self)
 
