@@ -1,0 +1,85 @@
+class_name HUD
+extends CanvasLayer
+## Игровой интерфейс: деньги, заказ, этапы, шкала жара, подсказки, сообщения.
+
+const TOAST_TIME := 4.0
+
+var _toast_tween: Tween
+
+@onready var _crosshair: ColorRect = $Crosshair
+@onready var _summary: Label = $Order/Margin/Rows/Summary
+@onready var _order: Label = $Order/Margin/Rows/Order
+@onready var _stages: RichTextLabel = $Order/Margin/Rows/Stages
+@onready var _status: Label = $Bottom/Status
+@onready var _gauge: HeatGauge = $Bottom/Gauge
+@onready var _power: ProgressBar = $Bottom/Power
+@onready var _prompt: Label = $Bottom/Prompt
+@onready var _toast: PanelContainer = $Toast
+
+
+func _ready() -> void:
+	GameState.money_changed.connect(_refresh.unbind(1))
+	GameState.active_order_changed.connect(_refresh.unbind(1))
+	GameState.day_changed.connect(_refresh.unbind(1))
+	GameState.shop_open_changed.connect(_refresh.unbind(1))
+	GameState.stock_changed.connect(_refresh)
+	GameState.notified.connect(show_toast)
+	_toast.modulate.a = 0.0
+	_refresh()
+
+
+func show_state(prompt: String, status: String, item: Workpiece) -> void:
+	_prompt.text = prompt
+	_prompt.visible = not prompt.is_empty()
+	# Прицел загорается на станции, с которой можно что-то сделать.
+	_crosshair.color = UIKit.ACCENT if prompt else Color(1, 1, 1, 0.7)
+	_crosshair.scale = Vector2.ONE * (1.6 if prompt else 1.0)
+	_status.text = status if status else _get_goal(item)
+	_gauge.show_item(item)
+	var stages := item.get_stage_summary() if item else ""
+	if _stages.text != stages:
+		_stages.text = stages
+	_stages.visible = not stages.is_empty()
+
+
+func set_crosshair_visible(value: bool) -> void:
+	_crosshair.visible = value
+
+
+func set_power(value: float) -> void:
+	_power.modulate.a = 1.0 if value > 0.0 else 0.0
+	_power.value = value
+
+
+func show_toast(text: String) -> void:
+	($Toast/Margin/Text as Label).text = text
+	if _toast_tween:
+		_toast_tween.kill()
+	_toast_tween = create_tween()
+	_toast_tween.tween_property(_toast, "modulate:a", 1.0, 0.2)
+	_toast_tween.tween_interval(TOAST_TIME)
+	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.5)
+
+
+## Куда идти, если игрок ни на что не смотрит и ничего не несёт.
+func _get_goal(item: Workpiece) -> String:
+	if item:
+		return ""
+	if GameState.active_order:
+		return ""
+	if GameState.board.is_empty():
+		return "Заказы на сегодня кончились — завершите день у прилавка"
+	return "Выберите заказ у прилавка"
+
+
+func _refresh() -> void:
+	var shop := "лавка открыта" if GameState.shop_open else "лавка закрыта"
+	_summary.text = "День %d   Монеты: %d   Репутация: %d   %s" % [
+		GameState.day, GameState.money, GameState.reputation, shop
+	]
+	var order := GameState.active_order
+	_order.visible = order != null
+	if order:
+		_order.text = "%s: %s, от %d%%, %d монет" % [
+			order.customer_name, order.recipe.item_name.to_lower(), order.required_quality, order.reward
+		]

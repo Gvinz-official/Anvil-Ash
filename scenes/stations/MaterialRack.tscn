@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/stations/material_rack.gd" id="script"]
 [ext_resource type="PackedScene" path="res://scenes/models/RackModel.tscn" id="model"]
@@ -6,6 +6,9 @@
 
 [sub_resource type="BoxShape3D" id="shape"]
 size = Vector3(1.4, 1.0, 0.6)
+
+[sub_resource type="BoxShape3D" id="reach"]
+size = Vector3(1.42, 0.55, 0.6)
 
 [node name="MaterialRack" type="StaticBody3D"]
 collision_layer = 3
@@ -21,3 +24,7 @@ shape = SubResource("shape")
 
 [node name="WorkpieceSlot" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+
+[node name="ReachCollision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+shape = SubResource("reach")

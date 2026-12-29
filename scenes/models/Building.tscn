@@ -210,7 +210,7 @@ size = Vector3(10.9, 0.12, 4.843)
 
 [sub_resource type="PrismMesh" id="r49"]
 material = ExtResource("e4")
-size = Vector3(8.3, 1.383, 0.2)
+size = Vector3(9, 1.56, 0.2)
 
 [sub_resource type="BoxMesh" id="r50"]
 material = ExtResource("e3")
@@ -1167,7 +1167,7 @@ rotation = Vector3(-0.3218, 0, 0)
 
 [node name="Gable" type="MeshInstance3D" parent="."]
 mesh = SubResource("r49")
-position = Vector3(-5.05, 3.892, 0)
+position = Vector3(-5.05, 3.96, 0)
 rotation = Vector3(0, 1.571, 0)
 
 [node name="Roof2" type="MeshInstance3D" parent="."]
@@ -1177,7 +1177,7 @@ rotation = Vector3(0.3218, 0, 0)
 
 [node name="Gable2" type="MeshInstance3D" parent="."]
 mesh = SubResource("r49")
-position = Vector3(5.05, 3.892, 0)
+position = Vector3(5.05, 3.96, 0)
 rotation = Vector3(0, 1.571, 0)
 
 [node name="Tie" type="MeshInstance3D" parent="."]

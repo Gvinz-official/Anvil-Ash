@@ -1,9 +1,42 @@
 extends Node
-## Глобальное состояние игры: деньги, активный заказ, открыта ли лавка.
+## Глобальное состояние: деньги, репутация, дни, доска заказов, витрина, настройки.
 
 signal money_changed(amount: int)
 signal active_order_changed(order: OrderData)
 signal shop_open_changed(is_open: bool)
+signal board_changed
+signal stock_changed
+signal day_changed(day: int)
+## Короткое всплывающее сообщение для HUD.
+signal notified(text: String)
+
+const SAVE_PATH := "user://save.cfg"
+const BOARD_SIZE := 3
+const BATCH_SIZE := 5
+## Доли базовой цены: себестоимость одной вещи из партии и цена на витрине.
+const BATCH_COST_RATE := 0.25
+const SHELF_PRICE_RATE := 0.6
+const SELL_INTERVAL := 12.0
+## Минимальное качество прототипа, чтобы запустить партию.
+const CERTIFY_QUALITY := 60.0
+## С этого качества клиент доплачивает и репутация растёт вдвое.
+const BONUS_QUALITY := 90.0
+const BONUS_RATE := 0.25
+
+const RECIPES: Array[CraftRecipe] = [
+	preload("res://data/recipes/horseshoe.tres"),
+	preload("res://data/recipes/simple_helmet.tres"),
+	preload("res://data/recipes/dagger.tres"),
+	preload("res://data/recipes/kitchen_knife.tres"),
+	preload("res://data/recipes/sickle.tres"),
+	preload("res://data/recipes/round_shield.tres"),
+	preload("res://data/recipes/short_sword.tres"),
+]
+const STARTING_ORDERS: Array[OrderData] = [
+	preload("res://data/orders/farmer_horseshoe.tres"),
+	preload("res://data/orders/guard_helmet.tres"),
+	preload("res://data/orders/stranger_dagger.tres"),
+]
 
 var money: int = 0:
 	set(value):
@@ -18,4 +51,192 @@ var active_order: OrderData:
 var shop_open: bool = false:
 	set(value):
 		shop_open = value
+		_sell_timer = 0.0
 		shop_open_changed.emit(shop_open)
+
+var day: int = 1
+var reputation: int = 0
+var board: Array[OrderData] = []
+## id рецепта -> качество испытанного прототипа.
+var certified: Dictionary = {}
+## id рецепта -> сколько штук на витрине.
+var stock: Dictionary = {}
+var day_income: int = 0
+var day_orders: int = 0
+var day_sales: int = 0
+
+var mouse_sensitivity: float = 1.0
+var volume: float = 0.8:
+	set(value):
+		volume = value
+		AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
+
+## true только в настоящей игре; тесты сохранение не трогают.
+var saving_enabled := false
+
+var _sell_timer := 0.0
+var _generator := OrderGenerator.new()
+
+
+func _ready() -> void:
+	volume = volume
+	board.assign(STARTING_ORDERS)
+
+
+func _process(delta: float) -> void:
+	advance_shop(delta)
+
+
+func advance_shop(delta: float) -> void:
+	if not shop_open or stock.is_empty():
+		return
+	_sell_timer += delta
+	if _sell_timer >= SELL_INTERVAL:
+		_sell_timer = 0.0
+		_sell_one()
+
+
+func get_recipe(id: StringName) -> CraftRecipe:
+	for recipe in RECIPES:
+		if recipe.id == id:
+			return recipe
+	return null
+
+
+func get_unlocked_recipes() -> Array[CraftRecipe]:
+	return RECIPES.filter(func(r: CraftRecipe) -> bool: return r.required_reputation <= reputation)
+
+
+## Закрывает активный заказ и возвращает полученную сумму.
+func complete_order(quality: float) -> int:
+	var order := active_order
+	var payment := order.reward
+	var gained := 1
+	if quality >= BONUS_QUALITY:
+		payment += roundi(order.reward * BONUS_RATE)
+		gained = 2
+	var known := get_unlocked_recipes().size()
+	reputation += gained
+	money += payment
+	day_income += payment
+	day_orders += 1
+	board.erase(order)
+	active_order = null
+	board_changed.emit()
+	if get_unlocked_recipes().size() > known:
+		notified.emit("Репутация растёт: новые изделия появятся в заказах завтра")
+	save_game()
+	return payment
+
+
+## Испытанное изделие становится образцом для партии.
+func certify(recipe: CraftRecipe, quality: float) -> void:
+	if recipe.is_unique_unsellable or quality < CERTIFY_QUALITY:
+		return
+	if quality <= certified.get(recipe.id, 0.0):
+		return
+	certified[recipe.id] = quality
+	stock_changed.emit()
+	notified.emit("Образец принят: %s, %d%%. Партию можно заказать у прилавка" % [recipe.item_name, quality])
+	save_game()
+
+
+func get_batch_cost(recipe: CraftRecipe) -> int:
+	return roundi(recipe.base_price * BATCH_COST_RATE * BATCH_SIZE)
+
+
+func get_shelf_price(recipe: CraftRecipe) -> int:
+	return roundi(recipe.base_price * SHELF_PRICE_RATE * certified.get(recipe.id, 0.0) / 100.0)
+
+
+func can_buy_batch(recipe: CraftRecipe) -> bool:
+	return (
+		certified.has(recipe.id) and not stock.has(recipe.id) and money >= get_batch_cost(recipe)
+	)
+
+
+func buy_batch(recipe: CraftRecipe) -> void:
+	if not can_buy_batch(recipe):
+		return
+	money -= get_batch_cost(recipe)
+	stock[recipe.id] = BATCH_SIZE
+	stock_changed.emit()
+	save_game()
+
+
+## Новый день: невыполненный активный заказ остаётся, остальная доска обновляется.
+func start_next_day() -> void:
+	shop_open = false
+	day += 1
+	day_income = 0
+	day_orders = 0
+	day_sales = 0
+	board.clear()
+	if active_order:
+		board.append(active_order)
+	while board.size() < BOARD_SIZE:
+		board.append(_generator.generate(get_unlocked_recipes(), reputation, board))
+	board_changed.emit()
+	day_changed.emit(day)
+	save_game()
+
+
+func save_game() -> void:
+	if not saving_enabled:
+		return
+	var file := ConfigFile.new()
+	for key: String in ["money", "reputation", "day", "certified", "stock"]:
+		file.set_value("progress", key, get(key))
+	file.set_value("settings", "mouse_sensitivity", mouse_sensitivity)
+	file.set_value("settings", "volume", volume)
+	file.save(SAVE_PATH)
+
+
+func load_game() -> void:
+	var file := ConfigFile.new()
+	if file.load(SAVE_PATH) != OK:
+		return
+	mouse_sensitivity = file.get_value("settings", "mouse_sensitivity", mouse_sensitivity)
+	volume = file.get_value("settings", "volume", volume)
+	for key: String in ["money", "reputation", "day", "certified", "stock"]:
+		set(key, file.get_value("progress", key, get(key)))
+	if day > 1 or reputation > 0:
+		board.clear()
+		while board.size() < BOARD_SIZE:
+			board.append(_generator.generate(get_unlocked_recipes(), reputation, board))
+	board_changed.emit()
+	stock_changed.emit()
+	day_changed.emit(day)
+
+
+func reset_progress() -> void:
+	shop_open = false
+	day = 1
+	reputation = 0
+	certified.clear()
+	stock.clear()
+	day_income = 0
+	day_orders = 0
+	day_sales = 0
+	board.assign(STARTING_ORDERS)
+	active_order = null
+	money = 0
+	board_changed.emit()
+	stock_changed.emit()
+	day_changed.emit(day)
+	save_game()
+
+
+func _sell_one() -> void:
+	var id: StringName = stock.keys().pick_random()
+	var recipe := get_recipe(id)
+	var price := get_shelf_price(recipe)
+	stock[id] -= 1
+	if stock[id] <= 0:
+		stock.erase(id)
+	money += price
+	day_income += price
+	day_sales += 1
+	stock_changed.emit()
+	notified.emit("Продано с витрины: %s, +%d" % [recipe.item_name, price])
+	save_game()

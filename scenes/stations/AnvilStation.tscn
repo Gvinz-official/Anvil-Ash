@@ -55,6 +55,7 @@ ring_segments = 4
 [node name="AnvilStation" type="StaticBody3D"]
 collision_layer = 3
 script = ExtResource("script")
+aim_limit = Vector2(0.34, 0.16)
 station_name = "Наковальня"
 
 [node name="Model" parent="." instance=ExtResource("model")]

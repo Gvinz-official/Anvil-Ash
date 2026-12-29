@@ -1,6 +1,8 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/stations/forge_station.gd" id="script"]
+[ext_resource type="AudioStream" path="res://assets/audio/bellows.wav" id="bellows"]
+[ext_resource type="AudioStream" path="res://assets/audio/loop_fire.wav" id="fire"]
 [ext_resource type="PackedScene" path="res://scenes/models/ForgeModel.tscn" id="model"]
 
 [sub_resource type="BoxShape3D" id="shape"]
@@ -20,9 +22,17 @@ shading_mode = 0
 
 [sub_resource type="BoxMesh" id="flame_mesh"]
 material = SubResource("flame_mat")
-size = Vector3(0.03, 0.06, 0.03)
+size = Vector3(0.05, 0.09, 0.05)
+
+[sub_resource type="Curve" id="shrink"]
+_data = [Vector2(0, 1), 0.0, -1.0, 0, 0, Vector2(1, 0), -1.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="shrink_tex"]
+curve = SubResource("shrink")
 
 [sub_resource type="ParticleProcessMaterial" id="flame_p"]
+scale_curve = SubResource("shrink_tex")
 emission_shape = 3
 emission_box_extents = Vector3(0.5, 0.02, 0.3)
 direction = Vector3(0, 1, 0)
@@ -51,6 +61,9 @@ initial_velocity_max = 2.2
 gravity = Vector3(0, -4.0, 0)
 scale_min = 0.5
 scale_max = 1.2
+
+[sub_resource type="BoxShape3D" id="reach"]
+size = Vector3(1.5, 1.05, 0.2)
 
 [node name="ForgeStation" type="StaticBody3D"]
 collision_layer = 3
@@ -81,8 +94,8 @@ mesh = SubResource("coal_mesh")
 cast_shadow = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
 emitting = true
-amount = 40
-lifetime = 0.5
+amount = 90
+lifetime = 0.7
 process_material = SubResource("flame_p")
 draw_pass_1 = SubResource("flame_mesh")
 
@@ -96,4 +109,15 @@ process_material = SubResource("spark_p")
 draw_pass_1 = SubResource("spark_mesh")
 
 [node name="BellowsSound" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("bellows")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+
+[node name="FireSound" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+stream = ExtResource("fire")
+volume_db = -6.0
+autoplay = true
+
+[node name="ReachCollision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, -0.5)
+shape = SubResource("reach")

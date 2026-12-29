@@ -53,5 +53,6 @@ item_name = "Кинжал"
 category = 1
 metal_type = ExtResource("metal")
 needs_tempering = true
+base_price = 110
 hit_zones_count = 5
 assembly_parts = Array[ExtResource("part_script")]([SubResource("part0"), SubResource("part1"), SubResource("part2")])

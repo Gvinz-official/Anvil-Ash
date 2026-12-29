@@ -308,6 +308,44 @@ func get_integrity() -> float:
 	return clampf(1.0 - stress - 0.3 * overwork - 0.5 * burn - brittleness, 0.0, 1.0)
 
 
+## Температурное окно следующего этапа для шкалы HUD; ноль — шкала не нужна.
+func get_target_window() -> Vector2:
+	if is_scrap() or _in_liquid:
+		return Vector2.ZERO
+	if not is_forged():
+		return Vector2(recipe.get_optimal_temp_min(), recipe.get_optimal_temp_max())
+	if not is_quenched:
+		return Vector2(recipe.metal_type.quench_temp_min, recipe.metal_type.quench_temp_max)
+	if recipe.needs_tempering and not is_tempered:
+		return Vector2(TEMPER_MIN, TEMPER_MAX)
+	return Vector2.ZERO
+
+
+## Этапы изделия с оценками в BBCode: сделанные, текущий, будущие.
+func get_stage_summary() -> String:
+	var stages := [["forging", "Ковка"], ["quenching", "Закалка"]]
+	if recipe.needs_tempering:
+		stages.append(["tempering", "Отпуск"])
+	if not recipe.assembly_parts.is_empty():
+		stages.append(["assembly", "Сборка"])
+	var lines: PackedStringArray = []
+	var current_found := is_scrap()
+	for stage: Array in stages:
+		if stage_scores.has(stage[0]):
+			lines.append("[color=#99d973]%s %d%%[/color]" % [stage[1], stage_scores[stage[0]]])
+		elif not current_found:
+			current_found = true
+			lines.append("[color=#ffad4d]%s — сейчас[/color]" % stage[1])
+		else:
+			lines.append("[color=#a89a86]%s[/color]" % stage[1])
+	if is_tested:
+		lines.append("[color=#99d973]Испытано, итог %d%%[/color]" % get_quality())
+	else:
+		var color := "a89a86" if current_found else "ffad4d"
+		lines.append("[color=#%s]Испытание[/color]" % color)
+	return "\n".join(lines)
+
+
 ## Почему изделие нельзя испытывать; пустая строка — можно.
 func get_test_blocker() -> String:
 	if is_scrap():
@@ -329,6 +367,8 @@ func get_assembly_blocker() -> String:
 		return "Сборка не нужна"
 	if not is_forged() or not is_quenched:
 		return "Сначала закончите ковку и закалку"
+	if recipe.needs_tempering and not is_tempered:
+		return "Сначала отпустите в горне"
 	if temperature > COLD_TEMP:
 		return "Дайте остыть"
 	return ""
@@ -349,7 +389,7 @@ func place_part(local_point: Vector3) -> float:
 		return -1.0
 	var instance := part.create_instance()
 	var spot := Vector2(local_point.x, local_point.z)
-	if part.shape == AssemblyPart.Shape.RIVET:
+	if part.shape == AssemblyPart.Shape.RIVET and part.target.x != 0.0:
 		# Заклёпка съезжает вдоль обода, но не висит в воздухе.
 		spot = spot.normalized() * Vector2(part.target.x, part.target.z).length()
 	instance.position = Vector3(spot.x, part.target.y, spot.y)

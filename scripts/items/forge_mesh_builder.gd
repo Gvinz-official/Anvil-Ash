@@ -14,10 +14,16 @@ func build(shape: ForgeShape, zones: PackedFloat32Array) -> ArrayMesh:
 	var angle := 0.0
 	for i in SEGMENTS:
 		angles.append(angle)
-		angle += deg_to_rad(shape.bend_degrees) / SEGMENTS * _progress_at((i + 0.5) / SEGMENTS, zones)
+		var u := (i + 0.5) / SEGMENTS
+		if u > shape.bend_start:
+			angle += (
+				deg_to_rad(shape.bend_degrees) / (SEGMENTS * (1.0 - shape.bend_start))
+				* _progress_at(u, zones)
+			)
 	angles.append(angle)
-	# Середина заготовки всегда смотрит вдоль X, концы расходятся симметрично.
-	var middle := angles[SEGMENTS / 2]
+	# Середина заготовки смотрит вдоль X, концы расходятся симметрично.
+	# Если есть прямой хвостовик, вдоль X остаётся он.
+	var middle := angles[SEGMENTS / 2] if shape.bend_start == 0.0 else 0.0
 
 	var center := Vector3.ZERO
 	var top: Array[PackedVector3Array] = []

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/workpiece.gd" id="script"]
 
-[node name="Workpiece" type="Node3D"]
+[node name="Workpiece" type="Node3D" groups=["workpieces"]]
 script = ExtResource("script")
 
 [node name="Mesh" type="MeshInstance3D" parent="."]

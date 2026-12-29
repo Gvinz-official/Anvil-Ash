@@ -9,6 +9,11 @@ enum Category { DOMESTIC, WEAPON, ARMOR, LEGENDARY }
 @export var category: Category = Category.DOMESTIC
 @export var metal_type: MetalData
 
+## Цена, от которой считаются награды и продажи.
+@export var base_price: int = 25
+## Сколько репутации нужно, чтобы изделие начали заказывать.
+@export var required_reputation: int = 0
+
 @export_group("Температура (0 = взять из металла)")
 @export var optimal_temp_min: float = 0.0
 @export var optimal_temp_max: float = 0.0

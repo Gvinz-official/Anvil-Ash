@@ -4,6 +4,8 @@ extends Station
 ## и испытывает молотом. Три выдержанных удара — изделие проверено.
 
 const HAMMER_REST := 0.35
+const RING := preload("res://assets/audio/test_ring.wav")
+const THUD := preload("res://assets/audio/hammer_cold.wav")
 
 var _feedback := ""
 var _swing: Tween
@@ -11,8 +13,6 @@ var _swing: Tween
 @onready var _hammer: Node3D = $Hammer
 @onready var _dummy: Node3D = $Dummy
 @onready var _sound: AudioStreamPlayer3D = $HitSound
-@onready var _ring := SynthAudio.clang(740.0, 4.0, 0.9)
-@onready var _thud := SynthAudio.clang(150.0, 24.0, 0.3)
 
 
 func interact(player: Player) -> void:
@@ -74,10 +74,11 @@ func _impact(player: Player) -> void:
 		_feedback = "Изделие лопнуло!"
 	elif item.is_tested:
 		_feedback = "Испытание пройдено!"
+		GameState.certify(item.recipe, item.get_quality())
 	else:
 		_feedback = "Держит: удар %d из %d" % [item.test_hits, Workpiece.TEST_HITS]
 	# Чистый звон — изделие цело, глухой звук выдаёт скрытые дефекты.
-	_sound.stream = _ring if held and item.get_integrity() > 0.7 else _thud
+	_sound.stream = RING if held and item.get_integrity() > 0.7 else THUD
 	_sound.play()
 	player.shake(0.012)
 	if item != workpiece:

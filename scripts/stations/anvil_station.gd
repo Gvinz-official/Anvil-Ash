@@ -9,6 +9,14 @@ const MIN_POWER := 0.15
 const HOVER_HEIGHT := 0.14
 const RAISE_HEIGHT := 0.3
 const HITSTOP_TIME := 0.04
+const HOT_HITS: Array[AudioStream] = [
+	preload("res://assets/audio/hammer_hot_1.wav"),
+	preload("res://assets/audio/hammer_hot_2.wav"),
+	preload("res://assets/audio/hammer_hot_3.wav"),
+]
+const COLD_HIT := preload("res://assets/audio/hammer_cold.wav")
+const EMPTY_HIT := preload("res://assets/audio/anvil_ring.wav")
+const CRACK := preload("res://assets/audio/crack.wav")
 
 var _charge := -1.0
 var _swing: Tween
@@ -18,8 +26,6 @@ var _markers: Array[MeshInstance3D] = []
 @onready var _sparks: GPUParticles3D = $Sparks
 @onready var _scale: GPUParticles3D = $Scale
 @onready var _sound: AudioStreamPlayer3D = $HitSound
-@onready var _ring := SynthAudio.clang(620.0, 5.0, 0.9)
-@onready var _thud := SynthAudio.clang(170.0, 22.0, 0.3)
 
 
 func _process(delta: float) -> void:
@@ -87,8 +93,12 @@ func _describe(result: Workpiece.StrikeResult) -> String:
 func _play_effects(result: Workpiece.StrikeResult, power: float, point: Vector3) -> void:
 	var glow := HeatScale.get_glow(workpiece.temperature) if result.zone >= 0 else 0.0
 	# Промах звенит по самой наковальне; холодная заготовка отвечает глухо.
-	var rings := result.zone < 0 or (glow > 0.3 and not result.cracked)
-	_sound.stream = _ring if rings else _thud
+	if result.cracked:
+		_sound.stream = CRACK
+	elif result.zone < 0:
+		_sound.stream = EMPTY_HIT
+	else:
+		_sound.stream = HOT_HITS.pick_random() if glow > 0.3 else COLD_HIT
 	_sound.pitch_scale = randf_range(0.94, 1.06)
 	_sound.volume_db = lerpf(-12.0, 0.0, power)
 	_sound.play()

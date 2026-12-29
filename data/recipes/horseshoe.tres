@@ -21,4 +21,5 @@ id = &"horseshoe"
 item_name = "Подкова"
 category = 0
 metal_type = ExtResource("metal")
+base_price = 25
 hit_zones_count = 4

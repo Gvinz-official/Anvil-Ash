@@ -25,8 +25,6 @@ func _ready() -> void:
 	liquid.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	liquid.roughness = 0.15
 	($Liquid as MeshInstance3D).material_override = liquid
-	_hiss.stream = SynthAudio.hiss(2.5)
-	_crack.stream = SynthAudio.clang(240.0, 30.0, 0.25)
 
 
 func _process(_delta: float) -> void:

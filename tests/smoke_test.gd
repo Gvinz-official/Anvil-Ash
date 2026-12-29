@@ -15,16 +15,15 @@ func _ready() -> void:
 	var player: Player = world.get_node("Player")
 	var stations := world.get_node("Stations")
 	var atmosphere: AtmosphereManager = world.get_node("AtmosphereManager")
-	var shop: ShopCounter = stations.get_node("ShopCounter")
 	var rack: MaterialRack = stations.get_node("MaterialRack")
 
 	_check(atmosphere.current_preset.id == &"day", "стартовая атмосфера — день")
 	rack.interact(player)
 	_check(player.carried == null, "без заказа стеллаж ничего не выдаёт")
 
-	_check(shop.orders.size() == 3, "на доске три заказа")
-	for order in shop.orders:
-		shop.interact(player)
+	_check(GameState.board.size() == 3, "на доске три заказа")
+	for order in GameState.STARTING_ORDERS:
+		GameState.active_order = order
 		_check(GameState.active_order == order, "заказ %s выбран" % order.id)
 		_check(atmosphere.current_preset == order.atmosphere, "атмосфера %s" % order.id)
 		var recipe := order.recipe
@@ -48,8 +47,9 @@ func _ready() -> void:
 		_check(player.carried == null, "заготовка возвращена")
 
 	await _test_forging(player, stations)
-	_test_quenching(stations)
+	_test_quenching()
 	await _test_full_cycle(player, stations)
+	_test_shop(player, stations)
 
 	# Игрок стоит на полу и видит станцию перед собой.
 	player.global_position = Vector3(0.0, 0.1, 0.8)
@@ -58,6 +58,16 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	_check(player.is_on_floor(), "игрок стоит на полу")
 	_check(player.get_target_station() is AnvilStation, "луч видит наковальню")
+	# Смотрим прямо перед собой: огонь горна и доска заказов тоже откликаются.
+	for look: Array in [[Vector3(-1.6, 0.1, -1.4), 0.0, "ForgeStation"], [Vector3(3.0, 0.1, 1.5), -PI / 2, "ShopCounter"]]:
+		player.global_position = look[0]
+		player.rotation.y = look[1]
+		player.get_node("Camera").rotation.x = 0.0
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		_check(player.get_target_station() == stations.get_node(look[2]), "взгляд прямо: %s" % look[2])
+	player.rotation.y = 0.0
+	player.global_position = Vector3(0.0, 0.1, 0.8)
 	Input.action_press("move_back")
 	for i in 30:
 		await get_tree().physics_frame
@@ -74,7 +84,7 @@ func _test_forging(player: Player, stations: Node) -> void:
 	var forge: ForgeStation = stations.get_node("ForgeStation")
 	var anvil: AnvilStation = stations.get_node("AnvilStation")
 
-	for order in (stations.get_node("ShopCounter") as ShopCounter).orders:
+	for order in GameState.STARTING_ORDERS:
 		GameState.active_order = order
 		rack.interact(player)
 		var item := player.carried
@@ -144,8 +154,8 @@ func _test_forging(player: Player, stations: Node) -> void:
 
 
 ## Правила закалки, отпуска и испытания на отдельных заготовках.
-func _test_quenching(stations: Node) -> void:
-	var orders := (stations.get_node("ShopCounter") as ShopCounter).orders
+func _test_quenching() -> void:
+	var orders := GameState.STARTING_ORDERS
 	var water := MetalData.QuenchMedium.WATER
 	var oil := MetalData.QuenchMedium.OIL
 	var horseshoe := orders[0].recipe
@@ -206,13 +216,13 @@ func _test_quenching(stations: Node) -> void:
 	item.free()
 
 
-## Три заказа от стеллажа до оплаты, через сами станции.
+## Все изделия от стеллажа до оплаты, через сами станции.
 func _test_full_cycle(player: Player, stations: Node) -> void:
 	var shop: ShopCounter = stations.get_node("ShopCounter")
 	var rack: MaterialRack = stations.get_node("MaterialRack")
 	var forge: ForgeStation = stations.get_node("ForgeStation")
 	var stand: TestStand = stations.get_node("TestStand")
-	for order in shop.orders:
+	for order in _orders_for_all_recipes():
 		GameState.active_order = order
 		var money := GameState.money
 		rack.interact(player)
@@ -265,6 +275,45 @@ func _test_full_cycle(player: Player, stations: Node) -> void:
 		_check(player.carried == null, "%s: заказ сдан" % order.id)
 		_check(GameState.money == money + roundi(order.reward * 1.25), "оплата с доплатой за качество")
 		_check(GameState.active_order == null, "заказ закрыт")
+
+
+## По заказу на каждый рецепт: три начальных и новые.
+func _orders_for_all_recipes() -> Array[OrderData]:
+	var orders: Array[OrderData] = []
+	for recipe in GameState.RECIPES:
+		var order := OrderGenerator.new().generate([recipe], 0, [])
+		_check(order.reward > 0 and order.required_quality <= 90.0, "заказ на %s" % recipe.id)
+		orders.append(order)
+	return orders
+
+
+## Партии, продажа с витрины, смена дня, окно прилавка.
+func _test_shop(player: Player, stations: Node) -> void:
+	var recipe := GameState.RECIPES[0]
+	_check(GameState.certified.has(recipe.id), "испытанное изделие стало образцом")
+	GameState.money = 1000
+	GameState.buy_batch(recipe)
+	_check(GameState.stock[recipe.id] == GameState.BATCH_SIZE, "партия на витрине")
+	_check(GameState.money == 1000 - GameState.get_batch_cost(recipe), "партия оплачена")
+	GameState.advance_shop(60.0)
+	_check(GameState.stock[recipe.id] == GameState.BATCH_SIZE, "закрытая лавка не торгует")
+	GameState.shop_open = true
+	for i in GameState.BATCH_SIZE:
+		GameState.advance_shop(GameState.SELL_INTERVAL)
+	_check(GameState.stock.is_empty() and GameState.money > 1000, "партия распродана с прибылью")
+
+	GameState.reputation = 0
+	_check(GameState.get_unlocked_recipes().size() == 3, "без репутации три рецепта")
+	GameState.reputation = 6
+	GameState.start_next_day()
+	_check(GameState.board.size() == GameState.BOARD_SIZE and not GameState.shop_open, "новый день")
+	_check(GameState.get_unlocked_recipes().size() == GameState.RECIPES.size(), "все рецепты открыты")
+
+	stations.get_node("ShopCounter").interact(player)
+	var panel: ShopPanel = get_tree().get_first_node_in_group("shop_panel")
+	_check(panel.visible and get_tree().paused, "окно прилавка открыто, игра на паузе")
+	panel.close()
+	_check(not get_tree().paused, "игра продолжается")
 
 
 func _forged(recipe: CraftRecipe) -> Workpiece:

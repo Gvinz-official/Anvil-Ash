@@ -1,6 +1,9 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/stations/quench_station.gd" id="script"]
+[ext_resource type="Material" path="res://assets/materials/iron.tres" id="iron"]
+[ext_resource type="AudioStream" path="res://assets/audio/crack.wav" id="crack"]
+[ext_resource type="AudioStream" path="res://assets/audio/hiss.wav" id="hiss"]
 
 [sub_resource type="StandardMaterial3D" id="mat"]
 albedo_color = Color(0.35, 0.22, 0.12, 1)
@@ -26,7 +29,25 @@ height = 0.01
 radial_segments = 12
 rings = 1
 
+[sub_resource type="Gradient" id="fade"]
+offsets = PackedFloat32Array(0, 0.2, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="fade_tex"]
+gradient = SubResource("fade")
+
+[sub_resource type="Curve" id="grow"]
+_data = [Vector2(0, 0.4), 0.0, 0.6, 0, 0, Vector2(1, 1), 0.6, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="grow_tex"]
+curve = SubResource("grow")
+
 [sub_resource type="ParticleProcessMaterial" id="steam_p"]
+color_ramp = SubResource("fade_tex")
+scale_curve = SubResource("grow_tex")
+angle_min = 0.0
+angle_max = 360.0
 emission_shape = 3
 emission_box_extents = Vector3(0.22, 0.01, 0.22)
 direction = Vector3(0, 1, 0)
@@ -38,6 +59,7 @@ scale_min = 0.6
 scale_max = 1.8
 
 [sub_resource type="StandardMaterial3D" id="steam_mat"]
+vertex_color_use_as_albedo = true
 transparency = 1
 shading_mode = 0
 albedo_color = Color(0.85, 0.88, 0.9, 0.22)
@@ -45,6 +67,26 @@ albedo_color = Color(0.85, 0.88, 0.9, 0.22)
 [sub_resource type="BoxMesh" id="steam_mesh"]
 material = SubResource("steam_mat")
 size = Vector3(0.09, 0.09, 0.09)
+
+[sub_resource type="CylinderMesh" id="hoop"]
+top_radius = 0.405
+bottom_radius = 0.398
+height = 0.05
+radial_segments = 12
+rings = 1
+cap_top = false
+cap_bottom = false
+material = ExtResource("iron")
+
+[sub_resource type="CylinderMesh" id="hoop_low"]
+top_radius = 0.373
+bottom_radius = 0.366
+height = 0.05
+radial_segments = 12
+rings = 1
+cap_top = false
+cap_bottom = false
+material = ExtResource("iron")
 
 [node name="QuenchStation" type="StaticBody3D"]
 collision_layer = 3
@@ -76,7 +118,17 @@ process_material = SubResource("steam_p")
 draw_pass_1 = SubResource("steam_mesh")
 
 [node name="Hiss" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("hiss")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 
 [node name="Crack" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("crack")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+
+[node name="Hoop" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+mesh = SubResource("hoop")
+
+[node name="HoopLow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+mesh = SubResource("hoop_low")

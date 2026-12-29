@@ -9,16 +9,18 @@ const COOL_SPEED := 70.0
 
 var fire_temperature: float = IDLE_TEMPERATURE
 var _pumping := false
+var _time := 0.0
+## 0 — меха раскрыты, 1 — сжаты.
+var _squeeze := 0.0
 
 @onready var _light: OmniLight3D = $FireLight
 @onready var _coals: StandardMaterial3D = ($Coals as MeshInstance3D).mesh.surface_get_material(0)
 @onready var _flames: GPUParticles3D = $Flames
 @onready var _burn_sparks: GPUParticles3D = $BurnSparks
+@onready var _bellows_top: Node3D = $Model/Bellows/Top
+@onready var _bellows_leather: Node3D = $Model/Bellows/Leather
+@onready var _fire_sound: AudioStreamPlayer3D = $FireSound
 @onready var _bellows_sound: AudioStreamPlayer3D = $BellowsSound
-
-
-func _ready() -> void:
-	_bellows_sound.stream = SynthAudio.whoosh(0.7)
 
 
 func _process(delta: float) -> void:
@@ -35,11 +37,23 @@ func advance(delta: float) -> void:
 	_burn_sparks.emitting = workpiece != null and workpiece.is_burning()
 
 	var heat := inverse_lerp(IDLE_TEMPERATURE, FULL_TEMPERATURE, fire_temperature)
-	_light.light_energy = lerpf(1.8, 4.5, heat) * randf_range(0.95, 1.05)
+	_time += delta
+	var flicker := 1.0 + 0.05 * sin(_time * 9.0) + 0.04 * sin(_time * 23.0 + 1.3)
+	_light.light_energy = lerpf(1.8, 4.5, heat) * flicker
+	_fire_sound.volume_db = lerpf(-10.0, 0.0, heat)
 	# Угли темнее реального жара, чтобы на них читался цвет заготовки.
 	_coals.emission = HeatScale.get_color(fire_temperature * 0.62)
 	_coals.emission_energy_multiplier = lerpf(0.5, 1.0, heat)
-	_flames.amount_ratio = lerpf(0.25, 1.0, heat)
+	_flames.amount_ratio = lerpf(0.35, 1.0, heat)
+	_animate_bellows(delta)
+
+
+func _animate_bellows(delta: float) -> void:
+	var goal := 0.5 - 0.5 * cos(_time * TAU / 0.9) if _pumping else 0.0
+	_squeeze = move_toward(_squeeze, goal, delta * 5.0)
+	_bellows_top.rotation.z = lerpf(-0.42, -0.08, _squeeze)
+	_bellows_leather.scale.y = lerpf(1.15, 0.5, _squeeze)
+	_bellows_leather.position.y = 0.02 + 0.12 * _bellows_leather.scale.y
 
 
 func set_pumping(value: bool) -> void:

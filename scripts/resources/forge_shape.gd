@@ -7,6 +7,8 @@ extends Resource
 @export var end_size: Vector3 = Vector3(0.4, 0.015, 0.05)
 ## Полный угол изгиба вдоль длины.
 @export var bend_degrees: float = 0.0
+## С какой доли длины начинается изгиб; до неё металл прямой (хвостовик серпа).
+@export_range(0.0, 0.9) var bend_start: float = 0.0
 ## true — концы гнутся вниз (купол), false — в плоскости наковальни (подкова).
 @export var bend_down: bool = false
 ## Изгиб поперёк ширины (для листа).

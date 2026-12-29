@@ -4,6 +4,8 @@ extends FocusStation
 ## деталь, рука слегка дрожит, ЛКМ сажает деталь туда, где она сейчас.
 
 const HOVER_HEIGHT := 0.015
+const METAL_CLICK := preload("res://assets/audio/metal_click.wav")
+const WOOD_KNOCK := preload("res://assets/audio/wood_knock.wav")
 
 ## Размах дрожания руки, м.
 @export var drift_strength: float = 0.012
@@ -13,8 +15,6 @@ var _ghost: MeshInstance3D
 var _time := 0.0
 
 @onready var _sound: AudioStreamPlayer3D = $FitSound
-@onready var _metal_click := SynthAudio.clang(520.0, 14.0, 0.4)
-@onready var _wood_knock := SynthAudio.clang(210.0, 30.0, 0.25)
 
 
 func _process(delta: float) -> void:
@@ -50,7 +50,7 @@ func fit_part() -> void:
 	if score < 0.0:
 		_feedback = "Мимо — подведите деталь к контуру"
 		return
-	_sound.stream = _metal_click if part.metallic > 0.0 else _wood_knock
+	_sound.stream = METAL_CLICK if part.metallic > 0.0 else WOOD_KNOCK
 	_sound.play()
 	_player.shake(0.004)
 	if score > 85.0:

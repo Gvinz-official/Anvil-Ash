@@ -5,6 +5,16 @@ extends CharacterBody3D
 @export var speed: float = 3.5
 @export var mouse_sensitivity: float = 0.0025
 
+const EYE_HEIGHT := 1.65
+const STEP_LENGTH := 1.5
+const STEPS: Array[AudioStream] = [
+	preload("res://assets/audio/step_1.wav"),
+	preload("res://assets/audio/step_2.wav"),
+	preload("res://assets/audio/step_3.wav"),
+]
+## Горячее этого заготовку держат клещами.
+const TONGS_TEMP := 60.0
+
 var carried: Workpiece
 var _target: Station
 ## Станция, за которой закреплена камера; ходьба и обзор на это время отключены.
@@ -12,21 +22,25 @@ var _focused_station: Station
 var _camera_rest: Transform3D
 var _camera_tween: Tween
 var _shake_tween: Tween
+var _walked := 0.0
+var _was_captured := false
 
 @onready var _camera: Camera3D = $Camera
 @onready var _ray: RayCast3D = $Camera/InteractRay
 @onready var _carry_slot: Marker3D = $Camera/CarrySlot
-@onready var _prompt: Label = $HUD/Prompt
-@onready var _status: Label = $HUD/Status
-@onready var _power: ProgressBar = $HUD/Power
-@onready var _order_label: Label = $HUD/Order
+@onready var _tongs: Node3D = $Camera/CarrySlot/Tongs
+@onready var _steps: AudioStreamPlayer = $Steps
+@onready var _hud: HUD = $HUD
 
 
 func _ready() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	GameState.active_order_changed.connect(_update_order_label.unbind(1))
-	GameState.money_changed.connect(_update_order_label.unbind(1))
-	_update_order_label()
+	_tongs.visible = false
+
+
+func _notification(what: int) -> void:
+	# После паузы браузер захватывает курсор не сразу; это не нажатие Esc.
+	if what == NOTIFICATION_UNPAUSED:
+		_was_captured = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -34,14 +48,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _focused_station and captured:
 		_focused_station.focus_input(event)
 	if event is InputEventMouseMotion:
-		if _focused_station or not captured:
+		if _focused_station or _is_camera_moving() or not captured:
 			return
-		rotate_y(-event.relative.x * mouse_sensitivity)
-		_camera.rotation.x = clampf(
-			_camera.rotation.x - event.relative.y * mouse_sensitivity, -PI * 0.49, PI * 0.49
-		)
+		var turn: Vector2 = event.relative * mouse_sensitivity * GameState.mouse_sensitivity
+		rotate_y(-turn.x)
+		_camera.rotation.x = clampf(_camera.rotation.x - turn.y, -PI * 0.49, PI * 0.49)
 	elif event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_open_pause()
 	elif event is InputEventMouseButton and event.pressed and not captured:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed("interact"):
@@ -60,8 +73,14 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	move_and_slide()
-
+	_update_steps(delta)
 	_update_target(delta)
+
+	# Браузер сам отпускает курсор по Esc и не присылает нажатие.
+	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if _was_captured and not captured:
+		_open_pause()
+	_was_captured = captured
 
 
 func get_target_station() -> Station:
@@ -70,10 +89,12 @@ func get_target_station() -> Station:
 
 ## Закрепляет камеру над рабочей зоной станции.
 func enter_focus(station: Station, view: Transform3D) -> void:
+	if not _is_camera_moving():
+		_camera_rest = _camera.transform
+		_camera_rest.origin = Vector3.UP * EYE_HEIGHT
 	_kill_camera_tween()
-	_camera_rest = _camera.transform
 	_focused_station = station
-	$HUD/Crosshair.visible = false
+	_hud.set_crosshair_visible(false)
 	_camera_tween = create_tween().set_trans(Tween.TRANS_SINE)
 	_camera_tween.tween_property(_camera, "global_transform", view, 0.3)
 
@@ -81,8 +102,9 @@ func enter_focus(station: Station, view: Transform3D) -> void:
 func exit_focus() -> void:
 	_kill_camera_tween()
 	_focused_station = null
-	$HUD/Crosshair.visible = true
-	_camera.transform = _camera_rest
+	_hud.set_crosshair_visible(true)
+	_camera_tween = create_tween().set_trans(Tween.TRANS_SINE)
+	_camera_tween.tween_property(_camera, "transform", _camera_rest, 0.2)
 
 
 func shake(strength: float) -> void:
@@ -109,8 +131,7 @@ func thrust_carried(on_hit: Callable) -> Tween:
 
 ## Полоса силы замаха; 0 прячет её.
 func set_power(value: float) -> void:
-	_power.visible = value > 0.0
-	_power.value = value
+	_hud.set_power(value)
 
 
 func carry(item: Workpiece) -> void:
@@ -134,23 +155,50 @@ func _update_target(delta: float) -> void:
 		_target = station
 	if station:
 		station.while_targeted(self, delta)
-	_prompt.text = station.get_prompt(self) if station else ""
-	_status.text = station.get_status() if station else ""
+	var prompt := station.get_prompt(self) if station else ""
+	var status := station.get_status() if station else ""
+	var item := carried
 	if carried:
-		_status.text = (_status.text + "\n" + carried.get_status()).strip_edges()
+		status = (status + "\n" + carried.get_status()).strip_edges()
+		_tongs.visible = carried.temperature > TONGS_TEMP
+	else:
+		_tongs.visible = false
+		if station:
+			item = station.workpiece
+		if status.is_empty() and GameState.active_order and _is_world_empty():
+			status = "Возьмите заготовку на стеллаже у горна"
+	_hud.show_state(prompt, status.strip_edges(), item)
+
+
+## Нет ни одной заготовки ни в руках, ни на станциях.
+func _is_world_empty() -> bool:
+	return get_tree().get_first_node_in_group("workpieces") == null
+
+
+## Шаги и лёгкое покачивание камеры.
+func _update_steps(delta: float) -> void:
+	if _focused_station or _is_camera_moving():
+		return
+	var pace := Vector2(velocity.x, velocity.z).length() if is_on_floor() else 0.0
+	var before := int(_walked / STEP_LENGTH)
+	_walked += pace * delta
+	if int(_walked / STEP_LENGTH) != before:
+		_steps.stream = STEPS.pick_random()
+		_steps.pitch_scale = randf_range(0.9, 1.1)
+		_steps.play()
+	var bob := sin(_walked / STEP_LENGTH * TAU) * 0.02 * minf(pace / speed, 1.0)
+	_camera.position.y = lerpf(_camera.position.y, EYE_HEIGHT + bob, minf(delta * 12.0, 1.0))
+
+
+func _open_pause() -> void:
+	_was_captured = false
+	get_tree().call_group("pause_menu", "open")
+
+
+func _is_camera_moving() -> bool:
+	return _camera_tween != null and _camera_tween.is_running()
 
 
 func _kill_camera_tween() -> void:
 	if _camera_tween:
 		_camera_tween.kill()
-
-
-func _update_order_label() -> void:
-	var order := GameState.active_order
-	_order_label.text = "Монеты: %d\n" % GameState.money
-	if order == null:
-		_order_label.text += "Нет активного заказа"
-	else:
-		_order_label.text += "Заказ: %s — %s, качество от %d%%, награда %d" % [
-			order.customer_name, order.recipe.item_name, order.required_quality, order.reward
-		]
