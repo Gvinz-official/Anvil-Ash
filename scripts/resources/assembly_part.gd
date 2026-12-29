@@ -18,6 +18,18 @@ enum Shape { BOX, ROD, RING, RIVET }
 @export var target: Vector3
 
 
+## Габариты детали на изделии, м.
+func get_extents() -> Vector3:
+	match shape:
+		Shape.ROD:
+			return Vector3(size.x, size.y, size.y)
+		Shape.RING:
+			return Vector3(size.x, size.y, size.x)
+		Shape.RIVET:
+			return Vector3.ONE * size.x
+	return size
+
+
 func create_instance() -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	match shape:

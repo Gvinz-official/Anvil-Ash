@@ -10,18 +10,10 @@ const HOVER_HEIGHT := 0.07
 const RAISE_HEIGHT := 0.11
 ## Наклон молота на полном замахе, рад.
 const RAISE_TILT := 0.3
-## Узкий угол зрения приближает наковальню без искажений.
-const VIEW_FOV := 38.0
 ## Угол взгляда вниз: на прут смотрим круче, на лист — сбоку, чтобы видеть купол.
 const BAR_PITCH := 52.0
 const SHEET_PITCH := 40.0
-## Какую долю ширины и высоты кадра занимает изделие.
-const FILL := Vector2(0.62, 0.6)
-## Ближе камера не подходит: наковальня должна оставаться в кадре.
-const MIN_VIEW_WIDTH := 0.62
 const DOME_HEIGHT := 0.13
-## Ход мыши на ширину кадра, пикс.
-const MOUSE_TRAVEL := 1500.0
 const HITSTOP_TIME := 0.04
 const HOT_HITS: Array[AudioStream] = [
 	preload("res://assets/audio/hammer_hot_1.wav"),
@@ -95,23 +87,12 @@ func _get_view() -> Transform3D:
 	var shape := workpiece.recipe.shape
 	var footprint := shape.get_footprint()
 	var height := DOME_HEIGHT if shape.is_sheet() else 0.0
-	var pitch := deg_to_rad(SHEET_PITCH if shape.is_sheet() else BAR_PITCH)
-	var visible_depth := footprint.y * sin(pitch) + height * cos(pitch)
-	var screen := get_viewport().get_visible_rect().size
-	var width := maxf(footprint.x / FILL.x, MIN_VIEW_WIDTH)
-	width = maxf(width, visible_depth / FILL.y * screen.x / screen.y)
-	var distance := width * screen.y / screen.x * 0.5 / tan(deg_to_rad(VIEW_FOV) * 0.5)
-	aim_speed = width / MOUSE_TRAVEL
 	aim_limit = Vector2(footprint.x * 0.5 + 0.06, maxf(footprint.y * 0.5, 0.05) + 0.05)
-
-	var view := Basis(Vector3.RIGHT, -pitch)
-	# Чуть ниже изделия: внизу кадра место занято шкалой жара.
-	var center := _slot.position + Vector3.UP * height * 0.4 - view.y * width * 0.03
-	return global_transform * Transform3D(view, center + view.z * distance)
-
-
-func _get_view_fov() -> float:
-	return VIEW_FOV
+	return _frame(
+		Vector3.UP * height * 0.4,
+		Vector3(footprint.x, height, footprint.y),
+		SHEET_PITCH if shape.is_sheet() else BAR_PITCH
+	)
 
 
 ## Клещи держат изделие за левый край и следуют за его формой.

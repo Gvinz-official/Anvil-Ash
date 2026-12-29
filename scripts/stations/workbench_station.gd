@@ -4,6 +4,14 @@ extends FocusStation
 ## деталь, рука слегка дрожит, ЛКМ сажает деталь туда, где она сейчас.
 
 const HOVER_HEIGHT := 0.015
+const PITCH := 50.0
+## Деталь занимает эту долю кадра: видно и посадку, и место вокруг.
+const PART_FILL := Vector2(0.3, 0.42)
+const MIN_PART_WIDTH := 0.3
+## Где появляется деталь относительно места посадки, в долях ширины кадра.
+const START_OFFSET := Vector2(0.17, 0.1)
+const GHOST_FAR := Color(0.25, 0.65, 1.0, 0.3)
+const GHOST_NEAR := Color(0.3, 1.0, 0.45, 0.4)
 const METAL_CLICK := preload("res://assets/audio/metal_click.wav")
 const WOOD_KNOCK := preload("res://assets/audio/wood_knock.wav")
 
@@ -20,7 +28,14 @@ var _time := 0.0
 func _process(delta: float) -> void:
 	_time += delta
 	if _held:
-		_held.position = _held_point() + Vector3.UP * HOVER_HEIGHT
+		var point := _held_point()
+		var target := workpiece.get_next_part().target
+		var distance := Vector2(point.x - target.x, point.z - target.z).length()
+		# Вдали деталь приподнята, чтобы не проходить сквозь изделие.
+		_held.position = point + Vector3.UP * (HOVER_HEIGHT + minf(distance * 0.6, 0.05))
+		# Контур зеленеет, когда деталь над своим местом.
+		var fit := clampf(1.0 - distance / (Workpiece.FIT_TOLERANCE * 0.5), 0.0, 1.0)
+		(_ghost.material_override as StandardMaterial3D).albedo_color = GHOST_FAR.lerp(GHOST_NEAR, fit)
 
 
 func get_prompt(player: Player) -> String:
@@ -41,6 +56,7 @@ func focus_input(event: InputEvent) -> void:
 		workpiece.clear_parts()
 		_feedback = "Разобрано"
 		_show_next_part()
+		_player.move_focus(_get_view(), VIEW_FOV)
 
 
 ## Посадить деталь, которая сейчас в руке.
@@ -62,6 +78,21 @@ func fit_part() -> void:
 	if workpiece.is_assembled:
 		_feedback += ". Сборка %d%%" % workpiece.stage_scores["assembly"]
 	_show_next_part()
+	_player.move_focus(_get_view(), VIEW_FOV)
+
+
+## Крупно — место следующей детали; собранное изделие видно целиком.
+func _get_view() -> Transform3D:
+	if _held == null:
+		var bounds := workpiece.get_bounds()
+		return _frame(bounds.get_center(), bounds.size, PITCH, Vector2(0.62, 0.55), 0.4)
+	var part := workpiece.get_next_part()
+	var view := _frame(part.target, part.get_extents(), PITCH, PART_FILL, MIN_PART_WIDTH)
+	var width := aim_speed * MOUSE_TRAVEL
+	aim_center = Vector2(part.target.x, part.target.z)
+	aim_limit = Vector2(0.4, 0.2) * width
+	aim = aim_center + START_OFFSET * width
+	return view
 
 
 func _on_workpiece_placed(_item: Workpiece) -> void:
@@ -88,7 +119,8 @@ func _show_next_part() -> void:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.no_depth_test = true
-	material.albedo_color = Color(0.2, 0.65, 1.0, 0.45)
+	material.emission_enabled = false
+	material.albedo_color = GHOST_FAR
 	_slot.add_child(_ghost)
 
 

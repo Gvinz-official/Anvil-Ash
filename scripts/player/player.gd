@@ -93,9 +93,14 @@ func enter_focus(station: Station, view: Transform3D, fov: float = FOV) -> void:
 	if not _is_camera_moving():
 		_camera_rest = _camera.transform
 		_camera_rest.origin = Vector3.UP * EYE_HEIGHT
-	_kill_camera_tween()
 	_focused_station = station
 	_hud.set_crosshair_visible(false)
+	move_focus(view, fov)
+
+
+## Переводит закреплённую камеру к другой точке той же станции.
+func move_focus(view: Transform3D, fov: float = FOV) -> void:
+	_kill_camera_tween()
 	_camera_tween = create_tween().set_trans(Tween.TRANS_SINE)
 	_camera_tween.tween_property(_camera, "global_transform", view, 0.3)
 	_camera_tween.parallel().tween_property(_camera, "fov", fov, 0.3)
