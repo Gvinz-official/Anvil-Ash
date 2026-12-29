@@ -3,7 +3,7 @@ extends Node
 ## Код возврата 0 — всё в порядке, 1 — есть ошибки.
 
 const ROUTE := [
-	"ForgeStation", "AnvilStation", "QuenchStation", "WorkbenchStation", "TestStand",
+	"ForgeStation", "AnvilStation", "QuenchWater", "QuenchOil", "WorkbenchStation",
 ]
 
 var _failures := 0
@@ -48,6 +48,8 @@ func _ready() -> void:
 		_check(player.carried == null, "заготовка возвращена")
 
 	await _test_forging(player, stations)
+	_test_quenching(stations)
+	await _test_full_cycle(player, stations)
 
 	# Игрок стоит на полу и видит станцию перед собой.
 	player.global_position = Vector3(0.0, 0.1, 0.8)
@@ -139,6 +141,131 @@ func _test_forging(player: Player, stations: Node) -> void:
 	forge.set_pumping(false)
 	forge.interact(player)
 	rack.interact(player)
+
+
+## Правила закалки, отпуска и испытания на отдельных заготовках.
+func _test_quenching(stations: Node) -> void:
+	var orders := (stations.get_node("ShopCounter") as ShopCounter).orders
+	var water := MetalData.QuenchMedium.WATER
+	var oil := MetalData.QuenchMedium.OIL
+	var horseshoe := orders[0].recipe
+	var dagger := orders[2].recipe
+
+	var item := _forged(horseshoe)
+	_check(_quench(item, 850.0, water) and item.stage_scores["quenching"] > 99.0, "верная закалка")
+	_check(item.test_hit() and item.test_hit() and item.test_hit(), "изделие держит три удара")
+	_check(item.is_tested and item.get_quality() > 95.0, "проверено, качество высокое")
+	item.temperature = 700.0
+	item.advance(0.01)
+	_check(not item.is_quenched and not item.is_tested, "нагрев снимает закалку")
+	_check(not _quench(item, 500.0, water), "холодный металл не закаливается")
+	_check(_quench(item, 850.0, oil) and item.stage_scores["quenching"] < 65.0, "железо в масле хуже")
+	item.free()
+
+	item = _forged(horseshoe)
+	item.temperature = 850.0
+	item.begin_quench(water)
+	item.advance(1.2)
+	item.end_quench()
+	_check(item.is_quenched and item.stage_scores["quenching"] < 60.0, "рано вынули — хуже")
+	item.free()
+
+	item = _forged(dagger)
+	_check(not _quench(item, 1180.0, water) and item.is_cracked, "перегретая сталь в воде лопается")
+	item.free()
+
+	item = _forged(dagger)
+	_quench(item, 850.0, oil)
+	item.test_hit()
+	item.test_hit()
+	_check(not item.test_hit() and item.is_cracked, "кинжал без отпуска хрупкий")
+	item.free()
+
+	item = _forged(dagger)
+	_quench(item, 850.0, oil)
+	_check(item.get_quality() < 85.0, "без отпуска качество ниже")
+	item.set_forge_temperature(800.0)
+	while item.temperature < 300.0:
+		item.advance(0.02)
+	item.set_forge_temperature(0.0)
+	_check(item.is_tempered and item.get_quality() > 95.0, "отпуск завершён")
+	item.free()
+
+
+## Три заказа от стеллажа до оплаты, через сами станции.
+func _test_full_cycle(player: Player, stations: Node) -> void:
+	var shop: ShopCounter = stations.get_node("ShopCounter")
+	var rack: MaterialRack = stations.get_node("MaterialRack")
+	var forge: ForgeStation = stations.get_node("ForgeStation")
+	var stand: TestStand = stations.get_node("TestStand")
+	for order in shop.orders:
+		GameState.active_order = order
+		var money := GameState.money
+		rack.interact(player)
+		var item := player.carried
+		var metal := item.recipe.metal_type
+		item.temperature = 1000.0
+		_forge_all(item)
+		item.temperature = 850.0
+		var is_water := metal.quench_medium == MetalData.QuenchMedium.WATER
+		var barrel: Station = stations.get_node("QuenchWater" if is_water else "QuenchOil")
+		barrel.interact(player)
+		item.advance(10.0)
+		barrel.interact(player)
+		_check(player.carried == item and item.is_quenched, "%s: закалка в бочке" % order.id)
+		if item.recipe.needs_tempering:
+			forge.interact(player)
+			forge.advance(0.0)
+			while item.temperature < 300.0:
+				item.advance(0.02)
+			forge.interact(player)
+			_check(item.is_tempered, "отпуск в горне")
+			item.temperature = 100.0
+
+		shop.interact(player)
+		_check(player.carried == item, "непроверенное не принимают")
+		stand.interact(player)
+		for i in Workpiece.TEST_HITS:
+			stand.test(player)
+			await get_tree().create_timer(0.55).timeout
+		_check(item.is_tested, "%s: проверено на стенде" % order.id)
+		stand.interact(player)
+		_check(player.carried == item, "изделие в руках после стенда")
+
+		var scores := item.stage_scores.duplicate()
+		item.stage_scores["forging"] = 0.0
+		item.stage_scores["quenching"] = 0.0
+		shop.interact(player)
+		_check(player.carried == item and GameState.money == money, "низкое качество не принимают")
+		item.stage_scores = scores
+		shop.interact(player)
+		_check(player.carried == null, "%s: заказ сдан" % order.id)
+		_check(GameState.money == money + roundi(order.reward * 1.25), "оплата с доплатой за качество")
+		_check(GameState.active_order == null, "заказ закрыт")
+
+
+func _forged(recipe: CraftRecipe) -> Workpiece:
+	var item := (load("res://scenes/Workpiece.tscn") as PackedScene).instantiate() as Workpiece
+	item.setup(recipe)
+	add_child(item)
+	item.temperature = 1000.0
+	_forge_all(item)
+	return item
+
+
+func _forge_all(item: Workpiece) -> void:
+	for zone in item.zones.size():
+		while not item.is_zone_done(zone):
+			var needed := (1.0 - item.zones[zone]) / Workpiece.GAIN_PER_HIT
+			item.strike(item.get_zone_point(zone), clampf(needed, 0.15, 1.0))
+
+
+func _quench(item: Workpiece, temperature: float, medium: MetalData.QuenchMedium) -> bool:
+	item.temperature = temperature
+	item.begin_quench(medium)
+	item.advance(10.0)
+	item.end_quench()
+	return item.is_quenched
 
 
 func _simulate(forge: ForgeStation, item: Workpiece, seconds: float) -> void:

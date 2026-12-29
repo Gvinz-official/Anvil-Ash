@@ -11,4 +11,7 @@ optimal_temp_min = 850.0
 optimal_temp_max = 1150.0
 max_temp = 1250.0
 melting_temp = 1480.0
+quench_temp_min = 800.0
+quench_temp_max = 900.0
+quench_medium = 1
 strength = 1.5

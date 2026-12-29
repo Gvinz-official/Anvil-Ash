@@ -14,6 +14,20 @@ const GAIN_PER_HIT := 0.45
 const COLD_MARGIN := 200.0
 const STRESS_PER_COLD_HIT := 0.35
 const BURN_PER_SECOND := 0.12
+const QUENCH_RATES := {
+	MetalData.QuenchMedium.WATER: 0.6,
+	MetalData.QuenchMedium.OIL: 0.35,
+}
+## Ниже этой температуры закалка не происходит, выше — пропадает.
+const HARDENING_TEMP := 600.0
+## До скольких °C держать в бочке и ниже скольких можно испытывать.
+const COLD_TEMP := 200.0
+const TEMPER_MIN := 200.0
+const TEMPER_MAX := 400.0
+const TEST_HITS := 3
+## Прочность, которую съедает каждый следующий удар испытания.
+const TEST_LOAD := 0.15
+const STAGE_WEIGHTS := {"forging": 0.5, "quenching": 0.3, "tempering": 0.2}
 
 
 class StrikeResult:
@@ -41,12 +55,19 @@ var is_cracked: bool = false
 var is_quenched: bool = false
 var is_tempered: bool = false
 var is_assembled: bool = false
+var is_tested: bool = false
+var test_hits: int = 0
 ## Оценка каждого пройденного этапа, 0..100. Ключ — имя этапа.
 var stage_scores: Dictionary = {}
 
 var _builder := ForgeMeshBuilder.new()
 var _material := StandardMaterial3D.new()
 var _forge_temperature: float = 0.0
+var _in_liquid := false
+var _liquid_rate: float = 0.0
+## Оценка идущей закалки; -1 — металл опустили слишком холодным.
+var _pending_quench_score: float = -1.0
+var _temper_peak: float = 0.0
 var _hit_quality_sum: float = 0.0
 var _hit_count: int = 0
 
@@ -62,7 +83,6 @@ func setup(new_recipe: CraftRecipe) -> void:
 
 
 func _ready() -> void:
-	_material.albedo_color = recipe.metal_type.base_color
 	_material.metallic = 0.3
 	_material.roughness = 0.65
 	_material.emission_enabled = true
@@ -76,14 +96,68 @@ func _process(delta: float) -> void:
 
 ## Пока задан жар горна, заготовка греется от него; 0 — остывает на воздухе.
 func set_forge_temperature(value: float) -> void:
+	var left_forge := _forge_temperature > 0.0 and value <= 0.0
 	_forge_temperature = value
+	if left_forge:
+		_finish_tempering()
+
+
+## Погрузить в бочку. Результат фиксируется в end_quench().
+func begin_quench(medium: MetalData.QuenchMedium) -> void:
+	_in_liquid = true
+	_liquid_rate = QUENCH_RATES[medium]
+	_pending_quench_score = -1.0
+	if not is_forged() or is_scrap() or temperature < HARDENING_TEMP:
+		return
+	var metal := recipe.metal_type
+	var score := 100.0
+	if temperature < metal.quench_temp_min:
+		score *= inverse_lerp(HARDENING_TEMP, metal.quench_temp_min, temperature)
+	elif temperature > metal.quench_temp_max:
+		var excess := (temperature - metal.quench_temp_max) / 300.0
+		score *= maxf(1.0 - excess, 0.0)
+		stress += 0.6 * excess
+	if medium != metal.quench_medium:
+		score *= 0.6
+		# Вода охлаждает масляную сталь слишком резко.
+		if medium == MetalData.QuenchMedium.WATER:
+			stress += 0.5
+	if stress >= 1.0:
+		is_cracked = true
+		return
+	_pending_quench_score = score
+
+
+func end_quench() -> void:
+	_in_liquid = false
+	if _pending_quench_score < 0.0 or temperature >= HARDENING_TEMP:
+		return
+	is_quenched = true
+	is_tempered = false
+	is_tested = false
+	test_hits = 0
+	_temper_peak = 0.0
+	# Вынули раньше времени — закалилось не до конца.
+	var completeness := 1.0
+	if temperature > COLD_TEMP:
+		completeness = 1.0 - inverse_lerp(COLD_TEMP, HARDENING_TEMP, temperature)
+	stage_scores["quenching"] = _pending_quench_score * completeness
+	stage_scores.erase("tempering")
+	_pending_quench_score = -1.0
 
 
 func advance(delta: float) -> void:
 	var in_forge := _forge_temperature > 0.0
 	var target := _forge_temperature if in_forge else ROOM_TEMPERATURE
 	var rate := FORGE_RATE if in_forge else AIR_RATE
+	if _in_liquid:
+		rate = _liquid_rate
 	temperature = lerpf(target, temperature, exp(-rate * delta))
+	if is_quenched:
+		if in_forge:
+			_temper_peak = maxf(_temper_peak, temperature)
+		if temperature > HARDENING_TEMP:
+			_lose_hardening()
 	if is_burning():
 		burn = minf(burn + BURN_PER_SECOND * delta * (temperature - recipe.get_max_temp()) / 100.0, 1.0)
 	if temperature >= recipe.metal_type.melting_temp:
@@ -150,6 +224,8 @@ func strike(local_point: Vector3, power: float) -> StrikeResult:
 	if result.zone < 0 or is_scrap():
 		return result
 
+	is_tested = false
+	test_hits = 0
 	var was_forged := is_forged()
 	result.accuracy = 1.0 - _flat_distance(local_point, get_zone_point(result.zone)) / HIT_RADIUS
 	if temperature < recipe.get_optimal_temp_min():
@@ -190,9 +266,93 @@ func get_status() -> String:
 		hint = "слишком горячо"
 	elif temperature < recipe.get_optimal_temp_min():
 		hint = "холодно для ковки"
-	if is_forged():
-		hint = "поковка готова, качество %d%%" % stage_scores["forging"]
-	return "%s, %d °C — %s" % [HeatScale.get_heat_name(temperature), temperature, hint]
+	var state := "%s, %d °C" % [HeatScale.get_heat_name(temperature), temperature]
+	if _in_liquid:
+		return "%s — %s" % [state, "остывает" if temperature > COLD_TEMP else "остыло, вынимайте"]
+	if is_forged() and not is_burning():
+		return "%s — %s" % [state, _get_next_step()]
+	return "%s — %s" % [state, hint]
+
+
+## Итоговое качество, 0..100. Пропущенный обязательный этап считается за 0.
+func get_quality() -> float:
+	var total := 0.0
+	var weights := 0.0
+	for stage: String in STAGE_WEIGHTS:
+		if stage == "tempering" and not recipe.needs_tempering:
+			continue
+		total += STAGE_WEIGHTS[stage] * stage_scores.get(stage, 0.0)
+		weights += STAGE_WEIGHTS[stage]
+	return total / weights
+
+
+## Запас прочности, 0..1: его съедают скрытые трещины, перегар и хрупкость.
+func get_integrity() -> float:
+	var brittleness := 0.0
+	if recipe.needs_tempering and is_quenched and not is_tempered:
+		brittleness = 0.6
+	return clampf(1.0 - stress - 0.3 * overwork - 0.5 * burn - brittleness, 0.0, 1.0)
+
+
+## Почему изделие нельзя испытывать; пустая строка — можно.
+func get_test_blocker() -> String:
+	if is_scrap():
+		return "Это брак"
+	if not is_forged():
+		return "Сначала докуйте изделие"
+	if temperature > COLD_TEMP:
+		return "Слишком горячее для испытания"
+	return ""
+
+
+## Удар на тест-стенде. false — изделие не выдержало.
+func test_hit() -> bool:
+	test_hits += 1
+	if not is_tested and get_integrity() < TEST_LOAD * test_hits:
+		is_cracked = true
+		return false
+	if test_hits >= TEST_HITS:
+		is_tested = true
+	return true
+
+
+func _get_next_step() -> String:
+	var metal := recipe.metal_type
+	if not is_quenched:
+		return "ковка %d%%. Закалить с %d–%d °C в %s" % [
+			stage_scores["forging"], metal.quench_temp_min, metal.quench_temp_max,
+			"воде" if metal.quench_medium == MetalData.QuenchMedium.WATER else "масле",
+		]
+	if recipe.needs_tempering and not is_tempered:
+		var tint := ""
+		if _temper_peak >= TEMPER_MIN:
+			tint = ", цвет %s" % HeatScale.get_temper_name(_temper_peak)
+		return "закалка %d%%. Отпустить в горне: %d–%d °C%s" % [
+			stage_scores["quenching"], TEMPER_MIN, TEMPER_MAX, tint
+		]
+	if not is_tested:
+		return "готово, проверьте на тест-стенде"
+	return "проверено, качество %d%%" % get_quality()
+
+
+func _finish_tempering() -> void:
+	if not is_quenched or not recipe.needs_tempering or _temper_peak < TEMPER_MIN:
+		return
+	is_tempered = true
+	# Перегрев при отпуске съедает твёрдость.
+	stage_scores["tempering"] = 100.0 * clampf(
+		1.0 - inverse_lerp(TEMPER_MAX, HARDENING_TEMP, _temper_peak), 0.0, 1.0
+	)
+
+
+func _lose_hardening() -> void:
+	is_quenched = false
+	is_tempered = false
+	is_tested = false
+	test_hits = 0
+	_temper_peak = 0.0
+	stage_scores.erase("quenching")
+	stage_scores.erase("tempering")
 
 
 func _update_scores() -> void:
@@ -213,6 +373,9 @@ func _rebuild_mesh() -> void:
 
 func _update_glow() -> void:
 	var glow := HeatScale.get_glow(temperature)
+	_material.albedo_color = recipe.metal_type.base_color
+	if is_quenched and recipe.needs_tempering and _temper_peak > 0.0:
+		_material.albedo_color = HeatScale.get_temper_color(_temper_peak)
 	_material.emission = HeatScale.get_color(temperature)
 	_material.emission_energy_multiplier = 0.8 + glow * 1.2
 	_glow.visible = glow > 0.0

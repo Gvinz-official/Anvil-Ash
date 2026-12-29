@@ -1,5 +1,96 @@
 class_name TestStand
 extends Station
-## Тест-стенд: проверка прочности и скрытых трещин.
+## Тест-стенд: оружием игрок бьёт по манекену сам, остальное кладёт на колоду
+## и испытывает молотом. Три выдержанных удара — изделие проверено.
 
-# TODO: удар по манекену и итоговая оценка 0-100% из Workpiece.stage_scores.
+const HAMMER_REST := 0.35
+
+var _feedback := ""
+var _swing: Tween
+
+@onready var _hammer: Node3D = $Hammer
+@onready var _dummy: Node3D = $Dummy
+@onready var _sound: AudioStreamPlayer3D = $HitSound
+@onready var _ring := SynthAudio.clang(740.0, 4.0, 0.9)
+@onready var _thud := SynthAudio.clang(150.0, 24.0, 0.3)
+
+
+func interact(player: Player) -> void:
+	if _is_busy() or _holds_weapon(player):
+		return
+	_feedback = ""
+	super(player)
+	_hammer.visible = workpiece != null
+	_hammer.position = _slot.position + Vector3.UP * HAMMER_REST
+
+
+func get_prompt(player: Player) -> String:
+	if _holds_weapon(player):
+		return "[ЛКМ] Ударить по манекену"
+	if workpiece:
+		return "[ЛКМ] Испытать молотом   [E] Забрать"
+	return super(player)
+
+
+func get_status() -> String:
+	var item_status := super()
+	return "%s\n%s" % [_feedback, item_status] if item_status else _feedback
+
+
+func while_targeted(player: Player, _delta: float) -> void:
+	if Input.is_action_just_pressed("strike"):
+		test(player)
+
+
+func on_target_lost() -> void:
+	if not _is_busy():
+		_feedback = ""
+
+
+func test(player: Player) -> void:
+	var item := player.carried if _holds_weapon(player) else workpiece
+	if item == null or _is_busy():
+		return
+	var blocker := item.get_test_blocker()
+	if blocker:
+		_feedback = blocker
+		return
+	if item == workpiece:
+		var hit_position := _slot.position + Vector3.UP * item.get_zone_point(item.zones.size() / 2).y
+		_swing = create_tween()
+		_swing.tween_property(_hammer, "position", hit_position, 0.08)
+		_swing.tween_callback(_impact.bind(player))
+		_swing.tween_property(_hammer, "position", _slot.position + Vector3.UP * HAMMER_REST, 0.2)
+	else:
+		_swing = player.thrust_carried(_impact.bind(player))
+
+
+func _impact(player: Player) -> void:
+	var item := workpiece if workpiece else player.carried
+	if item == null:
+		return
+	var held := item.test_hit()
+	if not held:
+		_feedback = "Изделие лопнуло!"
+	elif item.is_tested:
+		_feedback = "Испытание пройдено!"
+	else:
+		_feedback = "Держит: удар %d из %d" % [item.test_hits, Workpiece.TEST_HITS]
+	# Чистый звон — изделие цело, глухой звук выдаёт скрытые дефекты.
+	_sound.stream = _ring if held and item.get_integrity() > 0.7 else _thud
+	_sound.play()
+	player.shake(0.012)
+	if item != workpiece:
+		var wobble := create_tween()
+		wobble.tween_property(_dummy, "rotation:x", 0.16, 0.06)
+		wobble.tween_property(_dummy, "rotation:x", 0.0, 0.6).set_trans(Tween.TRANS_ELASTIC).set_ease(
+			Tween.EASE_OUT
+		)
+
+
+func _holds_weapon(player: Player) -> bool:
+	return player.carried != null and player.carried.recipe.category == CraftRecipe.Category.WEAPON
+
+
+func _is_busy() -> bool:
+	return _swing != null and _swing.is_running()

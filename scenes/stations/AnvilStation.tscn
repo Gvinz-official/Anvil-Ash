@@ -1,6 +1,7 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/stations/anvil_station.gd" id="script"]
+[ext_resource type="PackedScene" path="res://scenes/Hammer.tscn" id="hammer"]
 
 [sub_resource type="StandardMaterial3D" id="mat"]
 albedo_color = Color(0.3, 0.32, 0.36, 1)
@@ -45,20 +46,6 @@ gravity = Vector3(0, -9.8, 0)
 scale_min = 0.5
 scale_max = 1.2
 
-[sub_resource type="StandardMaterial3D" id="head_mat"]
-albedo_color = Color(0.2, 0.21, 0.24, 1)
-
-[sub_resource type="BoxMesh" id="head_mesh"]
-material = SubResource("head_mat")
-size = Vector3(0.055, 0.055, 0.12)
-
-[sub_resource type="StandardMaterial3D" id="handle_mat"]
-albedo_color = Color(0.5, 0.33, 0.18, 1)
-
-[sub_resource type="BoxMesh" id="handle_mesh"]
-material = SubResource("handle_mat")
-size = Vector3(0.36, 0.022, 0.028)
-
 [sub_resource type="StandardMaterial3D" id="marker_mat"]
 albedo_color = Color(0.3, 0.75, 1, 0.55)
 shading_mode = 0
@@ -90,16 +77,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.802, 0)
 [node name="FocusPoint" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.64, 0.768, 0, -0.768, 0.64, 0, 1.32, 0.42)
 
-[node name="Hammer" type="Node3D" parent="."]
+[node name="Hammer" parent="." instance=ExtResource("hammer")]
 visible = false
-
-[node name="Head" type="MeshInstance3D" parent="Hammer"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.028, 0)
-mesh = SubResource("head_mesh")
-
-[node name="Handle" type="MeshInstance3D" parent="Hammer"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0.03, 0)
-mesh = SubResource("handle_mesh")
 
 [node name="MarkerTemplate" type="MeshInstance3D" parent="."]
 visible = false

@@ -21,5 +21,6 @@ id = &"dagger"
 item_name = "Кинжал"
 category = 1
 metal_type = ExtResource("metal")
+needs_tempering = true
 hit_zones_count = 5
 assembly_parts = Array[StringName]([&"guard", &"grip", &"pommel"])

@@ -24,8 +24,9 @@ var _shake_tween: Tween
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	GameState.active_order_changed.connect(_update_order_label)
-	_update_order_label(GameState.active_order)
+	GameState.active_order_changed.connect(_update_order_label.unbind(1))
+	GameState.money_changed.connect(_update_order_label.unbind(1))
+	_update_order_label()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -94,6 +95,18 @@ func shake(strength: float) -> void:
 	_shake_tween.tween_property(_camera, "v_offset", 0.0, 0.03)
 
 
+## Выпад изделием в руках; on_hit вызывается в момент удара.
+func thrust_carried(on_hit: Callable) -> Tween:
+	var rest := _carry_slot.transform
+	var tween := create_tween()
+	tween.tween_property(_carry_slot, "rotation:y", PI * 0.5, 0.12)
+	tween.parallel().tween_property(_carry_slot, "position:z", -0.6, 0.12)
+	tween.tween_property(_carry_slot, "position:z", -1.3, 0.08)
+	tween.tween_callback(on_hit)
+	tween.tween_property(_carry_slot, "transform", rest, 0.25)
+	return tween
+
+
 ## Полоса силы замаха; 0 прячет её.
 func set_power(value: float) -> void:
 	_power.visible = value > 0.0
@@ -123,8 +136,8 @@ func _update_target(delta: float) -> void:
 		station.while_targeted(self, delta)
 	_prompt.text = station.get_prompt(self) if station else ""
 	_status.text = station.get_status() if station else ""
-	if _status.text.is_empty() and carried:
-		_status.text = carried.get_status()
+	if carried:
+		_status.text = (_status.text + "\n" + carried.get_status()).strip_edges()
 
 
 func _kill_camera_tween() -> void:
@@ -132,10 +145,12 @@ func _kill_camera_tween() -> void:
 		_camera_tween.kill()
 
 
-func _update_order_label(order: OrderData) -> void:
+func _update_order_label() -> void:
+	var order := GameState.active_order
+	_order_label.text = "Монеты: %d\n" % GameState.money
 	if order == null:
-		_order_label.text = "Нет активного заказа"
+		_order_label.text += "Нет активного заказа"
 	else:
-		_order_label.text = "Заказ: %s — %s, качество от %d%%, награда %d" % [
+		_order_label.text += "Заказ: %s — %s, качество от %d%%, награда %d" % [
 			order.customer_name, order.recipe.item_name, order.required_quality, order.reward
 		]

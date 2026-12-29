@@ -20,6 +20,9 @@ enum Category { DOMESTIC, WEAPON, ARMOR, LEGENDARY }
 @export var shape: ForgeShape
 @export var assembly_parts: Array[StringName] = []
 
+## После закалки нужен отпуск — мягкий нагрев, снимающий хрупкость.
+@export var needs_tempering: bool = false
+
 @export_group("Особое")
 ## Легендарный предмет: один экземпляр, продать нельзя.
 @export var is_unique_unsellable: bool = false

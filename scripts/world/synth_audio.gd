@@ -30,6 +30,18 @@ static func whoosh(duration: float) -> AudioStreamWAV:
 	return _to_wav(samples)
 
 
+## Шипение раскалённого металла в жидкости, стихает к концу.
+static func hiss(duration: float) -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	samples.resize(int(duration * RATE))
+	var low := 0.0
+	for i in samples.size():
+		var noise := randf_range(-1.0, 1.0)
+		low = lerpf(low, noise, 0.25)
+		samples[i] = (noise - low) * 0.35 * exp(-2.5 * i / samples.size())
+	return _to_wav(samples)
+
+
 static func _to_wav(samples: PackedFloat32Array) -> AudioStreamWAV:
 	var bytes := PackedByteArray()
 	bytes.resize(samples.size() * 2)

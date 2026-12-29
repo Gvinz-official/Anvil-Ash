@@ -1,16 +1,50 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/stations/quench_station.gd" id="script"]
 
 [sub_resource type="StandardMaterial3D" id="mat"]
 albedo_color = Color(0.35, 0.22, 0.12, 1)
+cull_mode = 2
 
-[sub_resource type="BoxMesh" id="mesh"]
+[sub_resource type="CylinderMesh" id="mesh"]
 material = SubResource("mat")
-size = Vector3(0.8, 0.9, 0.8)
+top_radius = 0.4
+bottom_radius = 0.34
+height = 0.9
+radial_segments = 12
+rings = 1
+cap_top = false
 
-[sub_resource type="BoxShape3D" id="shape"]
-size = Vector3(0.8, 0.9, 0.8)
+[sub_resource type="CylinderShape3D" id="shape"]
+height = 0.9
+radius = 0.4
+
+[sub_resource type="CylinderMesh" id="liquid_mesh"]
+top_radius = 0.385
+bottom_radius = 0.385
+height = 0.01
+radial_segments = 12
+rings = 1
+
+[sub_resource type="ParticleProcessMaterial" id="steam_p"]
+emission_shape = 3
+emission_box_extents = Vector3(0.22, 0.01, 0.22)
+direction = Vector3(0, 1, 0)
+spread = 18.0
+initial_velocity_min = 0.5
+initial_velocity_max = 1.1
+gravity = Vector3(0, 0.2, 0)
+scale_min = 0.6
+scale_max = 1.8
+
+[sub_resource type="StandardMaterial3D" id="steam_mat"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.85, 0.88, 0.9, 0.22)
+
+[sub_resource type="BoxMesh" id="steam_mesh"]
+material = SubResource("steam_mat")
+size = Vector3(0.09, 0.09, 0.09)
 
 [node name="QuenchStation" type="StaticBody3D"]
 collision_layer = 3
@@ -21,9 +55,28 @@ station_name = "Закалочная бочка"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 mesh = SubResource("mesh")
 
+[node name="Liquid" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+mesh = SubResource("liquid_mesh")
+
 [node name="Collision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
 shape = SubResource("shape")
 
 [node name="WorkpieceSlot" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9500000000000001, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+
+[node name="Steam" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+cast_shadow = 0
+emitting = false
+amount = 70
+lifetime = 1.4
+process_material = SubResource("steam_p")
+draw_pass_1 = SubResource("steam_mesh")
+
+[node name="Hiss" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+
+[node name="Crack" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)

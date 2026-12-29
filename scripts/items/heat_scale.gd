@@ -12,6 +12,35 @@ const STEPS: Array[Array] = [
 ]
 
 
+## Цвета побежалости: оксидная плёнка на стали при отпуске.
+const TEMPER_STEPS: Array[Array] = [
+	[180.0, Color(0.72, 0.72, 0.74), "светлый"],
+	[230.0, Color(0.85, 0.7, 0.32), "соломенный"],
+	[270.0, Color(0.55, 0.32, 0.15), "коричневый"],
+	[300.0, Color(0.45, 0.2, 0.5), "фиолетовый"],
+	[340.0, Color(0.15, 0.25, 0.65), "синий"],
+	[450.0, Color(0.4, 0.42, 0.45), "серый"],
+]
+
+
+static func get_temper_color(temperature: float) -> Color:
+	for i in range(1, TEMPER_STEPS.size()):
+		if temperature < TEMPER_STEPS[i][0]:
+			var t := clampf(
+				inverse_lerp(TEMPER_STEPS[i - 1][0], TEMPER_STEPS[i][0], temperature), 0.0, 1.0
+			)
+			return (TEMPER_STEPS[i - 1][1] as Color).lerp(TEMPER_STEPS[i][1], t)
+	return TEMPER_STEPS[-1][1]
+
+
+static func get_temper_name(temperature: float) -> String:
+	var result: String = TEMPER_STEPS[0][2]
+	for step in TEMPER_STEPS:
+		if temperature >= step[0]:
+			result = step[2]
+	return result
+
+
 static func get_color(temperature: float) -> Color:
 	for i in range(1, STEPS.size()):
 		if temperature < STEPS[i][0]:

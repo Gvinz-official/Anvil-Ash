@@ -17,6 +17,10 @@ var _tween: Tween
 
 func _ready() -> void:
 	GameState.active_order_changed.connect(_on_active_order_changed)
+	# В Compatibility (в том числе в веб-сборке) glow Godot 4.3 не учитывает порог
+	# и засвечивает небо добела. RenderingDevice есть только в Forward+ и Mobile.
+	if RenderingServer.get_rendering_device() == null:
+		_environment.glow_enabled = false
 	apply_preset(default_preset, 0.0)
 
 
