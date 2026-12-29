@@ -44,6 +44,8 @@ bend_down = false
 cross_bend_degrees = 0.0
 width_profile = PackedFloat32Array(0.35, 0.35, 0.35, 1, 1, 0.97, 0.92, 0.84, 0.7, 0.45, 0.04)
 edge_bevel = 0.85
+fuller = 0.4
+fuller_range = Vector2(0.27, 0.62)
 
 [resource]
 script = ExtResource("script")

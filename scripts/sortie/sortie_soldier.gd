@@ -66,6 +66,10 @@ func _ready() -> void:
 	if kind == Kind.ALLY:
 		collision_layer = ALLY_LAYER
 	var is_ours := kind == Kind.ALLY or is_sparring
+	# Лица чередуются, чтобы в строю не стояли близнецы.
+	var face := get_index() % 3 + 1
+	for i in range(1, 4):
+		get_node("Figure/Face%d" % i).visible = i == face
 	$Figure/AllyCoat.visible = is_ours
 	$Figure/EnemyCoat.visible = not is_ours
 	$Figure/Shield.visible = kind == Kind.SHIELDBEARER

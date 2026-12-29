@@ -17,6 +17,11 @@ extends Resource
 @export var width_profile: PackedFloat32Array = []
 ## Насколько утоньшаются края, 0..1 (спуски клинка).
 @export_range(0.0, 1.0) var edge_bevel: float = 0.0
+## Глубина жёлоба посередине в долях толщины (дол клинка) и участок длины, где он идёт.
+@export_range(0.0, 0.9) var fuller: float = 0.0
+@export var fuller_range: Vector2 = Vector2(0.32, 0.78)
+## Отверстия под гвозди на готовой подкове.
+@export var nail_holes: int = 0
 
 
 func get_width_factor(u: float) -> float:

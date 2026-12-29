@@ -4,6 +4,8 @@ extends Node3D
 ## Хранит состояние изделия и правила нагрева и ковки; эффекты — дело станций.
 
 const SHADER := preload("res://assets/shaders/hot_metal.gdshader")
+const HOLE_MESH := preload("res://assets/models/nail_hole.tres")
+const HOLE_MATERIAL := preload("res://assets/materials/ash.tres")
 const ROOM_TEMPERATURE := 20.0
 ## Доля разницы температур, теряемая за секунду на воздухе и набираемая в горне.
 const AIR_RATE := 0.02
@@ -72,6 +74,7 @@ var stage_scores: Dictionary = {}
 
 var _builder := ForgeMeshBuilder.new()
 var _material := ShaderMaterial.new()
+var _holes: Array[MeshInstance3D] = []
 var _forge_temperature: float = 0.0
 var _in_liquid := false
 var _liquid_rate: float = 0.0
@@ -504,6 +507,23 @@ func _flat_distance(a: Vector3, b: Vector3) -> float:
 func _rebuild_mesh() -> void:
 	_mesh.mesh = _builder.build(recipe.shape, zones)
 	_mesh.material_override = _material
+	_show_nail_holes()
+
+
+func _show_nail_holes() -> void:
+	for hole in _holes:
+		hole.queue_free()
+	_holes.clear()
+	if not is_forged():
+		return
+	for point in _builder.hole_points:
+		var hole := MeshInstance3D.new()
+		hole.mesh = HOLE_MESH
+		hole.material_override = HOLE_MATERIAL
+		hole.position = point
+		hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_mesh.add_child(hole)
+		_holes.append(hole)
 
 
 func _update_glow() -> void:

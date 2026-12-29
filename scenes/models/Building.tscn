@@ -67,32 +67,3 @@ position = Vector3(-3.5, 0.3, 3.5)
 [node name="CrateR" type="CollisionShape3D" parent="Body"]
 shape = SubResource("r183")
 position = Vector3(4.5, 0.3, 3.4)
-
-[node name="Back" parent="Model" index="0"]
-cast_shadow = 0
-
-[node name="Front" parent="Model" index="1"]
-cast_shadow = 0
-
-[node name="Left" parent="Model" index="2"]
-cast_shadow = 0
-
-[node name="Right" parent="Model" index="3"]
-cast_shadow = 0
-
-[node name="Roof" parent="Model" index="4"]
-cast_shadow = 0
-
-[node name="Trusses" parent="Model" index="5"]
-cast_shadow = 0
-
-[node name="Floor" parent="Model" index="6"]
-cast_shadow = 0
-
-[node name="Props" parent="Model" index="7"]
-cast_shadow = 0
-
-[node name="Shadow" parent="Model" index="8"]
-cast_shadow = 3
-
-[editable path="Model"]

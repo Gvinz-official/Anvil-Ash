@@ -31,7 +31,14 @@ func _ready() -> void:
 	# и засвечивает небо добела. RenderingDevice есть только в Forward+ и Mobile.
 	if RenderingServer.get_rendering_device() == null:
 		_environment.glow_enabled = false
+	Graphics.changed.connect(_apply_quality)
+	_apply_quality()
 	apply_preset(default_preset, 0.0)
+
+
+func _apply_quality() -> void:
+	Graphics.setup_environment(_environment)
+	Graphics.setup_sun(_sun)
 
 
 func apply_preset(preset: AtmospherePreset, duration: float = transition_time) -> void:

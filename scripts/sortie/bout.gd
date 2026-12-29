@@ -6,7 +6,7 @@ extends Node3D
 signal finished(passed: bool)
 
 const SOLDIER := preload("res://scenes/sortie/SortieSoldier.tscn")
-const LEATHER := preload("res://assets/materials/leather.tres")
+const LEATHER := preload("res://assets/materials/models/leather.tres")
 const RING_RADIUS := 3.7
 ## Качество снаряжения, которое игроку одолжили на бой.
 const LENT_QUALITY := 75.0

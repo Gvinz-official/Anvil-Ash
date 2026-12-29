@@ -10,6 +10,9 @@
 [ext_resource type="PackedScene" path="res://assets/models/soldier_arm.glb" id="m_soldier_arm"]
 [ext_resource type="PackedScene" path="res://assets/models/soldier_sword.glb" id="m_soldier_sword"]
 [ext_resource type="PackedScene" path="res://assets/models/soldier_axe.glb" id="m_soldier_axe"]
+[ext_resource type="PackedScene" path="res://assets/models/soldier_face_1.glb" id="m_soldier_face_1"]
+[ext_resource type="PackedScene" path="res://assets/models/soldier_face_2.glb" id="m_soldier_face_2"]
+[ext_resource type="PackedScene" path="res://assets/models/soldier_face_3.glb" id="m_soldier_face_3"]
 
 [sub_resource type="CapsuleShape3D" id="r1"]
 radius = 0.36
@@ -48,6 +51,14 @@ visible = false
 [node name="AllyCoat" parent="Figure" instance=ExtResource("m_soldier_coat_ally")]
 
 [node name="Body" parent="Figure" instance=ExtResource("m_soldier_body")]
+
+[node name="Face1" parent="Figure" instance=ExtResource("m_soldier_face_1")]
+
+[node name="Face2" parent="Figure" instance=ExtResource("m_soldier_face_2")]
+visible = false
+
+[node name="Face3" parent="Figure" instance=ExtResource("m_soldier_face_3")]
+visible = false
 
 [node name="Arm" type="Node3D" parent="Figure"]
 position = Vector3(0.31, 1.38, 0)

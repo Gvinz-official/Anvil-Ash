@@ -22,11 +22,3 @@ position = Vector3(0.33, 0.04, 0)
 rotation = Vector3(0, 0, -0.35)
 
 [node name="Board" parent="Bellows/Top" instance=ExtResource("m_bellows_top")]
-
-[node name="Mesh" parent="Body" index="0"]
-cast_shadow = 0
-
-[node name="Shadow" parent="Body" index="1"]
-cast_shadow = 3
-
-[editable path="Body"]

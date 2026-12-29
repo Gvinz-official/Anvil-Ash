@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+albedo_color = Color(1.0284, 0.9337, 0.7206, 1)
+roughness = 0.95
+metallic = 0
+vertex_color_use_as_albedo = true

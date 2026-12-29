@@ -111,6 +111,7 @@ def gable(m, pos, rot, size, boards=22):
     """Фронтон из вертикальных досок разной длины."""
     w, h, d = size
     with m.at(pos, rot):
+        m.loft([[(-w / 2, -h / 2, z), (w / 2, -h / 2, z), (0, h / 2 + 0.02, z)] for z in (-d * 0.3, d * 0.3)], "wood_dark", tint=0.6)
         for i in range(boards):
             x0, x1 = -w / 2 + i * w / boards + 0.005, -w / 2 + (i + 1) * w / boards - 0.005
             y = lambda x: -h / 2 + h * (1 - abs(x) / (w / 2))
@@ -173,6 +174,38 @@ def bark(m, r_top, r_bottom, height, pos, branches=0):
         base = vec(x + lean[0] * 0.8, y + height * 0.28, z + lean[1] * 0.8)
         tip = base + vec(math.cos(a) * height * 0.38, height * 0.5, math.sin(a) * height * 0.38)
         m.tube([base, (base + tip) / 2 + vec(0, -0.04, 0), tip], [r_top * 0.55, r_top * 0.42, r_top * 0.25], "wood_dark", 5, vary=0.15)
+
+
+def leaves(m, radii, pos, mat, count, size):
+    """Листья поверх кома: крона получает рваный край и глубину."""
+    d = m.rng.normal(size=(count, 3))
+    d /= np.linalg.norm(d, axis=1, keepdims=True)
+    d[:, 1] = np.where(d[:, 1] < -0.92, -d[:, 1], d[:, 1])
+    base = d * np.broadcast_to(np.array(radii, float), 3) * m.rng.uniform(0.92, 1.12, (count, 1)) + vec(*pos)
+    out = d + m.rng.normal(scale=0.45, size=(count, 3))
+    side = np.cross(out, m.rng.normal(size=(count, 3)))
+    side /= np.linalg.norm(side, axis=1, keepdims=True)
+    along = np.cross(side, d) + d * 0.35
+    along /= np.linalg.norm(along, axis=1, keepdims=True)
+    s = size * m.rng.uniform(0.7, 1.35, (count, 1))
+    left, right, tip = base + along * s * 0.45 + side * s * 0.32, base + along * s * 0.45 - side * s * 0.32, base + along * s + d * s * 0.12
+    tris = np.concatenate([np.stack([base, left, right], 1), np.stack([right, left, tip], 1)])
+    tone = (1.0 + 0.3 * d[:, 1]) * m.rng.uniform(0.78, 1.28, count)
+    m.add(tris, mat, np.concatenate([tone, tone * 1.12]), closed=False, both=True)
+
+
+def needles(m, r, height, pos, mat, count):
+    """Лапы по краю яруса ели."""
+    x, y, z = pos
+    a, t = m.rng.uniform(0, TAU, count), m.rng.uniform(0, 1, count) ** 1.6
+    out = np.stack([np.cos(a), np.zeros(count), np.sin(a)], 1)
+    side = np.stack([-np.sin(a), np.zeros(count), np.cos(a)], 1)
+    reach = r * (0.92 - 0.75 * t)
+    base = vec(x, y - height * 0.46, z) + out * reach[:, None] + np.stack([np.zeros(count), t * height * 0.72, np.zeros(count)], 1)
+    s = r * m.rng.uniform(0.16, 0.3, (count, 1))
+    tip = base + out * s + vec(0, -0.55, 0) * s + side * s * m.rng.uniform(-0.3, 0.3, (count, 1))
+    tris = np.stack([base + side * s * 0.3 + vec(0, 0.05, 0) * s, base - side * s * 0.3 + vec(0, 0.05, 0) * s, tip], 1)
+    m.add(tris, mat, m.rng.uniform(0.8, 1.35, count), closed=False, both=True)
 
 
 def conifer(m, r, height, pos, mat, yaw=0.0):
@@ -320,6 +353,7 @@ def building(name):
             a = i / 16 * TAU
             m.tube([(math.cos(a) * 0.02, 0.36, math.sin(a) * 0.02), (math.cos(a) * 0.09, 0.02, math.sin(a) * 0.06)], [0.01, 0.006], "straw", 4, vary=0.15)
         m.lathe([(0.03, 0.27), (0.035, 0.29), (0.028, 0.31)], 8, mat="leather")
+    _clutter(m)
     # Связки трав под балками.
     m.part("Trusses")
     for x, z in ((-3.3, 1.6), (-3.3, 2.05), (3.3, -0.4)):
@@ -329,6 +363,185 @@ def building(name):
             r = m.rng.uniform(0.03, 0.1)
             m.tube([(x, 3.02, z), (x + math.cos(a) * r, 2.72 + m.rand(0.04), z + math.sin(a) * r)], [0.006, 0.014], ("leaf", "leaf_light", "straw")[i % 3], 4, vary=0.2)
     return m
+
+
+def log(m, r, length, pos, rot=(0, 0, 0), n=9):
+    """Полено вдоль Y: кора и кольца на торцах."""
+    with m.at(pos, rot):
+        k = 1 + m.rng.uniform(-0.06, 0.06, n)
+        ring = lambda q, y: ellipse(1, 1, y, n) * np.stack([k * q, np.ones(n), k * q], 1)
+        h = length / 2
+        m.loft([ring(r, -h), ring(r * 1.03, 0), ring(r * 0.97, h)], "wood_dark", vary=0.22, caps=False)
+        for s in (-1, 1):
+            for i in range(3):
+                m.loft([ring(r * (1 - i / 3), s * h), ring(r * (1 - (i + 1) / 3), s * h)][::s], "wood_light", caps=False, tint=(1.05, 0.82)[i % 2])
+
+
+def _clutter(m):
+    """Обжитая кузница: полка, поленница, инструмент на стенах, сор на полу."""
+    m.part("Props")
+    # Поленница у левой стены.
+    for row in range(4):
+        for i in range(6 - row % 2):
+            log(m, 0.062, 0.36, (-4.66, 0.07 + row * 0.112, -1.0 + (i + 0.5 * (row % 2)) * 0.128), (0, 0, 90), 8)
+    for z in (-1.08, -0.28):
+        timber(m, (0.05, 0.62, 0.05), (-4.62, 0.31, z))
+    # Полка над бочками: склянки, кружка, свеча, клубок бечёвки.
+    m.box((1.25, 0.035, 0.22), (1.72, 1.62, -3.77), "wood", bevel=0.008)
+    for x in (1.22, 2.22):
+        m.extrude([(0, 0), (0.17, 0), (0.15, -0.03), (0.03, -0.17), (0, -0.17)], 0.03, "wood_dark", 0.005, (x, 1.603, -3.87), (0, -90, 0))
+    for x, r, h, mat, tint in ((1.2, 0.045, 0.13, "leaf", 1.1), (1.31, 0.036, 0.16, "cloth_blue", 1.5), (1.41, 0.048, 0.1, "brick", 1.1), (1.9, 0.04, 0.12, "stone_light", 1.0)):
+        m.lathe([(r * 0.9, 0), (r, 0.01), (r, h * 0.6), (r * 0.45, h * 0.78), (r * 0.42, h * 0.95), (r * 0.55, h)], 10, (x, 1.638, -3.77), mat=mat, tint=tint)
+        m.cylinder(r * 0.36, 0.03, (x, 1.638 + h + 0.005, -3.77), mat="wood_light", n=7)
+    m.lathe([(0.04, 0), (0.042, 0.004), (0.042, 0.09), (0.035, 0.09), (0.034, 0.02)], 10, (2.06, 1.638, -3.75), mat="wood", caps=False, both=True)
+    m.tube([(2.1, 1.71, -3.75), (2.125, 1.7, -3.75), (2.125, 1.665, -3.75), (2.1, 1.655, -3.75)], 0.006, "wood", 5)
+    m.ball(0.05, (2.23, 1.685, -3.77), "straw", 10, 6, tint=0.85, vary=0.2)
+    for i in range(3):
+        m.box((0.17, 0.028, 0.12), (1.65 + m.rand(0.01), 1.652 + i * 0.029, -3.78), ("cloth_red", "leather", "cloth_blue")[i], (0, m.rand(9), 0), bevel=0.004)
+        m.box((0.162, 0.02, 0.122), (1.65, 1.652 + i * 0.029, -3.776), "paper", (0, m.rand(4), 0), bevel=0, tint=0.9)
+    # Готовая работа: подковы на гвоздях по столбам и балке.
+    for x, z, yaw in ((-2.28, 3.87, 180), (2.28, 3.87, 180)):
+        for i in range(3):
+            horseshoe(m, (x + (i - 1) * 0.001, 2.05 - i * 0.24, z - 0.035), (0, yaw, 180), 0.062, ("iron", "steel")[i % 2])
+            m.rivets([(x, 2.115 - i * 0.24, z - 0.035)], 0.009, axis="-z")
+    # Щит и скрещённые мечи над стеллажом.
+    with m.at((-3.3, 2.42, -3.86)):
+        for s in (-1, 1):
+            with m.at((0, 0, 0.02), (0, 0, s * 42)):
+                m.loft([[(-0.024, y, 0), (0, y, 0.006), (0.024, y, 0), (0, y, -0.006)] for y in (-0.3, 0.3)] + [[(-0.002, 0.4, 0), (0, 0.4, 0.001), (0.002, 0.4, 0), (0, 0.4, -0.001)]], "steel", tint=1.05)
+                m.box((0.17, 0.024, 0.024), (0, -0.3, 0), "gold", bevel=0.006)
+                m.cylinder(0.013, 0.11, (0, -0.36, 0), mat="leather", n=7)
+                m.ball(0.021, (0, -0.43, 0), "gold", 8, 5)
+        rings = [(0.225, 0.02), (0.23, 0.03), (0.21, 0.042), (0.12, 0.062), (0.0, 0.07)]
+        m.lathe(rings, 18, rot=(90, 0, 0), mat="wood", vary=0.12, ring_tints=[0.8, 1, 1, 1.05, 1.1])
+        m.lathe([(0.21, 0.03), (0.235, 0.03), (0.235, 0.046), (0.21, 0.05)], 18, rot=(90, 0, 0), mat="iron", caps=False, tint=1.2)
+        for i in range(4):
+            with m.at((0, 0, 0.055), (0, 0, i * 45)):
+                m.box((0.4, 0.022, 0.012), mat="iron", bevel=0.004)
+        m.lathe([(0.06, 0.055), (0.055, 0.08), (0.03, 0.1), (0.0, 0.105)], 12, rot=(90, 0, 0), mat="gold")
+        m.rivets([(math.cos(a) * 0.222, math.sin(a) * 0.222, 0.046) for a in np.arange(8) / 8 * TAU], 0.009, "steel")
+    # Ведро с углём и совок у горна.
+    with m.at((-0.5, 0, -2.65)):
+        bucket(m, 0.15, 0.25, (0, 0, 0), 12)
+        for _ in range(22):
+            s = m.rng.uniform(0.035, 0.06)
+            m.box((s, s * 0.75, s * 0.9), (m.rand(0.085), 0.2 + m.rng.uniform(0, 0.05), m.rand(0.085)), "ash", tuple(m.rng.uniform(0, 90, 3)), bevel=0.009, tint=m.rng.uniform(1.1, 2.0))
+    # Сор: зола и окалина у горна и наковальни, солома у ящиков.
+    for _ in range(190):
+        near_forge = m.rng.random() < 0.6
+        cx, cz, spread = (-1.5, -2.35, 1.0) if near_forge else (0.0, -0.7, 0.75)
+        x, z = cx + m.rng.normal(0, spread * 0.55), cz + abs(m.rng.normal(0, spread * 0.35)) * (1 if near_forge else m.rng.choice([-1, 1]))
+        s = m.rng.uniform(0.008, 0.03)
+        m.box((s * 1.4, s * 0.4, s), (x, 0.018 + s * 0.15, z), "ash" if near_forge else "iron", (0, m.rng.uniform(0, 180), m.rand(12)), bevel=0, tint=m.rng.uniform(0.8, 1.9))
+    for _ in range(110):
+        cx, cz = ((-3.9, 2.9), (3.9, 3.2), (-4.1, -0.7), (0.0, 3.6))[m.rng.integers(4)]
+        x, z, a = cx + m.rng.normal(0, 0.5), min(cz + m.rng.normal(0, 0.4), 4.2), m.rng.uniform(0, 180)
+        if abs(x) < 4.8:
+            m.box((m.rng.uniform(0.05, 0.14), 0.003, 0.005), (x, 0.02 + m.rng.uniform(0, 0.004), z), "straw", (0, a, m.rand(4)), bevel=0, vary=0.25)
+    # Паутина в дальних углах.
+    for sx in (-1, 1):
+        corner = vec(sx * 4.82, 2.75, -3.82)
+        a, b, c = corner + vec(-sx * 0.42, 0, 0), corner + vec(0, 0, 0.42), corner - vec(0, 0.42, 0)
+        for p, q in ((a, b), (b, c), (a, c)):
+            for t in (0.35, 0.62, 0.95):
+                m.tube([corner + (p - corner) * t, corner + ((p + q) / 2 - corner) * t * 0.82, corner + (q - corner) * t], 0.0014, "paper", 3, caps=False, tint=0.9)
+
+
+def hen(m, pos, yaw, mat="paper", peck=False):
+    """Курица; peck — клюёт землю."""
+    with m.at(pos, (0, yaw, 0)):
+        body = [(0.02, 0.02, -0.15, 0.27), (0.06, 0.05, -0.12, 0.25), (0.1, 0.095, -0.04, 0.2), (0.105, 0.1, 0.04, 0.19), (0.075, 0.08, 0.1, 0.21), (0.03, 0.035, 0.135, 0.22)]
+        m.loft([[(math.cos(a) * rx, y + math.sin(a) * ry, z) for a in np.arange(10) / 10 * TAU] for rx, ry, z, y in body], mat, vary=0.09)
+        for i in range(5):
+            m.box((0.012, 0.1, 0.035), ((i - 2) * 0.014, 0.31, -0.155), mat, (-32, (i - 2) * 9, 0), bevel=0.004, tint=0.8, vary=0.15)
+        for s in (-1, 1):
+            m.loft([[(s * 0.098, 0.24, 0.05), (s * 0.106, 0.2, 0.05), (s * 0.098, 0.16, 0.04)], [(s * 0.1, 0.24, -0.05), (s * 0.112, 0.2, -0.06), (s * 0.1, 0.17, -0.06)], [(s * 0.06, 0.22, -0.13)] * 3], mat, tint=0.82, vary=0.12)
+            m.tube([(s * 0.035, 0.13, 0.01), (s * 0.035, 0.06, -0.01), (s * 0.035, 0.008, 0.01)], 0.007, "gold", 5)
+            for a in (-28, 0, 28):
+                m.box((0.008, 0.007, 0.05), (s * 0.035 + math.sin(math.radians(a)) * 0.022, 0.005, 0.03), "gold", (0, a, 0), bevel=0.002)
+        neck = [(0, 0.22, 0.09), (0, 0.17, 0.17), (0, 0.09, 0.21)] if peck else [(0, 0.23, 0.09), (0, 0.31, 0.13), (0, 0.37, 0.14)]
+        m.tube(neck, [0.055, 0.038, 0.032], mat, 8, vary=0.08)
+        x, y, z = neck[-1]
+        m.ball(0.036, (0, y, z + 0.008), mat, 9, 6)
+        with m.at((0, y, z + 0.008), (62 if peck else 0, 0, 0)):
+            m.lathe([(0.013, 0), (0.0, 0.035)], 5, (0, 0, 0.03), (90, 0, 0), "gold")
+            for i in range(3):
+                m.box((0.008, 0.024, 0.018), (0, 0.04, 0.018 - i * 0.016), "cloth_red", (-20, 0, 0), bevel=0.003, tint=1.3)
+            m.ball(0.01, (0, -0.026, 0.03), "cloth_red", 6, 4, (0.7, 1.5, 0.7), tint=1.3)
+            for s in (-1, 1):
+                m.ball(0.006, (s * 0.03, 0.008, 0.018), "ash", 6, 4)
+
+
+def _yard_life(m):
+    """Хозяйство вокруг кузницы."""
+    # Бочки, дрова и лавка под стеной.
+    from models_forge import barrel_staves
+    for x, z, k in ((-4.45, 4.95, 1.0), (-3.85, 5.05, 0.8)):
+        with m.at((x, 0, z), scale=k):
+            barrel_staves(m, [(0.24, 0), (0.29, 0.22), (0.305, 0.42), (0.29, 0.62), (0.24, 0.84)], 14, 0.025)
+            m.cylinder(0.235, 0.02, (0, 0.81, 0), mat="wood_light", n=14)
+            for y, r in ((0.1, 0.268), (0.3, 0.3), (0.55, 0.299), (0.74, 0.268)):
+                hoop(m, r, r, y, 0.035, 28, 0.007, rivets=1)
+    for row in range(5):
+        for i in range(8 - row % 2):
+            log(m, 0.068, 0.42, (3.35 + (i + 0.5 * (row % 2)) * 0.142, 0.08 + row * 0.12, 4.72), (90, 0, 0), 8)
+    for x in (3.22, 4.42):
+        timber(m, (0.06, 0.78, 0.06), (x, 0.39, 4.72))
+    shingle = m.at((3.82, 0.86, 4.75), (12, 0, 0))
+    with shingle:
+        m.box((1.4, 0.03, 0.62), mat="wood_dark", bevel=0.005)
+        shingles(m, 1.4, 0.62, 0.03, 3, 6)
+    # Колода с топором и щепками.
+    with m.at((5.75, 0, 6.4)):
+        stump(m, 0.27, 0.25, 0.42, 14)
+        with m.at((0.02, 0.44, 0.0), (0, 30, 0)):
+            m.tube([(0.02, 0.05, 0), (0.24, 0.17, 0), (0.5, 0.29, 0)], [0.014, 0.015, 0.018], "wood_light", 7)
+            m.extrude([(-0.07, -0.05), (0.03, -0.012), (0.045, 0.06), (-0.015, 0.075), (-0.075, 0.07)], 0.03, "iron", 0.012, (0.02, 0.03, 0), (0, 0, -20), tint=1.2)
+        for _ in range(16):
+            a, r = m.rng.uniform(0, TAU), m.rng.uniform(0.3, 0.75)
+            m.box((0.1, 0.014, 0.03), (math.cos(a) * r, 0.012, math.sin(a) * r), "wood_light", (0, m.rng.uniform(0, 180), m.rand(10)), bevel=0.003, vary=0.2)
+    # Лавка у ворот.
+    m.box((1.3, 0.055, 0.32), (-2.55, 0.45, 4.62), "wood", bevel=0.014)
+    for x in (-3.05, -2.05):
+        m.box((0.07, 0.43, 0.28), (x, 0.215, 4.62), "wood_dark", bevel=0.01, taper=(1, 0.85))
+    # Огород за забором: гряды с капустой и тыквами, пугало не нужно — есть куры.
+    m.part("Plants")
+    for row in range(3):
+        z = 18.4 + row * 0.95
+        patch(m, 0.42, (7.0, 0, z), "dirt", 0.05, 14, 0.1, 0.85)
+        m.loft([[(x, 0, z - 0.32), (x, 0.13 + m.rand(0.015), z - 0.12), (x, 0.13 + m.rand(0.015), z + 0.12), (x, 0, z + 0.32)] for x in np.linspace(5.2, 8.8, 13)], "dirt", tint=0.85, vary=0.12)
+        for i in range(7):
+            x = 5.5 + i * 0.5
+            if row == 1:
+                r = m.rng.uniform(0.09, 0.14)
+                lobes = [[(x + math.cos(a) * r * k * (1 + 0.1 * math.cos(a * 7)), 0.14 + r * 0.75 * (1 + h), z + math.sin(a) * r * k * (1 + 0.1 * math.cos(a * 7))) for a in np.arange(28) / 28 * TAU]
+                         for k, h in ((0.45, -0.95), (0.92, -0.55), (1.0, 0), (0.85, 0.6), (0.3, 0.85))]
+                m.loft(lobes, "straw", tint=(1.15, 0.72, 0.4), vary=0.05)
+                m.tube([(x, 0.14 + r * 1.3, z), (x + 0.02, 0.14 + r * 1.75, z)], [0.014, 0.009], "leaf", 5)
+            else:
+                blob(m, 0.1, (x, 0.2, z), "leaf_light", 0.1, 1)
+                for k in range(6):
+                    a = k / 6 * TAU + m.rand(0.3)
+                    with m.at((x, 0.15, z), (0, -math.degrees(a), 24)):
+                        m.box((0.16, 0.012, 0.13), (0.1, 0.0, 0), "leaf_light" if k % 2 else "leaf", bevel=0.004, vary=0.15)
+    m.part("Yard")
+    # Верёвка с бельём между столбами.
+    for x in (-9.6, -6.4):
+        timber(m, (0.09, 2.0, 0.09), (x, 1.0, 14.6))
+        timber(m, (0.07, 0.07, 0.6), (x, 1.92, 14.6))
+    line = [(-9.6 + 3.2 * t, 1.92 - 0.16 * 4 * t * (1 - t), 14.6) for t in np.linspace(0, 1, 9)]
+    m.tube(line, 0.007, "straw", 4)
+    for x, w, h, mat in ((-9.0, 0.5, 0.62, "paper"), (-8.2, 0.62, 0.5, "cloth_red"), (-7.35, 0.7, 0.75, "plaster")):
+        t = (x + 9.6 + w / 2) / 3.2
+        top = 1.925 - 0.64 * t * (1 - t)
+        m.loft([[(x + u * w, top - h * v, 14.6 + (0.015 + 0.05 * v) * math.sin(u * 8 + v * 2 + x)) for u in np.linspace(0, 1, 9)] for v in np.linspace(0, 1, 5)], mat, wrap=False, both=True, vary=0.05)
+        for u in (0.08, 0.92):
+            m.box((0.014, 0.05, 0.022), (x + u * w, top + 0.004, 14.6), "wood_light", bevel=0.003)
+    # Куры у стога.
+    for x, z, yaw, mat, peck in ((4.6, 9.6, 30, "paper", True), (5.3, 10.1, 200, "leather", False), (4.1, 10.5, 115, "paper", False), (4.9, 8.7, 280, "brick", True)):
+        hen(m, (x, 0, z), yaw, mat, peck)
+    for _ in range(40):
+        m.box((0.012, 0.006, 0.008), (5 + m.rng.normal(0, 0.5), 0.004, 9.9 + m.rng.normal(0, 0.4)), "gold", (0, m.rng.uniform(0, 180), 0), bevel=0)
 
 
 def _plaster(m, size, pos):
@@ -533,10 +746,14 @@ def yard(name):
             blob(m, r, item.pos, item.mat, levels=2)
             for _ in range(3 if far else 6):
                 a, b = m.rng.uniform(0, TAU), m.rng.uniform(-0.5, 0.9)
-                blob(m, r * m.rng.uniform(0.35, 0.5), (x + math.cos(a) * r * 0.85, y + b * r * 0.7, z + math.sin(a) * r * 0.85), item.mat, levels=1)
+                k, spot = r * m.rng.uniform(0.35, 0.5), (x + math.cos(a) * r * 0.85, y + b * r * 0.7, z + math.sin(a) * r * 0.85)
+                blob(m, k, spot, item.mat, levels=1 if far else 2)
+                leaves(m, k, spot, item.mat, 60 if far else 360, 0.2 if far else 0.13)
+            leaves(m, r, item.pos, item.mat, 350 if far else 2600, 0.22 if far else 0.14)
         elif name_ == "Fir":
             r, h = item.shape["bottom_radius"], item.shape["height"]
             conifer(m, r, h, item.pos, item.mat, item.rot[1])
+            needles(m, r, h, item.pos, item.mat, 70 if far else 420)
             if not far:
                 conifer(m, r * 0.8, h * 0.8, (x, y + h * 0.2, z), item.mat, item.rot[1] + 11)
         elif name_ == "Hay":
@@ -597,6 +814,8 @@ def yard(name):
                 m.loft([[(x, 2.5, -2.0), (x, 2.5, 2.0), (x, 4.5, 0)] for x in (-2.2, 2.2)], "ash")
     m.part("Castle")
     castle(m, items)
+    m.part("Yard")
+    _yard_life(m)
     # Трава, цветы и камешки гуще у забора и стен, дорожку не трогают.
     m.part("Plants")
     paths = [(i.pos[0], i.pos[2]) for i in items if i.name == "Path"]
@@ -620,7 +839,9 @@ def yard(name):
         placed += 1
     for x, z, s in ((-10.6, 15.8, 0.6), (10.4, 15.9, 0.7), (-10.5, 6.5, 0.5), (5.6, 4.9, 0.42), (10.6, 5.4, 0.55)):
         for _ in range(4):
-            blob(m, s * m.rng.uniform(0.6, 1), (x + m.rand(s), s * 0.4, z + m.rand(s * 0.6)), ("leaf", "leaf_light")[m.rng.integers(2)], levels=1)
+            k, spot, mat = s * m.rng.uniform(0.6, 1), (x + m.rand(s), s * 0.4, z + m.rand(s * 0.6)), ("leaf", "leaf_light")[m.rng.integers(2)]
+            blob(m, k, spot, mat, levels=1)
+            leaves(m, k, spot, mat, 260, 0.1)
     return m
 
 
@@ -725,6 +946,7 @@ def field(name):
             for k in range(5):
                 t = k / 5
                 conifer(m, r * (1.1 - 0.85 * t), h * 0.36, (x, y - h / 2 + h * (0.14 + 0.19 * k), z), "leaf", k * 13)
+                needles(m, r * (1.1 - 0.85 * t), h * 0.36, (x, y - h / 2 + h * (0.14 + 0.19 * k), z), "leaf", 60)
         elif kind == "Trunk":
             bark(m, item.shape["top_radius"], item.shape["bottom_radius"], 1.6, (x, 0.7, z))
         elif kind == "Hill":

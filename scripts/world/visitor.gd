@@ -2,6 +2,9 @@ class_name Visitor
 extends Station
 ## Гость текущей главы: стоит у входа, поворачивается к игроку, с ним можно поговорить.
 
+const CLOTH := preload("res://assets/materials/models/cloth_red.tres")
+const CLOTH_GAIN := 1.875
+
 var _player: Player
 var _time := 0.0
 
@@ -55,8 +58,7 @@ func _refresh() -> void:
 	station_name = chapter.visitor_name
 	for i in _headwear.size():
 		_headwear[i].visible = i == chapter.visitor_headwear
-	var material := StandardMaterial3D.new()
-	material.albedo_color = chapter.visitor_color
-	material.vertex_color_use_as_albedo = true
-	material.roughness = 0.95
+	# Та же ткань, что у остальных, но своего цвета; запас яркости — как в modelkit.
+	var material: StandardMaterial3D = CLOTH.duplicate()
+	material.albedo_color = (chapter.visitor_color.srgb_to_linear() * CLOTH_GAIN).linear_to_srgb()
 	_robe.material_override = material

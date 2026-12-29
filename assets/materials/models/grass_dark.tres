@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/ground.png" id="tone"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground_n.png" id="bump"]
+
+[resource]
+albedo_color = Color(0.2504, 0.4063, 0.1984, 1)
+roughness = 1
+metallic = 0
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("tone")
+normal_enabled = true
+normal_scale = 0.8
+normal_texture = ExtResource("bump")
+uv1_scale = Vector3(0.45, 0.45, 1)
+texture_filter = 5

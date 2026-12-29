@@ -1,6 +1,7 @@
 """Сборка гранёных мешей и запись в GLB. Нужен только numpy.
 
-Цвета берутся из assets/materials/*.tres; оттенок каждой грани лежит в цвете вершин.
+Цвета берутся из assets/materials/*.tres; оттенок каждой грани и тени в щелях лежат
+в цвете вершин. Развёртка идёт вдоль самой длинной стороны каждой детали.
 """
 import json
 import math
@@ -16,6 +17,24 @@ MATERIALS = ROOT / "assets/materials"
 MODELS = ROOT / "assets/models"
 # Godot хранит цвет вершин в 0..1, поэтому запас яркости для бликов лежит в материале.
 HEADROOM = 1.5
+# Рельеф материала: текстура, плиток на метр, сила нормалей, шероховатость из текстуры.
+SURFACES = {
+    "wood": ("wood", 1.1, 0.8), "wood_dark": ("wood", 1.1, 0.8), "wood_light": ("wood", 1.1, 0.7),
+    "straw": ("wood", 3.0, 0.8), "stone": ("stone", 1.3, 1.0), "stone_dark": ("stone", 1.3, 1.0),
+    "stone_light": ("stone", 1.3, 0.9), "brick": ("stone", 2.4, 1.0), "roof": ("stone", 1.6, 1.0),
+    "plaster": ("plaster", 0.5, 0.9), "iron": ("iron", 2.2, 0.9), "steel": ("steel", 4.5, 0.6), "gold": ("iron", 5.0, 0.5),
+    "cloth_red": ("cloth", 3.2, 0.7), "cloth_blue": ("cloth", 3.2, 0.7), "leather": ("leather", 7.0, 0.7),
+    "dirt": ("ground", 0.6, 1.0), "grass": ("ground", 0.45, 0.8), "grass_dark": ("ground", 0.45, 0.8), "hill": ("ground", 0.12, 0.6),
+    "leaf": ("ground", 1.0, 0.7), "leaf_light": ("ground", 1.0, 0.7),
+}
+TEXTURE_MEAN = 0.8
+# Округлые детали получают во столько раз больше граней; ниже этого угла грани сглаживаются.
+ROUNDNESS = 2.2
+SMOOTH_ANGLE = 38.0
+# Эти материалы остаются гранёными.
+FACETED = {"stone", "stone_dark", "stone_light", "brick", "leaf", "leaf_light", "hill", "grass", "grass_dark", "dirt", "ash", "roof"}
+# Эти модели сами собирают упрощённый силуэт для теней из крупных деталей.
+SILHOUETTES = {"workbench", "rack", "counter", "wagon", "dummy", "quench_barrel", "legend_plinth"}
 WEAR = 1.22
 TAU = math.tau
 
@@ -46,6 +65,43 @@ def ellipse(rx, rz, y, n, center=(0.0, 0.0), phase=0.0, power=1.0):
     ], 1)
 
 
+def smooth_normals(tris, group, sharp):
+    """Нормали вершин: соседние грани одной детали усредняются, если угол между ними мал."""
+    cross = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    flat = cross / np.linalg.norm(cross, axis=1, keepdims=True)
+    result = np.repeat(flat, 3, 0)
+    keys = np.concatenate([np.repeat(group, 3)[:, None], (tris.reshape(-1, 3) * 20000).round()], 1).astype(np.int64)
+    order = np.lexsort(keys.T)
+    fresh = np.r_[True, (np.diff(keys[order], axis=0) != 0).any(1)]
+    start = np.flatnonzero(fresh)
+    size = np.diff(np.r_[start, len(order)])
+    # Все пары углов, сошедшихся в одной точке.
+    repeat = np.repeat(size, size)
+    first = np.repeat(np.arange(len(order)), repeat)
+    begin = np.repeat(np.repeat(start, size), repeat)
+    second = begin + np.arange(len(first)) - np.repeat(np.cumsum(repeat) - repeat, repeat)
+    a, b = order[first], order[second]
+    near = np.einsum("ij,ij->i", flat[a // 3], flat[b // 3]) > math.cos(math.radians(sharp))
+    total = np.zeros_like(result)
+    np.add.at(total, a[near], cross[b[near] // 3])
+    length = np.linalg.norm(total, axis=1, keepdims=True)
+    return np.where(length > 1e-12, total / np.maximum(length, 1e-12), result)
+
+
+def rounder(n):
+    return n if n < 6 else int(round(n * ROUNDNESS / 2)) * 2
+
+
+def soften(path, radii, tints):
+    """Удваивает точки ломаной сплайном Катмулла — Рома."""
+    p = np.concatenate([[2 * path[0] - path[1]], path, [2 * path[-1] - path[-2]]])
+    mid = (-p[:-3] + 9 * p[1:-2] + 9 * p[2:-1] - p[3:]) / 16
+    points = np.empty((len(path) * 2 - 1, 3))
+    points[::2], points[1::2] = path, mid
+    between = lambda v: np.interp(np.arange(len(points)) / 2, np.arange(len(path)), v)
+    return points, between(radii), None if tints is None else between(tints)
+
+
 class Model:
     def __init__(self, name, seed=1):
         self.name = name
@@ -53,6 +109,9 @@ class Model:
         self.parts = {}
         self.part("Mesh")
         self._basis, self._origin = np.eye(3), np.zeros(3)
+        # Свой генератор, чтобы развёртка и силуэты не сдвигали остальной узор.
+        self._uv_rng = np.random.default_rng(seed + 1000)
+        self.auto_shadow = name in SILHOUETTES
 
     def part(self, name):
         """Дальнейшие грани попадут в отдельный узел с этим именем."""
@@ -62,7 +121,7 @@ class Model:
     def at(self, pos=(0, 0, 0), rot=(0, 0, 0), scale=1.0):
         saved = self._basis, self._origin
         self._origin = self._origin + self._basis @ np.array(pos, float)
-        self._basis = self._basis @ euler(*rot) * scale
+        self._basis = self._basis @ (rot if isinstance(rot, np.ndarray) else euler(*rot)) * scale
         yield self
         self._basis, self._origin = saved
 
@@ -85,17 +144,44 @@ class Model:
             if np.einsum("ij,ij->i", q[:, 0], np.cross(q[:, 1], q[:, 2])).sum() < 0:
                 tris = tris[:, ::-1]
                 color = color[:, ::-1]
+        uv = self._unwrap(tris)
         tris = tris @ self._basis.T + self._origin
         if np.linalg.det(self._basis) < 0:
-            tris, color = tris[:, ::-1], color[:, ::-1]
+            tris, color, uv = tris[:, ::-1], color[:, ::-1], uv[:, ::-1]
         if both:
             tris = np.concatenate([tris, tris[:, ::-1]])
             color = np.concatenate([color, color[:, ::-1]])
-        self._faces.setdefault(mat, []).append((tris, color))
+            uv = np.concatenate([uv, uv[:, ::-1]])
+        self._faces.setdefault(mat, []).append((tris, color, uv))
+
+    def _unwrap(self, tris):
+        """Проекция каждой грани на ближайшую плоскость; U — вдоль длинной стороны."""
+        if not len(tris):
+            return np.zeros((0, 3, 2))
+        points = tris.reshape(-1, 3)
+        order = np.argsort(-(points.max(0) - points.min(0)), kind="stable")
+        rank = np.empty(3, int)
+        rank[order] = range(3)
+        normal = np.abs(np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]))
+        drop = normal.argmax(1)
+        axes = np.array([sorted((a for a in range(3) if a != d), key=lambda a: rank[a]) for d in range(3)])[drop]
+        uv = np.take_along_axis(tris, np.repeat(axes[:, None, :], 3, 1), 2)
+        return uv + self._uv_rng.uniform(0, 4, 2)
+
+    def _cast(self, size, pos, rot):
+        """Грубая копия крупной детали в силуэт для теней."""
+        if not self.auto_shadow or sorted(size)[1] < 0.05:
+            return
+        faces, self._faces = self._faces, self.parts.setdefault("Shadow", {})
+        saved, self.auto_shadow = self.rng, False
+        self.rng = self._uv_rng
+        self.box(np.array(size, float) * 0.96, pos, "ash", rot, bevel=0)
+        self.rng, self.auto_shadow, self._faces = saved, True, faces
 
     def box(self, size, pos=(0, 0, 0), mat="wood", rot=(0, 0, 0), bevel=0.008, tint=1.0, vary=0.07,
             jitter=0.0, taper=(1.0, 1.0), wear=WEAR):
         """Брусок с фасками: ловят свет и показывают потёртые края."""
+        self._cast(size, pos, rot)
         half = np.array(size, float) / 2
         b = min(bevel, half.min() * 0.45)
         signs = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float)
@@ -182,6 +268,12 @@ class Model:
 
     def lathe(self, profile, n=12, pos=(0, 0, 0), rot=(0, 0, 0), mat="iron", wobble=0.0, phase=0.0, **options):
         """Точёная деталь: profile — пары (радиус, высота)."""
+        widest = max(r for r, _ in profile)
+        low, high = min(y for _, y in profile), max(y for _, y in profile)
+        if self.auto_shadow and widest > 0.04 and high - low > 0.04:
+            with self.at(pos, rot):
+                self._cast((widest * 1.75, high - low, widest * 1.75), (0, (low + high) / 2, 0), (0, 22, 0))
+        n = rounder(n)
         factor = 1 + self.rng.uniform(-wobble, wobble, n) if wobble else np.ones(n)
         rings = [ellipse(1, 1, y, n, phase=phase) * np.stack([factor * r, np.ones(n), factor * r], 1) for r, y in profile]
         with self.at(pos, rot):
@@ -196,6 +288,7 @@ class Model:
         )
 
     def ball(self, r, pos=(0, 0, 0), mat="iron", n=8, rings=5, squash=(1, 1, 1), rot=(0, 0, 0), **options):
+        n, rings = rounder(n), max(rings, round(rings * 1.8))
         a = np.linspace(-math.pi / 2, math.pi / 2, rings + 1)
         shape = [ellipse(math.cos(t) * r * squash[0], math.cos(t) * r * squash[2], math.sin(t) * r * squash[1], n) for t in a]
         with self.at(pos, rot):
@@ -205,10 +298,17 @@ class Model:
         """Прут вдоль ломаной; radius — число или список, flat сплющивает сечение."""
         path = np.asarray(path, float)
         radii = np.broadcast_to(radius, len(path))
+        n = rounder(n)
+        if len(path) > 2:
+            path, radii, tints = soften(path, radii, options.get("ring_tints"))
+            if tints is not None:
+                options["ring_tints"] = tints
         rings, side = [], None
         for i, p in enumerate(path):
             along = path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]
-            along /= np.linalg.norm(along)
+            if not along.any():  # ломаная повернула назад
+                along = p - path[i - 1]
+            along = along / np.linalg.norm(along)
             if side is None:
                 up = vec(0, 1, 0) if abs(along[1]) < 0.9 else vec(1, 0, 0)
                 side = np.cross(up, along)
@@ -282,10 +382,98 @@ class Model:
         """Домножает оттенок по положению вершин: fn((...,3)) -> (...)."""
         for faces in self.parts.values():
             for mat, chunks in faces.items():
-                faces[mat] = [(t, c * np.asarray(fn(t))[..., None]) for t, c in chunks]
+                faces[mat] = [(t, c * np.asarray(fn(t))[..., None], uv) for t, c, uv in chunks]
+
+    def tessellate(self, longest, mats=None):
+        """Делит крупные грани, чтобы тени в углах не растягивались на всю стену."""
+        for name, faces in self.parts.items():
+            if name == "Shadow":
+                continue
+            for mat in faces:
+                if mats and mat not in mats:
+                    continue
+                t, c, uv = (np.concatenate([chunk[i] for chunk in faces[mat]]) for i in range(3))
+                while True:
+                    edge = np.linalg.norm(t - np.roll(t, -1, 1), axis=2)
+                    long = edge.max(1) > longest
+                    if not long.any():
+                        break
+                    turn = (edge[long].argmax(1)[:, None] + np.arange(3)) % 3
+                    parts = []
+                    for a in (t, c, uv):
+                        q = np.take_along_axis(a[long], turn[..., None], 1)
+                        mid = (q[:, :1] + q[:, 1:2]) / 2
+                        parts.append(np.concatenate([a[~long], np.concatenate([q[:, :1], mid, q[:, 2:]], 1), np.concatenate([mid, q[:, 1:]], 1)]))
+                    t, c, uv = parts
+                faces[mat] = [(t, c, uv)]
+
+    def occlude(self, cell=0.03, radius=0.45, strength=0.75, floor=0.42, bounds=None):
+        """Запекает мягкие тени в щелях и под навесами в цвет вершин."""
+        chunks = [chunk for name, f in self.parts.items() if name != "Shadow" for mat, group in f.items() for chunk in group]
+        if not chunks:
+            return
+        tris = np.concatenate([c[0] for c in chunks])
+        low, high = bounds or (tris.reshape(-1, 3).min(0), tris.reshape(-1, 3).max(0))
+        low, high = np.array(low, float) - 3 * cell, np.array(high, float) + 3 * cell
+        shape = np.ceil((high - low) / cell).astype(int) + 1
+        grid = np.zeros(shape, bool)
+        near = ((tris.max(1) > low) & (tris.min(1) < high)).all(1)
+
+        def fill(points):
+            i = ((points - low) / cell).astype(int)
+            i = i[((points >= low) & (i < shape)).all(1)]
+            grid[i[:, 0], i[:, 1], i[:, 2]] = True
+
+        steps = np.ceil(np.linalg.norm(tris - np.roll(tris, -1, 1), axis=2).max(1) / (cell * 0.75)).astype(int)
+        for count in np.unique(np.ceil(1.35 ** np.ceil(np.log(np.maximum(steps[near], 1)) / math.log(1.35))).astype(int)):
+            pick = near & (np.ceil(1.35 ** np.ceil(np.log(np.maximum(steps, 1)) / math.log(1.35))).astype(int) == count)
+            u, v = np.meshgrid(np.arange(count + 1) / count, np.arange(count + 1) / count)
+            inside = u + v <= 1 + 1e-9
+            w = np.stack([1 - u - v, u, v], -1)[inside]
+            group = tris[pick]
+            size = max(1, 2_000_000 // len(w))
+            for k in range(0, len(group), size):
+                fill(np.einsum("sk,tkc->tsc", w, group[k:k + size]).reshape(-1, 3))
+        k = np.arange(26) + 0.5
+        polar, turn = np.arccos(1 - 2 * k / 26), math.pi * (1 + 5 ** 0.5) * k
+        rays = np.stack([np.sin(polar) * np.cos(turn), np.cos(polar), np.sin(polar) * np.sin(turn)], 1)
+        reach = np.geomspace(cell * 1.6, radius, 6)
+        normal = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+        normal /= np.linalg.norm(normal, axis=1, keepdims=True)
+        # Точка чуть внутри грани и над ней: соседние детали не перекрывают её целиком.
+        size = np.linalg.norm(tris - tris.mean(1, keepdims=True), axis=2, keepdims=True)
+        pull = np.minimum(cell / np.maximum(size, 1e-6), 0.5)
+        points = tris + (tris.mean(1, keepdims=True) - tris) * pull + normal[:, None] * cell * 1.25
+        points, facing = points.reshape(-1, 3), np.repeat(normal, 3, 0)
+        dark, weight = np.zeros(len(points)), np.zeros(len(points))
+        for ray in rays:
+            along = np.clip(facing @ ray, 0, None)
+            todo = np.flatnonzero(along > 0.05)
+            weight[todo] += along[todo]
+            for distance in reach:
+                p = points[todo] + ray * distance
+                i = ((p - low) / cell).astype(int)
+                ok = ((p >= low) & (i < shape)).all(1)
+                hit = np.zeros(len(todo), bool)
+                hit[ok] = grid[i[ok, 0], i[ok, 1], i[ok, 2]]
+                dark[todo[hit]] += along[todo[hit]] * (1 - 0.75 * distance / radius)
+                todo = todo[~hit]
+        light = np.clip(1 - strength * dark / np.maximum(weight, 1e-6), floor, 1).reshape(-1, 3)
+        start = 0
+        for name, faces in self.parts.items():
+            if name == "Shadow":
+                continue
+            for mat, group in faces.items():
+                done = []
+                for t, c, uv in group:
+                    piece = light[start:start + len(t)]
+                    start += len(t)
+                    glowing = mat in ("lamp_glow", "star_glow")
+                    done.append((t, c if glowing else c * piece[..., None], uv))
+                faces[mat] = done
 
     def triangles(self):
-        return sum(len(t) for f in self.parts.values() for c in f.values() for t, _ in c)
+        return sum(len(t) for f in self.parts.values() for c in f.values() for t, _, _ in c)
 
     def save(self):
         MODELS.mkdir(parents=True, exist_ok=True)
@@ -297,36 +485,30 @@ def _linear(c):
     return [((x + 0.055) / 1.055) ** 2.4 if x > 0.04045 else x / 12.92 for x in c]
 
 
-def read_material(name):
+def write_material(name):
+    """Материал моделей: цвет из assets/materials, рельеф из assets/textures."""
     text = (MATERIALS / f"{name}.tres").read_text()
-
-    def value(key, default):
-        found = re.search(rf"^{key} = (.*)$", text, re.M)
-        if not found:
-            return default
-        numbers = [float(x) for x in re.findall(r"-?\d+\.?\d*", found[1])]
-        return numbers if "Color" in found[1] else numbers[0]
-
-    color = _linear(value("albedo_color", [1, 1, 1])[:3])
-    result = {
-        "name": name,
-        "pbrMetallicRoughness": {
-            "baseColorFactor": [c * HEADROOM for c in color] + [1.0],
-            "metallicFactor": value("metallic", 0.0),
-            "roughnessFactor": value("roughness", 1.0),
-        },
-    }
-    if "emission" in text:
-        energy = value("emission_energy_multiplier", 1.0)
-        result["emissiveFactor"] = _linear(value("emission", color + [1])[:3])
-        if energy != 1.0:
-            result["extensions"] = {"KHR_materials_emissive_strength": {"emissiveStrength": energy}}
-    # Яркость выше единицы GLB не допускает: такие цвета остаются без запаса.
-    peak = max(result["pbrMetallicRoughness"]["baseColorFactor"][:3])
-    scale = min(1.0, 1.0 / peak)
-    factor = result["pbrMetallicRoughness"]["baseColorFactor"]
-    result["pbrMetallicRoughness"]["baseColorFactor"] = [c * scale for c in factor[:3]] + [1.0]
-    return result, HEADROOM * scale
+    lines = [line for line in text.split("[resource]", 1)[1].strip().splitlines() if line]
+    texture = SURFACES.get(name)
+    gain = HEADROOM / (TEXTURE_MEAN if texture else 1.0)
+    head, body = [], []
+    for line in lines:
+        if line.startswith("albedo_color"):
+            color = [float(x) for x in re.findall(r"\d+\.?\d*", line)][:3]
+            bright = [c * gain for c in _linear(color)]
+            encoded = [1.055 * c ** (1 / 2.4) - 0.055 if c > 0.0031308 else c * 12.92 for c in bright]
+            line = "albedo_color = Color(%s, 1)" % ", ".join(f"{c:.4f}" for c in encoded)
+        body.append(line)
+    body.append("vertex_color_use_as_albedo = true")
+    if texture:
+        image, scale, bump = texture
+        head = [f'[ext_resource type="Texture2D" path="res://assets/textures/{image}.png" id="tone"]',
+                f'[ext_resource type="Texture2D" path="res://assets/textures/{image}_n.png" id="bump"]', ""]
+        body += ['albedo_texture = ExtResource("tone")', "normal_enabled = true", f"normal_scale = {bump}", 'normal_texture = ExtResource("bump")',
+                 f"uv1_scale = Vector3({scale}, {scale}, 1)", "texture_filter = 5"]
+    folder = MATERIALS / "models"
+    folder.mkdir(exist_ok=True)
+    (folder / f"{name}.tres").write_text("\n".join(['[gd_resource type="StandardMaterial3D" format=3]', "", *head, "[resource]", *body, ""]))
 
 
 def write_glb(model, path):
@@ -354,23 +536,23 @@ def write_glb(model, path):
         primitives = []
         for mat, chunks in faces.items():
             if mat not in known:
-                material, headroom = read_material(mat)
-                known[mat] = len(materials), headroom
-                materials.append(material)
-            index, headroom = known[mat]
-            tris = np.concatenate([t for t, _ in chunks])
-            color = np.concatenate([c for _, c in chunks])
-            normal = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
-            normal /= np.linalg.norm(normal, axis=1, keepdims=True)
+                write_material(mat)
+                known[mat] = len(materials)
+                # Настоящий материал подставит import_model.gd по имени.
+                materials.append({"name": mat})
+            tris, color, uv = (np.concatenate([chunk[i] for chunk in chunks]) for i in range(3))
+            group = np.repeat(np.arange(len(chunks)), [len(chunk[0]) for chunk in chunks])
+            normal = smooth_normals(tris, group, 1.0 if mat in FACETED else SMOOTH_ANGLE)
             rgba = np.full((len(tris) * 3, 4), 255, np.uint8)
-            rgba[:, :3] = np.clip(color.reshape(-1, 3) / headroom * 255, 0, 255).round()
+            rgba[:, :3] = np.clip(color.reshape(-1, 3) / HEADROOM * 255, 0, 255).round()
             primitives.append({
                 "attributes": {
                     "POSITION": accessor(tris.reshape(-1, 3).astype(np.float32), "VEC3", 5126),
-                    "NORMAL": accessor(np.repeat(normal, 3, 0).astype(np.float32), "VEC3", 5126),
+                    "NORMAL": accessor(normal.astype(np.float32), "VEC3", 5126),
                     "COLOR_0": accessor(rgba, "VEC4", 5121),
+                    "TEXCOORD_0": accessor((uv.reshape(-1, 2) * [1, -1]).astype(np.float32), "VEC2", 5126),
                 },
-                "material": index,
+                "material": known[mat],
             })
         meshes.append({"name": name, "primitives": primitives})
         nodes.append({"name": name, "mesh": len(meshes) - 1})
@@ -380,8 +562,6 @@ def write_glb(model, path):
         "nodes": nodes, "meshes": meshes, "materials": materials,
         "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": len(blob)}],
     }
-    if any("extensions" in m for m in materials):
-        document["extensionsUsed"] = ["KHR_materials_emissive_strength"]
     text = json.dumps(document, separators=(",", ":")).encode()
     text += b" " * (-len(text) % 4)
     blob += b"\0" * (-len(blob) % 4)

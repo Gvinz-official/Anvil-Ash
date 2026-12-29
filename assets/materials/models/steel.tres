@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/steel.png" id="tone"]
+[ext_resource type="Texture2D" path="res://assets/textures/steel_n.png" id="bump"]
+
+[resource]
+albedo_color = Color(0.6662, 0.6532, 0.6402, 1)
+roughness = 0.42
+metallic = 0.2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("tone")
+normal_enabled = true
+normal_scale = 0.6
+normal_texture = ExtResource("bump")
+uv1_scale = Vector3(4.5, 4.5, 1)
+texture_filter = 5

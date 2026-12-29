@@ -1,0 +1,4 @@
+[gd_resource type="BoxMesh" format=3]
+
+[resource]
+size = Vector3(0.0075, 0.0012, 0.0055)
