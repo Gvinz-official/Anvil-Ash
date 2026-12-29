@@ -349,10 +349,12 @@ func _test_story(world: Node, player: Player) -> void:
 		GameState.complete_order(95.0)
 		_check(panel.visible and Story.order_done, "развязка")
 		_click_through(panel)
+		if chapter.has_sortie:
+			_test_sortie(world, player, panel)
 		_check(not panel.visible and not get_tree().paused, "сцена закрыта")
 		_check(Story.get_mood() == null, "после сдачи мир успокаивается")
 		GameState.start_next_day()
-	_check(Story.flags == {&"told_ruta": false}, "выбор запомнен")
+	_check(Story.flags == {&"told_ruta": false, &"sortie_all_back": true}, "выбор запомнен")
 	_check(Story.get_average_quality() == 95.0, "качество сюжетных заказов")
 
 	var chapter_five := Story.CHAPTERS[4]
@@ -369,6 +371,69 @@ func _test_story(world: Node, player: Player) -> void:
 	Story.reset()
 	Story.read_save(file)
 	_check(Story.index == 7 and Story.flags.has(&"told_ruta"), "кампания сохраняется")
+
+
+## Вылазка: правила боя, поджог, потери, возвращение в кузницу.
+func _test_sortie(world: Node, player: Player, panel: StoryPanel) -> void:
+	var sortie: Sortie = get_tree().get_first_node_in_group("sortie")
+	_check(sortie != null and Story.is_sortie_pending(), "вылазка началась")
+	_check(player.process_mode == PROCESS_MODE_DISABLED, "кузница ждёт")
+	var fighter := sortie.fighter
+	_check(is_equal_approx(fighter.sword_quality, 0.95), "меч тот самый")
+	var fresh := fighter.get_damage(1.0)
+	fighter.sword_quality = 0.6
+	_check(fighter.get_damage(1.0) < fresh, "плохой меч рубит слабее")
+	fighter.sword_quality = 0.95
+
+	var enemies: Array[Node] = get_tree().get_nodes_in_group("sortie_enemies")
+	var bearer: SortieSoldier
+	var pinned: SortieSoldier
+	for enemy: SortieSoldier in enemies:
+		if enemy.kind == SortieSoldier.Kind.SHIELDBEARER:
+			bearer = enemy
+		if enemy.duel:
+			pinned = enemy.duel
+	var front := bearer.global_position + Vector3(0, 0, 1)
+	_check(bearer.take_hit(20, 0.5, front) == SortieSoldier.HitResult.BLOCKED, "щит держит")
+	_check(bearer.take_hit(20, 1.0, front) == SortieSoldier.HitResult.HURT, "полный замах пробивает")
+	_check(bearer.state == SortieSoldier.State.STAGGER, "щитоносец открылся")
+
+	# Герой смотрит на +Z: ставим врага перед ним.
+	bearer.global_position = fighter.global_position + Vector3(0, 0, 1.5)
+	fighter.is_blocking = true
+	bearer.state = SortieSoldier.State.WINDUP
+	fighter.receive_hit(30, bearer)
+	_check(fighter.health == 100.0 and fighter.guard == 100.0, "парирование бесплатно")
+	_check(bearer.state == SortieSoldier.State.STAGGER, "парирование сбивает врага")
+	fighter._block_time = 1.0
+	fighter.receive_hit(30, bearer)
+	_check(fighter.health == 100.0 and fighter.guard < 100.0, "щит принял удар")
+	fighter.is_blocking = false
+	fighter.receive_hit(30, bearer)
+	_check(fighter.health == 70.0, "без щита больно")
+	fighter.receive_hit(100, bearer)
+	_check(sortie.fallen == 1 and fighter.health > 0.0, "Руту закрыл боец")
+
+	var foe := pinned.duel
+	foe.take_hit(1000, 1.0, front)
+	_check(foe.is_down() and not pinned.is_pinned(), "прижатый спасён")
+	var wagon: SortieWagon = sortie.get_node("Wagon")
+	_check(sortie.is_guarded(wagon), "телега под охраной")
+	for enemy: SortieSoldier in enemies:
+		enemy.take_hit(1000, 1.0, front)
+	_check(not sortie.is_guarded(wagon), "охрана разбита")
+	_check(wagon.advance_burn(2.0) and wagon.is_burning, "телега горит")
+
+	var money := GameState.money
+	sortie.skip()
+	_check(not Story.is_sortie_pending() and panel.visible, "развязка после вылазки")
+	_check(GameState.money == money + 100, "награда за бой без потерь")
+	_check(player.process_mode == PROCESS_MODE_INHERIT, "кузница снова работает")
+	_click_through(panel)
+
+	var pages := Story.finish_sortie(2)
+	_check(pages[-1].text.contains("семеро"), "потери названы")
+	Story.flags[&"sortie_all_back"] = true
 
 
 ## Листает сцену до конца; на вопрос отвечает отказом.

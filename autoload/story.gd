@@ -14,7 +14,11 @@ const CHAPTERS: Array[StoryChapter] = [
 	preload("res://data/story/chapter_7.tres"),
 	preload("res://data/story/chapter_8.tres"),
 ]
-const SAVED_KEYS: Array[String] = ["index", "order_done", "intro_seen", "flags", "qualities"]
+const SAVED_KEYS: Array[String] = ["index", "order_done", "intro_seen", "flags", "qualities", "sortie_sword"]
+## Сколько бойцов вернулось с вылазки, словами.
+const COUNTS: Array[String] = [
+	"никто", "один", "двое", "трое", "четверо", "пятеро", "шестеро", "семеро", "восемь", "все девять",
+]
 
 var index: int = 0
 ## Заказ главы сдан; следующая глава начнётся утром.
@@ -22,6 +26,8 @@ var order_done: bool = false
 var intro_seen: bool = false
 var flags: Dictionary = {}
 var qualities: Array = []
+## Качество меча, с которым ждёт вылазка; меньше нуля — вылазки нет.
+var sortie_sword: float = -1.0
 
 
 func get_chapter() -> StoryChapter:
@@ -67,7 +73,37 @@ func complete(quality: float) -> Array[StoryPage]:
 	var chapter := get_chapter()
 	order_done = true
 	qualities.append(quality)
-	var is_great := quality >= chapter.great_quality and not chapter.great.is_empty()
+	if chapter.has_sortie:
+		sortie_sword = quality
+		changed.emit()
+		return filter_pages(chapter.before_sortie)
+	return _get_outcome(quality >= chapter.great_quality and not chapter.great.is_empty())
+
+
+func is_sortie_pending() -> bool:
+	return sortie_sword >= 0.0
+
+
+## Качество щита из предыдущей главы: с ним Рута идёт на вылазку.
+func get_shield_quality() -> float:
+	return qualities[qualities.size() - 2] if qualities.size() > 1 else 70.0
+
+
+## Итог вылазки: сохраняет потери и возвращает реплики развязки.
+func finish_sortie(fallen: int) -> Array[StoryPage]:
+	sortie_sword = -1.0
+	flags[&"sortie_all_back"] = fallen == 0
+	var pages: Array[StoryPage] = []
+	for page in _get_outcome(fallen == 0):
+		var copy: StoryPage = page.duplicate()
+		copy.text = copy.text.format({"returned": COUNTS[COUNTS.size() - 1 - fallen]})
+		pages.append(copy)
+	GameState.save_game()
+	return pages
+
+
+func _get_outcome(is_great: bool) -> Array[StoryPage]:
+	var chapter := get_chapter()
 	if is_great and chapter.great_bonus > 0:
 		GameState.money += chapter.great_bonus
 	changed.emit()
@@ -110,6 +146,8 @@ func get_epilogue() -> String:
 		parts.append("Клеймо Пепельного Брода теперь узнают по всей долине.")
 	else:
 		parts.append("Не всё выходило с первого удара, но огонь в горне больше не гас.")
+	if has_flag(&"sortie_all_back"):
+		parts.append("У заставы девять кружек на полке, и все девять в ходу.")
 	return "\n".join(parts)
 
 
@@ -119,6 +157,7 @@ func reset() -> void:
 	intro_seen = false
 	flags = {}
 	qualities = []
+	sortie_sword = -1.0
 	changed.emit()
 
 

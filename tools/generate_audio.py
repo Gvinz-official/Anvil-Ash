@@ -134,6 +134,14 @@ def main():
          + scatter(12, 90, crackle) * 0.12, 0.55)
     save("loop_night", wind * 0.2 + scatter(12, 14, cricket) * 0.07, 0.3)
 
+    # Вылазка. Новые звуки добавляйте в конец, чтобы прежние не менялись от сдвига rng.
+    x = t(0.35)
+    save("whoosh", band(noise(0.35), 350, 2600) * np.sin(np.pi * x / 0.35) ** 2, 0.5)
+    save("hit_armor", metal([240, 610, 1340], [22, 30, 42], 0.35, 1.2, 40) * 0.6 + thump(90, 18, 0.35))
+    x = t(2.4)
+    tone = sum(np.sin(2 * np.pi * 174 * k * x + 0.25 * np.sin(2 * np.pi * 5 * x)) / k**1.4 for k in range(1, 9))
+    save("horn", tone * np.minimum(x / 0.18, 1) * np.minimum((2.4 - x) / 0.7, 1), 0.5)
+
 
 if __name__ == "__main__":
     main()

@@ -97,6 +97,11 @@ layout_mode = 2
 theme_override_constants/separation = 10
 alignment = 1
 
+[node name="SkipSortie" type="Button" parent="Center/Panel/Margin/Rows/Buttons"]
+layout_mode = 2
+text = "Пропустить бой"
+visible = false
+
 [node name="Reset" type="Button" parent="Center/Panel/Margin/Rows/Buttons"]
 layout_mode = 2
 text = "Новая игра"

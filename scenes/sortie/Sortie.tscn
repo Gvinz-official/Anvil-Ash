@@ -1,0 +1,42 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/sortie/sortie.gd" id="e1"]
+[ext_resource type="PackedScene" path="res://scenes/sortie/Field.tscn" id="e2"]
+[ext_resource type="PackedScene" path="res://scenes/sortie/SortieWagon.tscn" id="e3"]
+[ext_resource type="PackedScene" path="res://scenes/sortie/SortieFighter.tscn" id="e4"]
+[ext_resource type="AudioStream" path="res://assets/audio/horn.wav" id="e5"]
+[ext_resource type="PackedScene" path="res://scenes/sortie/SortieHUD.tscn" id="e6"]
+
+[node name="Sortie" type="Node3D"]
+script = ExtResource("e1")
+
+[node name="Field" parent="." instance=ExtResource("e2")]
+
+[node name="Wagon" parent="." instance=ExtResource("e3")]
+position = Vector3(3, 0, 15)
+rotation = Vector3(0, 0.3, 0)
+
+[node name="Wagon2" parent="." instance=ExtResource("e3")]
+position = Vector3(-3.2, 0, 31)
+rotation = Vector3(0, -0.4, 0)
+
+[node name="Wagon3" parent="." instance=ExtResource("e3")]
+position = Vector3(2.4, 0, 49)
+rotation = Vector3(0, 1.2, 0)
+
+[node name="Squad" type="Node3D" parent="."]
+
+[node name="Spot" type="Marker3D" parent="Squad"]
+position = Vector3(-3, 0, -1.5)
+
+[node name="Spot2" type="Marker3D" parent="Squad"]
+position = Vector3(3, 0, -1.5)
+
+[node name="Fighter" parent="." instance=ExtResource("e4")]
+rotation = Vector3(0, 3.142, 0)
+
+[node name="Horn" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("e5")
+volume_db = -4.0
+
+[node name="HUD" parent="." instance=ExtResource("e6")]

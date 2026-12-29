@@ -7,6 +7,11 @@ signal preset_applied(preset: AtmospherePreset)
 @export var default_preset: AtmospherePreset
 @export var transition_time: float = 2.0
 
+## Важнее всего остального, пока задана; нужна сценам вроде вылазки.
+var override_preset: AtmospherePreset:
+	set(value):
+		override_preset = value
+		_update_preset()
 var current_preset: AtmospherePreset
 var _tween: Tween
 
@@ -78,7 +83,7 @@ func apply_preset(preset: AtmospherePreset, duration: float = transition_time) -
 ## Событие главы важнее активного заказа, а без них обычный день.
 func _update_preset() -> void:
 	var order := GameState.active_order
-	var preset := Story.get_mood()
+	var preset := override_preset if override_preset else Story.get_mood()
 	if preset == null and order:
 		preset = order.atmosphere
 	apply_preset(preset if preset else default_preset)

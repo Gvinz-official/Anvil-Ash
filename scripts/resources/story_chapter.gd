@@ -17,6 +17,12 @@ enum Headwear { STRAW_HAT, SCARF, HELMET, HOOD }
 @export var great_quality: float = 85.0
 @export var great_bonus: int = 0
 
+@export_group("Вылазка")
+## После сдачи заказа играется вылазка, и развязку решает она: great — без потерь.
+## В репликах {returned} заменяется числом вернувшихся.
+@export var has_sortie: bool = false
+@export var before_sortie: Array[StoryPage] = []
+
 @export_group("Выбор после развязки")
 @export_multiline var choice_question: String
 @export var choice_yes: String

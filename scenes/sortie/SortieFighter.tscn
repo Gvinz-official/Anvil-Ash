@@ -1,0 +1,59 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/sortie/sortie_fighter.gd" id="e1"]
+[ext_resource type="Material" path="res://assets/materials/leather.tres" id="e2"]
+[ext_resource type="Material" path="res://assets/materials/cloth_red.tres" id="e3"]
+
+[sub_resource type="CapsuleShape3D" id="r1"]
+radius = 0.36
+height = 1.8
+
+[sub_resource type="BoxMesh" id="r2"]
+material = ExtResource("e2")
+size = Vector3(0.075, 0.1, 0.085)
+
+[sub_resource type="BoxMesh" id="r3"]
+material = ExtResource("e3")
+size = Vector3(0.075, 0.075, 0.3)
+
+[node name="SortieFighter" type="CharacterBody3D"]
+collision_layer = 8
+collision_mask = 9
+motion_mode = 1
+script = ExtResource("e1")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.9, 0)
+shape = SubResource("r1")
+
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(0, 1.65, 0)
+fov = 78.0
+
+[node name="Sword" type="Node3D" parent="Camera"]
+
+[node name="Hold" type="Node3D" parent="Camera/Sword"]
+rotation = Vector3(0, 0, 1.571)
+
+[node name="Hand" type="MeshInstance3D" parent="Camera/Sword"]
+mesh = SubResource("r2")
+
+[node name="Sleeve" type="MeshInstance3D" parent="Camera/Sword"]
+mesh = SubResource("r3")
+position = Vector3(0.03, -0.05, 0.2)
+rotation = Vector3(-0.2443, 0.1396, 0)
+
+[node name="Shield" type="Node3D" parent="Camera"]
+rotation = Vector3(0.05, 0.22, 0)
+
+[node name="Hold" type="Node3D" parent="Camera/Shield"]
+rotation = Vector3(-1.571, 0, 0)
+
+[node name="Sound" type="AudioStreamPlayer" parent="."]
+volume_db = -6.0
+
+[node name="Impact" type="AudioStreamPlayer" parent="."]
+volume_db = -3.0
+
+[node name="Steps" type="AudioStreamPlayer" parent="."]
+volume_db = -10.0

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="StoryChapter" load_steps=10 format=3]
+[gd_resource type="Resource" script_class="StoryChapter" load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/story_chapter.gd" id="script"]
 [ext_resource type="Script" path="res://scripts/resources/story_page.gd" id="page"]
@@ -22,7 +22,7 @@ text = "На рассвете ворота открылись. Обоз горе
 [sub_resource type="Resource" id="p4"]
 script = ExtResource("page")
 speaker = "Рута"
-text = "Вернулись семеро. Меч дрогнул на третьем ударе, но не сломался. Двоих мы похороним у реки. Без вашей стали хоронили бы всех."
+text = "Вышли девять, вернулись {returned}. Остальным мы поставим камень у реки. Без вашей стали ставили бы один на всех."
 
 [sub_resource type="Resource" id="p5"]
 script = ExtResource("page")
@@ -32,7 +32,17 @@ text = "На рассвете ворота открылись. Обоз горе
 [sub_resource type="Resource" id="p6"]
 script = ExtResource("page")
 speaker = "Рута"
-text = "Вернулись все девять. Все, понимаете? Меч прошёл через их строй, как через рожь. Это вам от заставы, и не спорьте."
+text = "Вернулись все девять. Все, понимаете? Ваш меч рубил, ваш щит держал, а я только шла между ними. Это вам от заставы, и не спорьте."
+
+[sub_resource type="Resource" id="b1"]
+script = ExtResource("page")
+speaker = "Рута"
+text = "Сбалансирован. Щит тоже ваш, с ворот. Значит, в бой пойдём втроём: я, меч и щит."
+
+[sub_resource type="Resource" id="b2"]
+script = ExtResource("page")
+speaker = ""
+text = "Перед рассветом у ворот собрались девять человек. Рута подняла руку, и засов пошёл вверх."
 
 [resource]
 script = ExtResource("script")
@@ -42,6 +52,8 @@ sets_mood = true
 intro = Array[ExtResource("page")]([SubResource("p1"), SubResource("p2")])
 success = Array[ExtResource("page")]([SubResource("p3"), SubResource("p4")])
 great = Array[ExtResource("page")]([SubResource("p5"), SubResource("p6")])
+has_sortie = true
+before_sortie = Array[ExtResource("page")]([SubResource("b1"), SubResource("b2")])
 great_quality = 85.0
 great_bonus = 100
 visitor_name = "Рута"

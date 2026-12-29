@@ -1,0 +1,173 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/sortie/sortie_hud.gd" id="script"]
+[ext_resource type="Theme" path="res://assets/ui/theme.tres" id="theme"]
+
+[sub_resource type="StyleBoxFlat" id="hp"]
+bg_color = Color(0.78, 0.22, 0.16, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="gd"]
+bg_color = Color(0.5, 0.62, 0.75, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="SortieHUD" type="CanvasLayer"]
+script = ExtResource("script")
+
+[node name="Hurt" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.7, 0.08, 0.04, 0)
+
+[node name="Crosshair" type="ColorRect" parent="."]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -2.0
+offset_top = -2.0
+offset_right = 2.0
+offset_bottom = 2.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0.7)
+
+[node name="Goal" type="PanelContainer" parent="."]
+offset_left = 14.0
+offset_top = 12.0
+mouse_filter = 2
+theme = ExtResource("theme")
+self_modulate = Color(1, 1, 1, 0.82)
+
+[node name="Margin" type="MarginContainer" parent="Goal"]
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Goal/Margin"]
+layout_mode = 2
+
+[node name="Goal" type="Label" parent="Goal/Margin/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(1, 0.75, 0.42, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 6
+
+[node name="Squad" type="Label" parent="Goal/Margin/Rows"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.96, 0.91, 0.82, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 6
+
+[node name="Vitals" type="VBoxContainer" parent="."]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -112.0
+offset_right = 260.0
+offset_bottom = -20.0
+grow_vertical = 0
+mouse_filter = 2
+theme = ExtResource("theme")
+theme_override_constants/separation = 3
+
+[node name="HealthLabel" type="Label" parent="Vitals"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.96, 0.91, 0.82, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 6
+text = "Силы"
+
+[node name="Health" type="ProgressBar" parent="Vitals"]
+custom_minimum_size = Vector2(240, 16)
+layout_mode = 2
+mouse_filter = 2
+max_value = 100.0
+step = 0.01
+show_percentage = false
+theme_override_styles/fill = SubResource("hp")
+
+[node name="GuardLabel" type="Label" parent="Vitals"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.96, 0.91, 0.82, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 6
+text = "Щит"
+
+[node name="Guard" type="ProgressBar" parent="Vitals"]
+custom_minimum_size = Vector2(240, 12)
+layout_mode = 2
+mouse_filter = 2
+max_value = 100.0
+step = 0.01
+show_percentage = false
+theme_override_styles/fill = SubResource("gd")
+
+[node name="Hints" type="VBoxContainer" parent="." groups=["hud_hints"]]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -110.0
+offset_right = 300.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme = ExtResource("theme")
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="Power" type="ProgressBar" parent="Hints"]
+custom_minimum_size = Vector2(260, 12)
+layout_mode = 2
+mouse_filter = 2
+max_value = 1.0
+step = 0.01
+show_percentage = false
+size_flags_horizontal = 4
+
+[node name="Prompt" type="Label" parent="Hints"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(1, 0.8, 0.5, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 6
+horizontal_alignment = 1
+
+[node name="Message" type="Label" parent="."]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -330.0
+offset_top = 96.0
+offset_right = 330.0
+offset_bottom = 160.0
+grow_horizontal = 2
+theme = ExtResource("theme")
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1, 0.9, 0.7, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
+theme_override_constants/outline_size = 6
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Fade" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.025, 0.018, 0.015, 1)

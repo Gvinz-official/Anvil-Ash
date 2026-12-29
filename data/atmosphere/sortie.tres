@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AtmospherePreset" load_steps=3 format=3]
+
+[ext_resource type="AudioStream" path="res://assets/audio/loop_siege.wav" id="sound"]
+[ext_resource type="Script" path="res://scripts/resources/atmosphere_preset.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+id = &"sortie"
+display_name = "Вылазка на рассвете"
+sky_color = Color(0.16, 0.2, 0.36, 1)
+horizon_color = Color(0.95, 0.55, 0.34, 1)
+ambient_color = Color(0.6, 0.6, 0.78, 1)
+ambient_energy = 0.55
+sun_color = Color(1, 0.7, 0.48, 1)
+sun_energy = 1.0
+sun_rotation_degrees = Vector3(-24, 215, 0)
+fog_enabled = true
+fog_color = Color(0.72, 0.5, 0.42, 1)
+fog_density = 0.009
+rain = false
+siege = false
+ambient_sound = ExtResource("sound")
