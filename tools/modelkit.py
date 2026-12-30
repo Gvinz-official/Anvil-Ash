@@ -42,7 +42,7 @@ SHADERS = {
     "lamp_glow": ("lamp", {}),
     **{name: ("cloth", {}) for name in ("cloth_red", "cloth_blue", "linen")},
     **{name: ("branch", {}) for name in ("twig", "twig_light", "spruce")},
-    "skin": ("skin", {}), "hair": ("hair", {}), "eye": ("eye", {}),
+    "skin": ("skin", {}), "hair": ("hair", {}), "thatch": ("hair", {"sheen": 0.15}), "eye": ("eye", {}),
     "water": ("water", {}),
 }
 # Округлые детали получают во столько раз больше граней; ниже этого угла грани сглаживаются.
@@ -83,7 +83,7 @@ def ellipse(rx, rz, y, n, center=(0.0, 0.0), phase=0.0, power=1.0):
 
 
 def smooth_normals(tris, group, sharp):
-    """Нормали вершин: соседние грани одной детали усредняются, если угол между ними мал."""
+    """Нормали вершин: соседние грани одной детали усредняются, если угол между ними меньше sharp (свой у каждой грани)."""
     cross = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
     flat = cross / np.linalg.norm(cross, axis=1, keepdims=True)
     result = np.repeat(flat, 3, 0)
@@ -98,7 +98,7 @@ def smooth_normals(tris, group, sharp):
     begin = np.repeat(np.repeat(start, size), repeat)
     second = begin + np.arange(len(first)) - np.repeat(np.cumsum(repeat) - repeat, repeat)
     a, b = order[first], order[second]
-    near = np.einsum("ij,ij->i", flat[a // 3], flat[b // 3]) > math.cos(math.radians(sharp))
+    near = np.einsum("ij,ij->i", flat[a // 3], flat[b // 3]) > np.cos(np.radians(sharp))[a // 3]
     total = np.zeros_like(result)
     np.add.at(total, a[near], cross[b[near] // 3])
     length = np.linalg.norm(total, axis=1, keepdims=True)
@@ -138,6 +138,10 @@ class Model:
         # Свои нормали: крона из карточек освещается как цельный ком.
         self._bend = None
         self.bends = {}
+        # Угол сглаживания отдельных деталей и общий изгиб постройки.
+        self._soft = None
+        self.softs = {}
+        self._warp = None
 
     @contextmanager
     def bone(self, weigher):
@@ -150,6 +154,22 @@ class Model:
         saved, self._flutter = self._flutter, fn
         yield self
         self._flutter = saved
+
+    @contextmanager
+    def soft(self, angle):
+        """Сглаживает грани до этого угла, даже если материал обычно гранёный."""
+        saved, self._soft = self._soft, angle
+        yield self
+        self._soft = saved
+
+    @contextmanager
+    def warp(self, fn):
+        """Кривит всё построенное внутри: fn(точки) -> точки в текущей системе координат."""
+        saved, basis, origin = self._warp, self._basis.copy(), self._origin.copy()
+        inverse = np.linalg.inv(basis)
+        self._warp = lambda p: fn((p - origin) @ inverse.T) @ basis.T + origin
+        yield self
+        self._warp = saved
 
     @contextmanager
     def bend(self, fn):
@@ -190,6 +210,8 @@ class Model:
                 color = color[:, ::-1]
         uv = self._unwrap(tris) if uv is None else np.asarray(uv, float)[keep]
         tris = tris @ self._basis.T + self._origin
+        if self._warp is not None:
+            tris = self._warp(tris.reshape(-1, 3)).reshape(-1, 3, 3)
         if np.linalg.det(self._basis) < 0:
             tris, color, uv = tris[:, ::-1], color[:, ::-1], uv[:, ::-1]
         if both:
@@ -200,6 +222,7 @@ class Model:
         self.weighers.setdefault((id(self._faces), mat), []).append(self._weigher)
         self.flutters.setdefault((id(self._faces), mat), []).append(self._flutter)
         self.bends.setdefault((id(self._faces), mat), []).append(self._bend)
+        self.softs.setdefault((id(self._faces), mat), []).append(self._soft)
 
     def sculpt(self, field, low, high, cell, mat, paint=None):
         """Гладкая форма по полю расстояний; paint(точки) — оттенок RGB."""
@@ -223,7 +246,7 @@ class Model:
         self.add(quad(p), mat, quad(c[..., None] * np.broadcast_to(tint, 3)), closed=False, both=True,
                  uv=quad(np.stack(np.broadcast_arrays(np.linalg.norm(np.diff(p, axis=1), axis=2).sum(1).max() * u, np.linalg.norm(np.diff(p, axis=0), axis=2).sum(0).max() * v), -1)))
 
-    def sheet_from(self, rings, shade, mat, tint=1.0):
+    def sheet_from(self, rings, shade, mat, tint=1.0, uv_long=None):
         """Замкнутая труба из частых сечений (K,N,3) с оттенком каждой вершины, лицом наружу."""
         rings = np.concatenate([rings, rings[:, :1]], 1)
         shade = np.concatenate([shade, shade[:, :1]], 1)
@@ -243,6 +266,9 @@ class Model:
         uv = np.concatenate([np.stack([uv[:-1, :-1], uv[1:, 1:], uv[:-1, 1:]], 2), np.stack([uv[:-1, :-1], uv[1:, :-1], uv[1:, 1:]], 2)]).reshape(-1, 3, 2)
         if np.einsum("ij,ij->i", normal, quad(rings).mean(1) - axis).sum() < 0:
             uv = uv[:, ::-1]
+        if uv_long is not None:
+            # У дерева волокна идут вдоль детали.
+            uv = uv[..., ::-1]
         self.add(tris, mat, color, closed=False, uv=uv + self._uv_rng.uniform(0, 4, 2))
 
     def cards(self, paths, normals, widths, mat, tints, rng):
@@ -474,22 +500,25 @@ class Model:
                 step = length * self.rng.uniform(0.8, 1.2)
 
     def _stone(self, u, v, w, h, depth, bevel, mat, tint):
-        outer = np.array([[-w, -h], [w, -h], [w, h], [-w, h]]) / 2
-        inner = np.sign(outer) * (np.abs(outer) - min(bevel, w * 0.3, h * 0.3))
-        back = [vec(u + x, v + y, 0) for x, y in outer]
-        edge = [vec(u + x, v + y, depth - min(bevel, depth) * 0.7) for x, y in outer]
-        face = [vec(u + x, v + y, depth) for x, y in inner]
-        tris, shade = [], []
-        for i in range(4):
-            j = (i + 1) % 4
-            tris += [[back[i], back[j], edge[j]], [back[i], edge[j], edge[i]]]
-            tris += [[edge[i], edge[j], face[j]], [edge[i], face[j], face[i]]]
-            tone = (0.8, 1.05, 1.18, 1.0)[i]
-            shade += [tone * 0.8] * 2 + [tone] * 2
-        tris += [[face[0], face[1], face[2]], [face[0], face[2], face[3]]]
-        shade += [1.0] * 2
-        tone = tint * (1 + self.rand(0.12))
-        self.add(np.array(tris), mat, np.array(shade) * tone, closed=False)
+        """Камень кладки: выпуклая подушка со скруглёнными углами и сколами."""
+        small = max(w, h) < 0.19
+        a = np.array([-1, -0.86, 0, 0.86, 1]) if small else np.array([-1, -0.93, -0.7, -0.2, 0.3, 0.74, 0.94, 1])
+        b = np.array([-1, -0.8, 0.8, 1]) if small else np.array([-1, -0.9, -0.6, 0.1, 0.65, 0.92, 1])
+        x, y = np.meshgrid(a, b)
+        rim = np.maximum(np.abs(x), np.abs(y))
+        dome = np.sqrt(np.clip(1 - rim ** 7, 0, 1)) * (0.86 + 0.14 * (1 - rim ** 2))
+        rough = self.rng.normal(0, 0.05 if small else 0.085, x.shape) * (rim < 0.99)
+        # Углы стёсаны, каждый по-своему.
+        corner = self.rng.uniform(0.02, 0.16, (2, 2))
+        cut = 1 - (np.abs(x) * np.abs(y)) ** 5 * corner[(y > 0).astype(int), (x > 0).astype(int)]
+        skew = self.rng.uniform(-0.05, 0.05, 2)
+        px = u + (x + skew[0] * y * (np.abs(x) < 0.99)) * cut * w / 2
+        py = v + (y + skew[1] * x * (np.abs(y) < 0.99)) * cut * h / 2
+        p = np.stack([px, py, depth * np.clip(dome + rough, 0, 1.3)], -1)
+        shade = (0.62 + 0.42 * dome + rough * 1.2 + 0.05 * y) * tint * (1 + self.rand(0.14))
+        quad = lambda q: np.concatenate([np.stack([q[:-1, :-1], q[:-1, 1:], q[1:, 1:]], 2), np.stack([q[:-1, :-1], q[1:, 1:], q[1:, :-1]], 2)]).reshape(-1, 3, *q.shape[2:])
+        with self.soft(50):
+            self.add(quad(p), mat, np.broadcast_to(quad(shade)[..., None], (len(quad(shade)), 3, 3)), closed=False)
 
     def shade(self, fn):
         """Домножает оттенок по положению вершин: fn((...,3)) -> (...)."""
@@ -640,7 +669,7 @@ def write_shader_material(name, props, texture):
             head += [f'[ext_resource type="Texture2D" path="res://assets/textures/{image}_n.png" id="bump"]']
             values.update(bump='ExtResource("bump")', bump_scale=float(bump), roughness=float(props["roughness"]))
     if shader in ("hair", "branch"):
-        image = {"hair": "hair", "spruce": "spruce"}.get(name, "twig")
+        image = {"hair": "hair", "thatch": "hair", "spruce": "spruce"}.get(name, "twig")
         head += [f'[ext_resource type="Texture2D" path="res://assets/textures/{image}.png" id="strands"]']
         values["strands"] = 'ExtResource("strands")'
     if shader == "lamp":
@@ -700,7 +729,10 @@ def write_glb(model, path):
                 materials.append({"name": mat})
             tris, color, uv = (np.concatenate([chunk[i] for chunk in chunks]) for i in range(3))
             group = np.repeat(np.arange(len(chunks)), [len(chunk[0]) for chunk in chunks])
-            normal = smooth_normals(tris, group, 1.0 if mat in FACETED else SMOOTH_ANGLE)
+            usual = 1.0 if mat in FACETED else SMOOTH_ANGLE
+            softs = model.softs.get((id(faces), mat), [])
+            angles = [usual if a is None else a for a in softs] if len(softs) == len(chunks) else [usual] * len(chunks)
+            normal = smooth_normals(tris, group, np.repeat(np.array(angles, float), [len(chunk[0]) for chunk in chunks]))
             begin = 0
             for fn, chunk in zip(model.bends.get((id(faces), mat), []), chunks):
                 if fn is not None:

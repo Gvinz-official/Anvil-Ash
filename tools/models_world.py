@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
+from masonry import beam, plaster, rubble, shingles
 from modelkit import Model, TAU, ellipse, vec
 from models_forge import bucket, crate, hoop, horseshoe, nails, planks, straw_tuft, stump
 from models_people import sack
@@ -62,7 +63,9 @@ def read_layout(name):
 # --- Дерево и камень ------------------------------------------------------
 
 def timber(m, size, pos, mat="wood_dark", rot=(0, 0, 0), bevel=0.014):
-    m.box(size, pos, mat, rot, bevel=bevel, vary=0.12, jitter=min(size) * 0.02)
+    if m.auto_shadow:
+        m._cast(size, pos, rot)
+    beam(m, size, pos, rot, mat)
 
 
 def stone_wall(m, size, pos, course=0.24, length=0.42, mats=("stone", "stone_light", "stone", "stone_dark"), ends=False):
@@ -77,34 +80,7 @@ def stone_wall(m, size, pos, course=0.24, length=0.42, mats=("stone", "stone_lig
         shift = [0, 0, 0]
         shift[2 - along] = side * (thick / 2 - 0.015)
         with m.at(vec(*pos) + shift, (0, yaw, 0)):
-            m.relief(long, size[1], course, length, mats, 0.03)
-
-
-def shingles(m, width, depth, thick, rows, columns, mat="roof"):
-    """Скат в своей системе: X вдоль конька, +Z вниз по скату."""
-    step = depth / rows
-    w = width / columns
-    for row in range(rows):
-        z = -depth / 2 + (row + 0.5) * step
-        for i in range(columns + (row % 2)):
-            x = -width / 2 + (i + 0.5 - 0.5 * (row % 2)) * w
-            x0, x1 = max(x - w / 2 + 0.006, -width / 2), min(x + w / 2 - 0.006, width / 2)
-            if x1 - x0 < 0.03:
-                continue
-            drop = m.rand(step * 0.07)
-            a, b = z - step * 0.62, z + step * 0.6 + drop
-            top, low = thick / 2 + 0.006, thick / 2 + 0.034 + m.rand(0.006)
-            c = min(0.03, (x1 - x0) * 0.25)
-            tone = 1 + m.rand(0.2)
-            upper = [vec(x0, top, a), vec(x1, top, a), vec(x1, low, b - c), vec(x1 - c, low, b), vec(x0 + c, low, b), vec(x0, low, b - c)]
-            under = [p - vec(0, 0.028, 0) for p in upper]
-            tris = [[upper[0], upper[k + 1], upper[k]] for k in range(1, 5)]
-            shade = [1.0] * 4
-            for k in range(1, 5):
-                j = k + 1
-                tris += [[upper[k], upper[j], under[j]], [upper[k], under[j], under[k]]]
-                shade += [1.25 if k == 3 else 0.7] * 2
-            m.add(np.array(tris), mat, np.array(shade) * tone, closed=False)
+            rubble(m, long, size[1], course * 0.8, length * 0.75, None, mats, 0.034)
 
 
 def gable(m, pos, rot, size, boards=22):
@@ -299,7 +275,6 @@ def building(name):
         if item.name == "Wall" and item.mat == "stone":
             stone_wall(m, size, pos)
         elif item.name == "Wall":
-            m.box(size, pos, item.mat, rot, bevel=0, vary=0.03)
             _plaster(m, size, pos)
         elif item.name == "Slab":
             m.box((size[0], 0.05, size[2]), (pos[0], pos[1] - 0.01, pos[2]), item.mat, rot, bevel=0.016, vary=0.14, jitter=0.005, wear=1.12)
@@ -527,23 +502,18 @@ def _yard_life(m):
 
 
 def _plaster(m, size, pos):
-    """Осыпавшаяся штукатурка: проступает кирпич."""
+    """Оштукатуренная с двух сторон стена."""
     along = 0 if size[0] >= size[2] else 2
-    if size[along] < 0.9 or size[1] < 0.9:
-        return
+    core = list(size)
+    core[2 - along] -= 0.07
+    core[along] -= 0.01
+    m.box(core, pos, "plaster", bevel=0, vary=0, tint=0.8)
     for side in (-1, 1):
-        if m.rng.random() < 0.35:
-            continue
-        w, h = m.rng.uniform(0.4, 0.75), m.rng.uniform(0.24, 0.42)
-        u = m.rng.uniform(-0.5, 0.5) * (size[along] - w - 0.15)
-        v = m.rng.uniform(-0.5, 0.35) * (size[1] - h - 0.1)
-        shift = [0, v, 0]
-        shift[along] = u
-        shift[2 - along] = side * size[2 - along] / 2
+        shift = [0, 0, 0]
+        shift[2 - along] = side * (size[2 - along] / 2 - 0.002)
         yaw = (0 if side > 0 else 180) if along == 0 else side * 90
         with m.at(vec(*pos) + shift, (0, yaw, 0)):
-            keep = lambda a, b: (a / (w / 2)) ** 2 + (b / (h / 2)) ** 2 > 1.0
-            m.relief(w * 1.15, h * 1.15, 0.075, 0.17, ("brick", "brick", "stone_dark"), 0.014, 0.01, keep, bevel=0.006)
+            plaster(m, size[along], size[1], None, 0.6, 1.0, cell=0.09, soil=False)
 
 
 def _roof(m, item):
@@ -552,7 +522,7 @@ def _roof(m, item):
     with m.at(item.pos, item.rot):
         m.box((w, t * 0.5, d), (0, t * 0.12, 0), "roof", bevel=0, tint=0.7, vary=0)
         with m.at((0, 0, 0), (0, 0 if outward > 0 else 180, 0)):
-            shingles(m, w, d, t, 13, 30)
+            shingles(m, w, d, t, 17, 42, moss=0.08)
         # Изнутри видны обрешётка и стропила.
         for i in range(15):
             m.box((w - 0.5, 0.022, 0.26), (0, -t * 0.32, -d / 2 + (i + 0.5) * d / 15), ("wood", "wood_dark")[i % 2], bevel=0.006, tint=0.85, vary=0.15)
@@ -598,61 +568,6 @@ def fence_rail(m, item):
             a, b = m.rand(0.025), m.rand(0.025)
             m.loft([[(x, y + dy, z) for y, z in ((-0.045, -0.02), (-0.045, 0.02), (0.0, 0.034), (0.045, 0.02), (0.045, -0.02), (0.0, -0.034))]
                     for x, dy in ((x0, a), ((x0 + x1) / 2, (a + b) / 2 - 0.012), (x1, b))], item.mat, tint=1 + m.rand(0.15), vary=0.05)
-
-
-def house(m, pos, rot, seed_tone=1.0):
-    with m.at(pos, rot):
-        stone_wall(m, (4.06, 0.5, 3.46), (0, 0.2, 0), 0.25, 0.5)
-        with m.at((0, 0.2, 0)):
-            for s in (-1, 1):
-                with m.at((s * 2.03, 0, 0), (0, s * 90, 0)):
-                    m.relief(3.4, 0.5, 0.25, 0.5, ("stone", "stone_dark"), 0.03)
-        m.box((3.96, 2.2, 3.36), (0, 1.5, 0), "plaster", bevel=0, tint=seed_tone)
-        for x in (-1.95, 1.95):
-            for z in (-1.66, 1.66):
-                timber(m, (0.18, 2.2, 0.18), (x, 1.5, z))
-        for z in (-1.7, 1.7):
-            timber(m, (4.0, 0.16, 0.12), (0, 2.52, z))
-            timber(m, (4.0, 0.12, 0.1), (0, 0.5, z))
-            for x in (-0.62, 0.62):
-                timber(m, (0.13, 2.0, 0.09), (x, 1.5, z))
-            for s in (-1, 1):
-                timber(m, (0.1, 1.0, 0.07), (s * 1.62, 0.93, z), "wood_dark", (0, 0, s * 38))
-        for s in (-1, 1):
-            for z in (-0.6, 0.6):
-                timber(m, (0.08, 2.0, 0.13), (s * 2.0, 1.5, z))
-            timber(m, (0.08, 0.13, 3.3), (s * 2.0, 1.5, 0))
-        # Крыша: два ската и фронтоны.
-        slope = math.degrees(math.atan2(1.9, 2.35))
-        run = math.hypot(1.9, 2.35)
-        for s in (-1, 1):
-            gable(m, (s * 1.95, 3.5, 0), (0, 90, 0), (3.6, 1.6, 0.1), 12)
-            with m.at((0, 3.52, s * 1.05), (s * slope, 0, 0)):
-                m.box((4.5, 0.06, run * 0.98), (0, 0, 0), "roof", bevel=0, tint=0.7)
-                with m.at(rot=(0, 0 if s > 0 else 180, 0)):
-                    shingles(m, 4.5, run * 0.98, 0.06, 7, 12)
-        timber(m, (4.6, 0.12, 0.14), (0, 4.5, 0), "roof")
-        for i in range(7):
-            m.box((0.56, 0.2, 0.56), (1.1, 3.75 + i * 0.2, -0.5), ("stone", "stone_dark", "brick")[i % 3], bevel=0.03, jitter=0.015, vary=0.15)
-        m.box((0.7, 0.1, 0.7), (1.1, 5.15, -0.5), "stone_dark", bevel=0.03)
-        # Окна со ставнями, дверь на петлях.
-        for x in (-1.2, 1.2):
-            m.box((0.58, 0.68, 0.04), (x, 1.55, 1.69), "lamp_glow", bevel=0)
-            for dx in (-0.31, 0, 0.31):
-                m.box((0.05 if dx == 0 else 0.07, 0.76, 0.07), (x + dx, 1.55, 1.715), "wood_dark", bevel=0.008)
-            for dy in (-0.37, 0, 0.37):
-                m.box((0.68, 0.05 if dy == 0 else 0.07, 0.07), (x, 1.55 + dy, 1.715), "wood_dark", bevel=0.008)
-            for s in (-1, 1):
-                planks(m, (0.3, 0.72, 0.035), (x + s * 0.5, 1.55, 1.72), 3, "y", ("wood", "wood_dark"))
-            m.box((0.72, 0.16, 0.18), (x, 1.05, 1.78), "wood", bevel=0.014)
-            for i in range(6):
-                blob(m, 0.07, (x - 0.27 + i * 0.108, 1.17, 1.79), ("leaf_light", "leaf", "cloth_red")[i % 3], levels=0)
-        # Проём; сама дверь — отдельная модель house_door, её открывает игра.
-        m.box((0.88, 1.98, 0.02), (0, 1.0, 1.7), "ash", bevel=0, tint=0.5, vary=0)
-        m.box((1.1, 0.14, 0.14), (0, 2.08, 1.73), "wood_dark", bevel=0.014)
-        for x in (-0.5, 0.5):
-            m.box((0.12, 2.04, 0.14), (x, 1.02, 1.73), "wood_dark", bevel=0.014)
-        m.box((1.2, 0.14, 0.45), (0, 0.05, 1.95), "stone_light", bevel=0.03)
 
 
 def castle(m, items):
@@ -783,15 +698,6 @@ def yard(name):
             m.part("Hills")
             r, h = item.shape["radius"], item.shape["height"] / 2
             blob(m, (r, h, r), item.pos, item.mat, 0.05, 3, 3.0, 0.2)
-    m.part("Village")
-    for i, key in enumerate(k for k in groups if k.startswith("House")):
-        house(m, *groups[key], seed_tone=(1.0, 0.92, 1.06)[i % 3])
-    m.part("Shadow")
-    for key, (pos, rot) in groups.items():
-        if key.startswith("House"):
-            with m.at(pos, rot):
-                m.box((4, 2.6, 3.4), (0, 1.3, 0), "ash", bevel=0)
-                m.loft([[(x, 2.5, -2.0), (x, 2.5, 2.0), (x, 4.5, 0)] for x in (-2.2, 2.2)], "ash")
     m.part("Castle")
     castle(m, items)
     m.part("Yard")

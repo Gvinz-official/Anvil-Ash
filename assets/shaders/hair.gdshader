@@ -5,6 +5,8 @@ render_mode cull_disabled, alpha_to_coverage_and_one;
 #include "world.gdshaderinc"
 
 uniform vec4 albedo : source_color = vec4(1.0);
+// Блеск волос; у соломы его почти нет.
+uniform float sheen = 1.0;
 uniform sampler2D strands : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 
 varying vec3 world;
@@ -27,9 +29,9 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = 0.32;
 	ALPHA_ANTIALIASING_EDGE = 0.2;
 	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(strands, 0));
-	ROUGHNESS = mix(0.58, 0.35, wetness * outside(world));
-	SPECULAR = 0.3;
-	BACKLIGHT = color * 0.35;
-	RIM = 0.15;
+	ROUGHNESS = mix(mix(0.95, 0.58, sheen), 0.35, wetness * outside(world));
+	SPECULAR = 0.3 * sheen;
+	BACKLIGHT = color * 0.35 * sheen;
+	RIM = 0.15 * sheen;
 	RIM_TINT = 0.9;
 }

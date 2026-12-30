@@ -7,11 +7,12 @@ import sys
 import numpy as np
 
 import models_forge
+import models_house
 import models_people
 import models_village
 import models_world
 
-BUILDERS = {**models_forge.BUILDERS, **models_people.BUILDERS, **models_world.BUILDERS, **models_village.BUILDERS}
+BUILDERS = {**models_forge.BUILDERS, **models_people.BUILDERS, **models_world.BUILDERS, **models_village.BUILDERS, **models_house.BUILDERS}
 
 
 # Тени в щелях: размер ячейки, дальность, сила; у больших сцен — границы, где они нужны.

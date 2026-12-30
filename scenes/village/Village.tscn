@@ -26,6 +26,9 @@
 [sub_resource type="BoxShape3D" id="house"]
 size = Vector3(4.1, 4, 3.5)
 
+[sub_resource type="BoxShape3D" id="firewood"]
+size = Vector3(0.42, 1, 1.75)
+
 [sub_resource type="BoxShape3D" id="stall"]
 size = Vector3(2.6, 2, 0.9)
 
@@ -155,7 +158,7 @@ omni_range = 8.0
 [node name="Smoke" type="Node3D" parent="."]
 
 [node name="Smoke1" type="GPUParticles3D" parent="Smoke"]
-transform = Transform3D(-0.9848, 0, 0.1736, 0, 1, 0, -0.1736, 0, -0.9848, -8.170, 5.25, 27.301)
+transform = Transform3D(-0.9848, 0, 0.1736, 0, 1, 0, -0.1736, 0, -0.9848, -8.170, 5.3, 27.301)
 cast_shadow = 0
 amount = 14
 lifetime = 6.0
@@ -165,7 +168,7 @@ process_material = SubResource("smoke")
 draw_pass_1 = SubResource("smoke_mesh")
 
 [node name="Smoke2" type="GPUParticles3D" parent="Smoke"]
-transform = Transform3D(-0.9962, 0, -0.0872, 0, 1, 0, 0.0872, 0, -0.9962, 3.948, 5.25, 30.594)
+transform = Transform3D(-0.9962, 0, -0.0872, 0, 1, 0, 0.0872, 0, -0.9962, 3.948, 7.0, 30.594)
 cast_shadow = 0
 amount = 14
 lifetime = 6.0
@@ -175,7 +178,7 @@ process_material = SubResource("smoke")
 draw_pass_1 = SubResource("smoke_mesh")
 
 [node name="Smoke3" type="GPUParticles3D" parent="Smoke"]
-transform = Transform3D(-0.9063, 0, -0.4226, 0, 1, 0, 0.4226, 0, -0.9063, 13.214, 5.25, 27.918)
+transform = Transform3D(-0.9063, 0, -0.4226, 0, 1, 0, 0.4226, 0, -0.9063, 13.214, 5.35, 27.918)
 cast_shadow = 0
 amount = 14
 lifetime = 6.0
@@ -185,7 +188,7 @@ process_material = SubResource("smoke")
 draw_pass_1 = SubResource("smoke_mesh")
 
 [node name="Smoke4" type="GPUParticles3D" parent="Smoke"]
-transform = Transform3D(-0.9659, 0, 0.2588, 0, 1, 0, -0.2588, 0, -0.9659, -17.692, 5.25, 26.698)
+transform = Transform3D(-0.9659, 0, 0.2588, 0, 1, 0, -0.2588, 0, -0.9659, -17.692, 5.3, 26.698)
 cast_shadow = 0
 amount = 14
 lifetime = 6.0
@@ -195,7 +198,7 @@ process_material = SubResource("smoke")
 draw_pass_1 = SubResource("smoke_mesh")
 
 [node name="Smoke5" type="GPUParticles3D" parent="Smoke"]
-transform = Transform3D(-0.8480, 0, -0.5299, 0, 1, 0, 0.5299, 0, -0.8480, 20.332, 5.25, 27.507)
+transform = Transform3D(-0.8480, 0, -0.5299, 0, 1, 0, 0.5299, 0, -0.8480, 20.332, 5.4, 27.507)
 cast_shadow = 0
 amount = 14
 lifetime = 6.0
@@ -205,6 +208,14 @@ process_material = SubResource("smoke")
 draw_pass_1 = SubResource("smoke_mesh")
 
 [node name="Body" type="StaticBody3D" parent="."]
+
+[node name="Firewood1" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(-0.9848, 0, 0.1736, 0, 1, 0, -0.1736, 0, -0.9848, -4.872, 0.5, 27.832)
+shape = SubResource("firewood")
+
+[node name="Firewood2" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(-0.9659, 0, 0.2588, 0, 1, 0, -0.2588, 0, -0.9659, -18.793, 0.5, 26.403)
+shape = SubResource("firewood")
 
 [node name="House1" type="CollisionShape3D" parent="Body"]
 transform = Transform3D(-0.9848, 0, 0.1736, 0, 1, 0, -0.1736, 0, -0.9848, -7.000, 2, 27.000)

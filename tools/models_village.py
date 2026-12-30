@@ -1,6 +1,6 @@
-"""Деревня за воротами: улица, дома, прилавок, куры, а также одежда и утварь жителей.
+"""Деревня за воротами: улица, прилавок, куры, а также одежда и утварь жителей.
 
-Места, куда ходят жители, лежат в scripts/village/village_map.gd; двигая здесь дома
+Места, куда ходят жители, лежат в scripts/village/village_map.gd; двигая здесь постройки
 или прилавок, поправьте и их.
 """
 import math
@@ -9,10 +9,11 @@ from types import SimpleNamespace
 import numpy as np
 
 import rig
+from masonry import beam
 from modelkit import Model, TAU, ellipse
 from models_forge import barrel_staves, bucket, crate, planks
 from models_people import belt, cloth, head, helmet_shape, limb, sack
-from models_world import bark, blob, fence_post, fence_rail, flower, grass_tuft, house, leaves, patch, timber
+from models_world import bark, blob, fence_post, fence_rail, flower, grass_tuft, leaves, patch, timber
 
 BUILDERS = {}
 
@@ -24,8 +25,6 @@ def builder(fn):
 
 # --- Улица ----------------------------------------------------------------
 
-# Дома 1-3 стоят в расстановке двора, эти два — только здесь.
-HOUSES = [((-16.5, 0, 26.5), 165, 0.96), ((21.0, 0, 26.5), 212, 1.03)]
 FENCES = [((-11.5, 18.2), (-21, 18.2)), ((11.5, 18.2), (24.5, 18.2)), ((-21, 18.2), (-21, 21.6)), ((-21, 25.4), (-21, 28.6)), ((24.5, 18.2), (24.5, 21.6)), ((24.5, 25.4), (24.5, 28.6)),
           ((-21, 28.6), (-19, 28.6)), ((-14, 28.6), (-9.2, 28.6)), ((-4.8, 28.6), (2.8, 28.6)), ((7.2, 28.6), (11.6, 28.6)), ((16.6, 28.6), (18.4, 28.6)), ((23.4, 28.6), (24.5, 28.6)),
           ((-11.5, 17), (-11.5, 18.2)), ((11.5, 17), (11.5, 18.2))]
@@ -155,10 +154,6 @@ def village(name):
         s = m.rng.uniform(0.03, 0.08)
         m.box((s * 1.4, s, s), (x, s * 0.2, road_z(x) + m.rand(1.5)), "stone", (0, m.rng.uniform(0, 90), 0), bevel=s * 0.25)
 
-    m.part("Houses")
-    for pos, yaw, tone in HOUSES:
-        house(m, pos, (0, yaw, 0), tone)
-
     m.part("Street")
     for a, b in FENCES:
         fence(m, a, b)
@@ -216,12 +211,29 @@ def village(name):
 def house_door(name):
     """Дверь дома: петли в начале координат, полотно уходит в +X, наружная сторона +Z."""
     m = Model(name, 311)
-    planks(m, (0.86, 1.96, 0.05), (0.43, 0.98, 0), 5, "y", ("wood_dark", "wood"))
-    for s in (-1, 1):
-        for y in (0.4, 1.6):
-            m.box((0.62, 0.05, 0.012), (0.33, y, s * 0.031), "iron", bevel=0.004)
-            m.rivets([(x, y, s * 0.038) for x in (0.1, 0.3, 0.5)], 0.01, "iron")
-        m.ball(0.03, (0.76, 0.98, s * 0.055), "gold", 7, 4)
+    edges = np.r_[0, np.cumsum(m.rng.uniform(0.8, 1.2, 5))]
+    edges = edges / edges[-1] * 0.86
+    for i, (a, b) in enumerate(zip(edges[:-1], edges[1:])):
+        beam(m, (b - a - 0.004, 1.96, 0.045), ((a + b) / 2, 0.98, m.rand(0.002)), mat=("wood", "wood_dark", "wood")[i % 3], tint=1.0 + m.rand(0.1), rough=0.45)
+    for y in (0.35, 0.98, 1.62):
+        beam(m, (0.8, 0.11, 0.03), (0.43, y, -0.034), mat="wood_dark", rough=0.5)
+    for y in (0.35, 1.62):
+        # Кованая петля с завитками на конце.
+        m.loft([[(x, y - h, 0.024), (x, y + h, 0.024), (x, y + h * 0.7, 0.036), (x, y - h * 0.7, 0.036)] for x, h in ((0.0, 0.032), (0.2, 0.028), (0.45, 0.022), (0.6, 0.014))], "iron", tint=1.1)
+        for s in (-1, 1):
+            a = np.linspace(0, 4.4, 12)
+            m.tube(np.stack([0.6 + 0.045 * np.sin(a) * (1 - a * 0.12) + 0.02, y + s * (0.04 - 0.045 * np.cos(a) * (1 - a * 0.12)), np.full(12, 0.03)], 1), np.linspace(0.011, 0.006, 12), "iron", 6)
+        m.rivets([(x, y, 0.035) for x in (0.06, 0.2, 0.34, 0.5)], 0.011, "iron")
+        m.cylinder(0.022, 0.1, (0.0, y, 0.026), mat="iron", n=9)
+    for a in edges[1:-1:1]:
+        m.rivets([(a - 0.05, y + m.rand(0.01), 0.024) for y in (0.98,)], 0.008, "iron")
+    # Кольцо и замочная скважина.
+    m.lathe([(0.045, 0), (0.048, 0.006), (0.03, 0.014), (0.012, 0.02)], 14, (0.76, 1.02, 0.022), (90, 0, 0), "iron")
+    a = np.linspace(0, TAU, 21)
+    m.tube(np.stack([0.76 + 0.048 * np.sin(a), 0.98 + 0.048 * np.cos(a), 0.045 + 0.012 * np.cos(a)], 1), 0.0075, "iron", 7, caps=False, tint=1.3)
+    m.box((0.05, 0.09, 0.008), (0.76, 0.86, 0.024), "iron", bevel=0.002)
+    m.box((0.01, 0.028, 0.003), (0.76, 0.86, 0.029), "ash", bevel=0)
+    m.ball(0.026, (0.76, 0.98, -0.06), "iron", 9, 5)
     return m
 
 

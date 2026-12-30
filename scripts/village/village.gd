@@ -4,6 +4,14 @@ extends Node3D
 ## собирает зрителей на учебный бой.
 
 const DOOR_MODEL := preload("res://assets/models/house_door.glb")
+## Пять разных домов, по порядку VillageMap.HOUSES.
+const HOUSE_MODELS: Array[PackedScene] = [
+	preload("res://assets/models/cottage_0.glb"),
+	preload("res://assets/models/cottage_1.glb"),
+	preload("res://assets/models/cottage_2.glb"),
+	preload("res://assets/models/cottage_3.glb"),
+	preload("res://assets/models/cottage_4.glb"),
+]
 const KNOCK := preload("res://assets/audio/wood_knock.wav")
 const OBSTACLE_DISTANCE := 1.2
 const RING_CENTER := Vector3(-1.5, 0, 12)
@@ -37,6 +45,9 @@ var _has_bout := false
 func _ready() -> void:
 	add_to_group("village")
 	for i in VillageMap.HOUSES.size():
+		var house: Node3D = HOUSE_MODELS[i].instantiate()
+		house.transform = VillageMap.get_house_transform(i)
+		add_child(house)
 		var door: Node3D = DOOR_MODEL.instantiate()
 		door.transform = VillageMap.get_house_transform(i) * Transform3D(
 			Basis.IDENTITY, VillageMap.DOOR + Vector3(-0.43, 0.02, 0.0)
