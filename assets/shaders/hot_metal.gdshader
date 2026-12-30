@@ -29,7 +29,7 @@ void vertex() {
 void fragment() {
 	vec3 normal = normalize(world_normal);
 	float slope = max(dot(normal, normalize(vec3(-0.45, 0.8, 0.4))), 0.0);
-	float crust = smoothstep(0.62, 0.8, noise(local_position.xz * 75.0 + local_position.y * 40.0));
+	float crust = smoothstep(0.52, 0.86, noise(local_position.xz * 75.0 + local_position.y * 40.0));
 	float heat = mix(0.16, 1.0, slope * slope) * (1.0 - 0.35 * crust);
 	// Холодный металл: следы шлифовки вдоль, пятна окалины, светлая заточенная кромка.
 	float brush = noise(local_position.xz * vec2(18.0, 420.0));
@@ -39,5 +39,5 @@ void fragment() {
 	METALLIC = 0.75;
 	ALBEDO *= 1.35;
 	ROUGHNESS = mix(0.5 + 0.25 * patina, 0.28 + 0.15 * brush, keen);
-	EMISSION = emission * emission_energy * heat * 1.9;
+	EMISSION = emission * emission_energy * heat * 1.6;
 }

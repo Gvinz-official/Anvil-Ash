@@ -13,7 +13,7 @@ curve = SubResource("r1")
 
 [sub_resource type="ShaderMaterial" id="r3"]
 shader = ExtResource("flame")
-shader_parameter/brightness = 2.6
+shader_parameter/brightness = 1.6
 
 [sub_resource type="ShaderMaterial" id="r4"]
 shader = ExtResource("smoke")

@@ -66,9 +66,9 @@ func _process(delta: float) -> void:
 	_update_lightning(delta)
 
 
-## Вспышка в облаках двумя толчками, гром приходит позже.
+## Зарница мягко разгорается и гаснет с лёгкой дрожью, гром приходит позже.
 func _update_lightning(delta: float) -> void:
-	_flash = maxf(_flash - delta * 2.6, 0.0)
+	_flash = maxf(_flash - delta * 1.4, 0.0)
 	if current_preset.lightning:
 		_flash_left -= delta
 		if _flash_left <= 0.0:
@@ -76,10 +76,10 @@ func _update_lightning(delta: float) -> void:
 			_flash = 1.0
 			_thunder.pitch_scale = randf_range(0.85, 1.1)
 			get_tree().create_timer(randf_range(1.2, 3.0), false).timeout.connect(_thunder.play)
-	var power := _flash * _flash * (0.65 + 0.35 * sin(_flash * 26.0))
+	var power := _flash * _flash * smoothstep(1.0, 0.86, _flash) * (0.85 + 0.15 * sin(_flash * 22.0))
 	_set_global("lightning", power)
 	_flash_light.visible = power > 0.01
-	_flash_light.light_energy = power * 0.9
+	_flash_light.light_energy = power * 0.6
 
 
 func _set_global(parameter: StringName, value: Variant) -> void:

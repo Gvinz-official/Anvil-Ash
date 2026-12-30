@@ -14,7 +14,7 @@ const RAISE_TILT := 0.3
 const BAR_PITCH := 52.0
 const SHEET_PITCH := 40.0
 const DOME_HEIGHT := 0.13
-const HITSTOP_TIME := 0.04
+const HITSTOP_TIME := 0.03
 const HOT_HITS: Array[AudioStream] = [
 	preload("res://assets/audio/hammer_hot_1.wav"),
 	preload("res://assets/audio/hammer_hot_2.wav"),
@@ -139,7 +139,7 @@ func _play_effects(result: Workpiece.StrikeResult, power: float, point: Vector3)
 	if glow > 0.0:
 		_burst(_sparks, point, power * glow)
 		_burst(_scale, point, power)
-	_player.shake(0.004 + 0.014 * power)
+	_player.shake(0.002 + 0.007 * power)
 	_hitstop()
 
 

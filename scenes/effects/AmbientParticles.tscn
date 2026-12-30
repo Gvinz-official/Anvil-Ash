@@ -10,7 +10,8 @@ colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
 gradient = SubResource("fade")
 
 [sub_resource type="Gradient" id="dot"]
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.35, 1, 1, 1, 0)
 
 [sub_resource type="GradientTexture2D" id="dot_tex"]
 gradient = SubResource("dot")
@@ -94,8 +95,8 @@ material = SubResource("leaf_mat")
 size = Vector3(0.05, 0.075, 0.003)
 
 [sub_resource type="Gradient" id="blink"]
-offsets = PackedFloat32Array(0, 0.12, 0.24, 0.4, 0.52, 0.66, 0.82, 1)
-colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0.08, 1, 1, 1, 0.9, 1, 1, 1, 0.05, 1, 1, 1, 1, 1, 1, 1, 0.1, 1, 1, 1, 0)
+offsets = PackedFloat32Array(0, 0.22, 0.48, 0.76, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.9, 1, 1, 1, 0.2, 1, 1, 1, 0.9, 1, 1, 1, 0)
 
 [sub_resource type="GradientTexture1D" id="blink_ramp"]
 gradient = SubResource("blink")
@@ -121,14 +122,14 @@ transparency = 1
 blend_mode = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
-albedo_color = Color(2.6, 3.2, 0.8, 1)
+albedo_color = Color(1.9, 2.3, 0.7, 1)
 albedo_texture = SubResource("dot_tex")
 billboard_mode = 3
 billboard_keep_scale = true
 
 [sub_resource type="QuadMesh" id="fly_mesh"]
 material = SubResource("fly_mat")
-size = Vector2(0.055, 0.055)
+size = Vector2(0.09, 0.09)
 
 [node name="AmbientParticles" type="Node3D"]
 script = ExtResource("script")

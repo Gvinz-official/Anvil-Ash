@@ -136,11 +136,11 @@ func exit_focus() -> void:
 func shake(strength: float) -> void:
 	if _shake_tween:
 		_shake_tween.kill()
-	_shake_tween = create_tween()
+	_shake_tween = create_tween().set_trans(Tween.TRANS_SINE)
 	for i in 4:
 		var amount := strength * (1.0 - i / 4.0)
-		_shake_tween.tween_property(_camera, "v_offset", amount * (-1.0 if i % 2 == 0 else 1.0), 0.03)
-	_shake_tween.tween_property(_camera, "v_offset", 0.0, 0.03)
+		_shake_tween.tween_property(_camera, "v_offset", amount * (-1.0 if i % 2 == 0 else 1.0), 0.045)
+	_shake_tween.tween_property(_camera, "v_offset", 0.0, 0.06)
 
 
 ## Выпад изделием в руках; on_hit вызывается в момент удара.

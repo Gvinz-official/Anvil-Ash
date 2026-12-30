@@ -257,8 +257,10 @@ func _animate(delta: float) -> void:
 		_steps.stream = Player.STEPS.pick_random()
 		_steps.play()
 	_shake = move_toward(_shake, 0.0, delta * 0.12)
-	_camera.h_offset = randf_range(-_shake, _shake)
-	_camera.v_offset = randf_range(-_shake, _shake)
+	# Плавное покачивание вместо дрожи: соседние кадры близки друг к другу.
+	var beat := Time.get_ticks_msec() * 0.001
+	_camera.h_offset = _shake * 0.7 * sin(beat * 31.0)
+	_camera.v_offset = _shake * 0.7 * sin(beat * 43.0 + 1.0)
 	_camera.position.y = EYE_HEIGHT + sin(_walked / 1.6 * TAU) * 0.025
 
 

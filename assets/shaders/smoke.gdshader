@@ -23,8 +23,8 @@ void fragment() {
 	float puff = texture(world_noise, q * 0.14 + seed * 7.0).r * 0.65
 			+ texture(world_noise, q * 0.33 + seed * 3.0 + TIME * 0.02).b * 0.35;
 	float body = 1.0 - length(p);
-	float density = smoothstep(0.12, 0.62, body + (puff - 0.5) * 1.25 - age * 0.22);
-	density *= smoothstep(0.0, 0.12, age) * (1.0 - smoothstep(0.55, 1.0, age));
+	float density = smoothstep(0.06, 0.78, body + (puff - 0.5) * 1.25 - age * 0.22);
+	density *= smoothstep(0.0, 0.22, age) * (1.0 - smoothstep(0.55, 1.0, age));
 
 	vec3 air = mix(sky_horizon.rgb, sky_top.rgb, 0.4) + sun_tint.rgb * 0.45;
 	float light = 0.55 + 0.45 * smoothstep(0.6, -0.7, p.y + (puff - 0.5));

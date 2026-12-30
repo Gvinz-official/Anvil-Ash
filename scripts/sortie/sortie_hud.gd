@@ -5,6 +5,7 @@ extends CanvasLayer
 const MESSAGE_TIME := 3.5
 
 var _message_tween: Tween
+var _hurt_tween: Tween
 
 @onready var _goal: Label = $Goal/Margin/Rows/Goal
 @onready var _squad: Label = $Goal/Margin/Rows/Squad
@@ -52,8 +53,11 @@ func show_message(text: String, time: float = MESSAGE_TIME) -> void:
 
 
 func flash_hurt() -> void:
-	_hurt.color.a = 0.35
-	create_tween().tween_property(_hurt, "color:a", 0.0, 0.5)
+	if _hurt_tween:
+		_hurt_tween.kill()
+	_hurt_tween = create_tween().set_trans(Tween.TRANS_SINE)
+	_hurt_tween.tween_property(_hurt, "color:a", 0.24, 0.08)
+	_hurt_tween.tween_property(_hurt, "color:a", 0.0, 0.7)
 
 
 func fade(to: float, time: float) -> Tween:

@@ -60,8 +60,8 @@ func setup_sun(sun: DirectionalLight3D) -> void:
 	)
 	sun.directional_shadow_max_distance = [30.0, 35.0, 55.0, 80.0][quality]
 	# Тень тем мягче, чем дальше предмет, который её бросает.
-	sun.light_angular_distance = 0.5 if quality >= Quality.HIGH else 0.0
-	sun.light_volumetric_fog_energy = 2.4
+	sun.light_angular_distance = 0.9 if quality >= Quality.HIGH else 0.0
+	sun.light_volumetric_fog_energy = 1.9
 	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096, 8192][quality], true)
 	RenderingServer.directional_soft_shadow_filter_set_quality([
 		RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW,
@@ -80,6 +80,10 @@ func grass_density() -> float:
 func _apply_viewport() -> void:
 	# Во сколько пикселей ошибки дальние модели заменяются упрощёнными.
 	get_viewport().mesh_lod_threshold = [4.0, 2.0, 1.0, 0.5][quality]
+	# Убирает мерцание бликов, с которым MSAA не справляется.
+	get_viewport().screen_space_aa = (
+		Viewport.SCREEN_SPACE_AA_FXAA if quality >= Quality.MEDIUM else Viewport.SCREEN_SPACE_AA_DISABLED
+	)
 	get_viewport().msaa_3d = [
 		Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X
 	][quality]

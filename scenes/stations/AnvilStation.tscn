@@ -1,5 +1,6 @@
 [gd_scene load_steps=14 format=3]
 
+[ext_resource type="Shader" path="res://assets/shaders/spark.gdshader" id="spark"]
 [ext_resource type="Script" path="res://scripts/stations/anvil_station.gd" id="script"]
 [ext_resource type="PackedScene" path="res://scenes/models/AnvilModel.tscn" id="model"]
 [ext_resource type="PackedScene" path="res://scenes/Hammer.tscn" id="hammer"]
@@ -10,18 +11,19 @@
 [sub_resource type="BoxShape3D" id="shape"]
 size = Vector3(0.9, 0.8, 0.4)
 
-[sub_resource type="StandardMaterial3D" id="spark_mat"]
-albedo_color = Color(3.2, 1.25, 0.28, 1)
-shading_mode = 0
-vertex_color_use_as_albedo = true
+[sub_resource type="ShaderMaterial" id="spark_mat"]
+shader = ExtResource("spark")
+shader_parameter/tint = Color(1, 0.6, 0.24, 1)
+shader_parameter/brightness = 4.0
+shader_parameter/near_fade = 0.3
 
-[sub_resource type="BoxMesh" id="spark_mesh"]
+[sub_resource type="QuadMesh" id="spark_mesh"]
 material = SubResource("spark_mat")
-size = Vector3(0.0035, 0.026, 0.0035)
+size = Vector2(0.018, 0.06)
 
 [sub_resource type="Gradient" id="spark_fade"]
-offsets = PackedFloat32Array(0, 0.35, 0.8, 1)
-colors = PackedColorArray(1, 1, 1, 1, 1, 0.6, 0.35, 1, 0.5, 0.12, 0.04, 1, 0.08, 0.02, 0.01, 1)
+offsets = PackedFloat32Array(0, 0.08, 0.45, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 0.55, 0.3, 0.8, 0.6, 0.15, 0.05, 0)
 
 [sub_resource type="GradientTexture1D" id="spark_ramp"]
 gradient = SubResource("spark_fade")
@@ -35,7 +37,7 @@ collision_bounce = 0.45
 direction = Vector3(0, 1, 0)
 spread = 75.0
 initial_velocity_min = 1.0
-initial_velocity_max = 4.6
+initial_velocity_max = 3.6
 gravity = Vector3(0, -9.8, 0)
 scale_min = 0.5
 scale_max = 1.2
@@ -99,7 +101,7 @@ material_override = SubResource("marker_mat")
 cast_shadow = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
 emitting = false
-amount = 150
+amount = 110
 lifetime = 1.0
 randomness = 0.6
 collision_base_size = 0.004

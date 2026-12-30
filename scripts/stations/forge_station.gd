@@ -49,7 +49,7 @@ func advance(delta: float) -> void:
 	var heat := inverse_lerp(IDLE_TEMPERATURE, FULL_TEMPERATURE, fire_temperature)
 	_time += delta
 	var flicker := 1.0 + 0.05 * sin(_time * 9.0) + 0.04 * sin(_time * 23.0 + 1.3)
-	_light.light_energy = lerpf(1.8, 4.5, heat) * flicker
+	_light.light_energy = lerpf(1.3, 3.0, heat) * flicker
 	_fire_sound.volume_db = lerpf(-10.0, 0.0, heat)
 	# Угли чуть темнее реального жара, чтобы на них читался цвет заготовки.
 	_coals.set_shader_parameter("heat_color", HeatScale.get_color(lerpf(690.0, 1060.0, heat)))

@@ -33,11 +33,11 @@ static func burst(
 		var away := body.global_position - blow
 		away = away.normalized() if away.length() > 0.001 else Vector3.UP
 		body.linear_velocity = (away + Vector3.UP * randf_range(0.2, 0.9)) * force * randf_range(0.5, 1.2)
-		body.angular_velocity = Vector3(randfn(0, 6), randfn(0, 6), randfn(0, 6))
+		body.angular_velocity = Vector3(randfn(0, 4), randfn(0, 4), randfn(0, 4))
 
 
 func _ready() -> void:
 	var tween := create_tween()
 	tween.tween_interval(LIFETIME * randf_range(0.8, 1.2))
-	tween.tween_property(get_child(0), "scale", Vector3.ONE * 0.01, 0.6)
+	tween.tween_property(get_child(0), "scale", Vector3.ONE * 0.01, 1.4).set_trans(Tween.TRANS_SINE)
 	tween.tween_callback(queue_free)
