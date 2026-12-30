@@ -10,6 +10,7 @@ uniform float wind = 0.035;
 
 varying vec3 tint;
 varying float bend;
+varying vec3 petal;
 
 void vertex() {
 	vec3 place = MODEL_MATRIX[3].xyz;
@@ -24,12 +25,17 @@ void vertex() {
 	VERTEX += transpose(mat3(MODEL_MATRIX)) * move * UV.y * UV.y;
 	bend = clamp(push, 0.0, 1.0);
 	float each = 0.85 + 0.3 * fract(sin(dot(place.xz, vec2(12.99, 78.23))) * 437.5);
+	// Соседние цветы одного вида: цвет держится на пятне в пару метров.
+	float kind = fract(texture(world_noise, place.xz * 0.045 + 0.13).g * 7.0 + 0.12 * each);
+	petal = kind < 0.3 ? vec3(0.8, 0.78, 0.7) : (kind < 0.55 ? vec3(0.8, 0.5, 0.05) : (kind < 0.8 ? vec3(0.16, 0.2, 0.62) : vec3(0.62, 0.05, 0.06)));
+	petal *= sun_through_clouds(place) * each;
 	tint = meadow_tint(place.xz) * each * sun_through_clouds(place);
 }
 
 void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	vec3 color = mix(root_color, tip_color * (1.0 + 0.3 * bend), UV.y) * tint;
+	color = mix(petal * smoothstep(0.88, 0.97, UV.y) + vec3(0.25, 0.16, 0.01) * smoothstep(0.96, 0.92, UV.y), color, COLOR.r);
 	ALBEDO = color * mix(1.0, 0.7, wetness);
 	ROUGHNESS = 1.0;
 	// Против солнца кончики светятся насквозь.

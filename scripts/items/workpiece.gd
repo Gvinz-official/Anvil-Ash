@@ -63,7 +63,11 @@ var burn: float = 0.0
 ## Лишняя деформация уже готовых зон.
 var overwork: float = 0.0
 var is_melted: bool = false
-var is_cracked: bool = false
+var is_cracked: bool = false:
+	set(value):
+		if value and not is_cracked and is_node_ready():
+			_show_crack.call_deferred()
+		is_cracked = value
 var is_quenched: bool = false
 var is_tempered: bool = false
 var is_assembled: bool = false
@@ -508,6 +512,36 @@ func _rebuild_mesh() -> void:
 	_mesh.mesh = _builder.build(recipe.shape, zones)
 	_mesh.material_override = _material
 	_show_nail_holes()
+
+
+## Лопнувшее изделие лежит кусками, которые едва держатся вместе; мелкий осколок отлетает.
+func _show_crack() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var pieces := Fracture.shatter(_mesh.mesh, 6, rng)
+	if pieces.size() < 2:
+		return
+	pieces.sort_custom(func(a: Fracture.Piece, b: Fracture.Piece) -> bool: return a.volume > b.volume)
+	if pieces.size() > 3 and is_inside_tree():
+		var chips: Array[Fracture.Piece] = [pieces.pop_back()]
+		Debris.burst(_get_debris_parent(), chips, _mesh.global_transform, _material.duplicate(), global_position, 1.6)
+	var tool := SurfaceTool.new()
+	for piece in pieces:
+		var turn := Basis.from_euler(Vector3(0.0, randfn(0.0, 0.05), 0.0))
+		tool.append_from(piece.mesh, 0, Transform3D(turn, piece.center + piece.center * Vector3(0.05, 0, 0.05)))
+	_mesh.mesh = tool.commit()
+
+
+## Брак разлетается на куски, когда его выбрасывают.
+func burst() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var pieces := Fracture.shatter(_builder.build(recipe.shape, zones), 9, rng)
+	Debris.burst(_get_debris_parent(), pieces, _mesh.global_transform, _material.duplicate(), global_position, 1.8)
+
+
+func _get_debris_parent() -> Node:
+	return get_tree().get_first_node_in_group("forge_world")
 
 
 func _show_nail_holes() -> void:

@@ -11,18 +11,31 @@
 size = Vector3(0.9, 0.8, 0.4)
 
 [sub_resource type="StandardMaterial3D" id="spark_mat"]
-albedo_color = Color(1, 0.7, 0.25, 1)
+albedo_color = Color(3.2, 1.25, 0.28, 1)
 shading_mode = 0
+vertex_color_use_as_albedo = true
 
 [sub_resource type="BoxMesh" id="spark_mesh"]
 material = SubResource("spark_mat")
-size = Vector3(0.007, 0.007, 0.007)
+size = Vector3(0.0035, 0.026, 0.0035)
+
+[sub_resource type="Gradient" id="spark_fade"]
+offsets = PackedFloat32Array(0, 0.35, 0.8, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 0.6, 0.35, 1, 0.5, 0.12, 0.04, 1, 0.08, 0.02, 0.01, 1)
+
+[sub_resource type="GradientTexture1D" id="spark_ramp"]
+gradient = SubResource("spark_fade")
 
 [sub_resource type="ParticleProcessMaterial" id="spark_p"]
+particle_flag_align_y = true
+color_ramp = SubResource("spark_ramp")
+collision_mode = 1
+collision_friction = 0.25
+collision_bounce = 0.45
 direction = Vector3(0, 1, 0)
 spread = 75.0
-initial_velocity_min = 1.2
-initial_velocity_max = 3.5
+initial_velocity_min = 1.0
+initial_velocity_max = 4.6
 gravity = Vector3(0, -9.8, 0)
 scale_min = 0.5
 scale_max = 1.2
@@ -86,8 +99,11 @@ material_override = SubResource("marker_mat")
 cast_shadow = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
 emitting = false
-amount = 48
-lifetime = 0.45
+amount = 150
+lifetime = 1.0
+randomness = 0.6
+collision_base_size = 0.004
+visibility_aabb = AABB(-4, -2, -4, 8, 6, 8)
 one_shot = true
 explosiveness = 0.95
 process_material = SubResource("spark_p")
@@ -103,6 +119,14 @@ one_shot = true
 explosiveness = 0.95
 process_material = SubResource("scale_p")
 draw_pass_1 = SubResource("scale_mesh")
+
+[node name="AnvilCollider" type="GPUParticlesCollisionBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
+size = Vector3(0.62, 0.16, 0.18)
+
+[node name="FloorCollider" type="GPUParticlesCollisionBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
+size = Vector3(9, 0.5, 7)
 
 [node name="HitSound" type="AudioStreamPlayer3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)

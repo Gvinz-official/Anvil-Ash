@@ -17,6 +17,7 @@ cloud_speed = 0.035
 cloud_shadow = 0.25
 contrast = 1.05
 saturation = 0.92
+mist = 0.7
 wind = 2.0
 lightning = true
 ambient_color = Color(0.62, 0.42, 0.45, 1)

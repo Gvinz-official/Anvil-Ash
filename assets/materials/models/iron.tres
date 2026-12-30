@@ -3,6 +3,7 @@
 [ext_resource type="Shader" path="res://assets/shaders/metal.gdshader" id="shader"]
 [ext_resource type="Texture2D" path="res://assets/textures/iron.png" id="tone"]
 [ext_resource type="Texture2D" path="res://assets/textures/iron_n.png" id="bump"]
+[ext_resource type="Texture2D" path="res://assets/textures/iron_orm.png" id="orm"]
 
 [resource]
 shader = ExtResource("shader")
@@ -12,3 +13,4 @@ shader_parameter/tiles = 2.2
 shader_parameter/bump = ExtResource("bump")
 shader_parameter/bump_scale = 0.9
 shader_parameter/roughness = 0.55
+shader_parameter/orm = ExtResource("orm")

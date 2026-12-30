@@ -211,6 +211,7 @@ func _update_strike(delta: float) -> void:
 
 ## Бьёт ближайшего врага перед собой, а полным замахом — всех, кого задел.
 func _land_strike() -> void:
+	get_tree().call_group("breakables", "hit_from", global_position, -global_basis.z, weapon.strike_reach)
 	var targets: Array[SortieSoldier] = []
 	for enemy: SortieSoldier in get_tree().get_nodes_in_group("sortie_enemies"):
 		var offset := (enemy.global_position - global_position) * Vector3(1, 0, 1)

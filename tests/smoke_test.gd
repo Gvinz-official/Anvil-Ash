@@ -59,6 +59,7 @@ func _ready() -> void:
 	await _test_full_cycle(player, stations)
 	_test_shop(player, stations)
 	_test_sky(world)
+	await _test_destruction(world, player)
 	_test_menus(world)
 	_test_village(world, player)
 	_test_errands(world, player, stations)
@@ -426,6 +427,39 @@ func _test_shop(player: Player, stations: Node) -> void:
 
 ## Распорядок, укрытие от непогоды, покупатель, зрители, приход и уход гостя.
 ## Меню: пункты, страницы, вопрос перед потерей прогресса, настройки.
+func _test_destruction(world: Node, player: Player) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	# Подкова изогнута: плоскость скола режет её в двух местах сразу.
+	var shoe: CraftRecipe = load("res://data/recipes/horseshoe.tres")
+	var done := PackedFloat32Array()
+	done.resize(shoe.hit_zones_count)
+	done.fill(1.0)
+	for mesh: Mesh in [BoxMesh.new(), ForgeMeshBuilder.new().build(shoe.shape, done)]:
+		var pieces := Fracture.shatter(mesh, 9, rng)
+		var total := 0.0
+		for piece in pieces:
+			total += piece.volume
+		_check(pieces.size() >= 5, "раскололось на %d кусков" % pieces.size())
+		_check(absf(total / Fracture.get_volume(mesh) - 1.0) < 0.01, "объём кусков равен целому")
+
+	for breakable_name: String in ["Pot", "Crate"]:
+		var thing: Breakable = world.get_node("Stations/" + breakable_name)
+		_check(thing.get_prompt(player) == "[ЛКМ] Разбить", "%s: подсказка" % breakable_name)
+		thing.hit_from(thing.global_position + Vector3(0, 0, 9), Vector3.FORWARD, 2.0)
+		_check(not thing.is_broken, "%s: издалека не достать" % breakable_name)
+		thing.hit_from(thing.global_position + Vector3(0, 0, 1), Vector3.FORWARD, 2.0)
+		_check(thing.is_broken and thing.get_prompt(player).is_empty(), "%s: разбит" % breakable_name)
+		_check(get_tree().get_node_count_in_group("debris") > 8, "%s: осколки" % breakable_name)
+		thing.restore()
+		_check(not thing.is_broken, "%s: наутро цел" % breakable_name)
+	for i in 90:
+		await get_tree().physics_frame
+	for body: Debris in get_tree().get_nodes_in_group("debris"):
+		_check(body.global_position.y > -0.1, "осколок лежит на земле")
+		body.queue_free()
+
+
 func _test_menus(world: Node) -> void:
 	var menu: MainMenu = world.get_node("MainMenu")
 	var items := menu.get_node("Column/Items")

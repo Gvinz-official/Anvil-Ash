@@ -66,9 +66,31 @@ def save(name, tone, height, slope):
     Image.fromarray((srgb * 255).round().astype(np.uint8), "L").save(OUT / f"{name}.png", optimize=True)
     gx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * slope
     gy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * slope
+    save_orm(name, tone, height)
     n = np.stack([-gx, gy, np.ones_like(gx)], -1)
     n /= np.linalg.norm(n, axis=-1, keepdims=True)
     Image.fromarray(((n * 0.5 + 0.5) * 255).round().astype(np.uint8), "RGB").save(OUT / f"{name}_n.png", optimize=True)
+
+
+def blur(a, radius):
+    """Бесшовное гауссово размытие."""
+    return np.fft.ifft2(np.fft.fft2(a) * np.exp(-2 * (np.pi * radius / N) ** 2 * (FX ** 2 + FY ** 2))).real
+
+
+# Насколько глубоки впадины: у штукатурки и стали почти плоско.
+CAVITY = {"plaster": 0.35, "steel": 0.3, "skin": 0.4, "ground": 0.5, "stone": 0.55, "iron": 0.35}
+
+
+def save_orm(name, tone, height):
+    """Карта PBR: R — затенение впадин, G — шероховатость (0.5 — как в материале), B — высота."""
+    low, high = np.percentile(height, (0.5, 99.5))
+    level = np.clip((height - low) / (high - low), 0, 1)
+    hollow = sum(np.clip(blur(level, r) - level, 0, 1) for r in (4, 14, 40))
+    occlusion = np.clip(1 - 1.5 * CAVITY.get(name, 1.0) * hollow, 0.25, 1)
+    # Выступы и светлое затёрты до блеска, во впадинах грязь.
+    rough = np.clip(0.5 - 0.13 * norm(level - blur(level, 30)) - 0.1 * norm(tone), 0, 1)
+    image = np.stack([occlusion, rough, level], -1)
+    Image.fromarray((image * 255).round().astype(np.uint8), "RGB").save(OUT / f"{name}_orm.png", optimize=True)
 
 
 def save_world_noise():

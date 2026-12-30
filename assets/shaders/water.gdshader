@@ -9,5 +9,7 @@ void fragment() {
 	NORMAL = normal;
 	ALBEDO = tint.rgb;
 	ROUGHNESS = gloss;
+	// Небо уже отражено ниже, вместе с рябью.
+	SPECULAR = 0.0;
 	EMISSION = water_reflection(normal, VIEW, INV_VIEW_MATRIX) * mix(0.12, 1.0, fresnel);
 }

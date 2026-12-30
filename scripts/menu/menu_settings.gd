@@ -15,7 +15,7 @@ func _ready() -> void:
 	_add_slider("Общая громкость", GameState, &"volume", 0.0, 1.0, 0.05, _percent)
 	_add_slider("Музыка", Music, &"volume", 0.0, 1.0, 0.05, _percent)
 	_add_heading("Изображение")
-	_add_choice("Качество графики", Graphics, &"quality", ["Низкое", "Среднее", "Высокое"])
+	_add_choice("Качество графики", Graphics, &"quality", ["Низкое", "Среднее", "Высокое", "Ультра"])
 	_add_slider("Чёткость картинки", Graphics, &"render_scale", 0.5, 1.0, 0.05, _percent)
 	_add_slider("Угол обзора", GameState, &"fov", 60.0, 100.0, 1.0, func(v: float) -> String: return "%d°" % v)
 	_add_toggle("Полный экран", Graphics, &"fullscreen")

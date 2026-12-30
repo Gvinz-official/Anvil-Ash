@@ -31,6 +31,9 @@ SURFACES = {
     "leaf": ("ground", 1.0, 0.7), "leaf_light": ("ground", 1.0, 0.7),
 }
 TEXTURE_MEAN = 0.8
+# Глубина рельефа в метрах: её рисует рейтрейсинг по карте высот в surface.gdshader.
+RELIEF = {"stone": 0.013, "stone_dark": 0.013, "stone_light": 0.011, "brick": 0.012, "roof": 0.014, "wood": 0.006, "wood_dark": 0.007,
+          "wood_light": 0.005, "plaster": 0.008, "dirt": 0.028, "straw": 0.008}
 # Шейдер материала и его особые параметры; остальные остаются обычными StandardMaterial3D.
 SHADERS = {
     **{name: ("metal", {}) for name in ("iron", "steel", "gold")},
@@ -645,9 +648,11 @@ def write_material(name):
     if texture:
         image, scale, bump = texture
         head = [f'[ext_resource type="Texture2D" path="res://assets/textures/{image}.png" id="tone"]',
-                f'[ext_resource type="Texture2D" path="res://assets/textures/{image}_n.png" id="bump"]', ""]
+                f'[ext_resource type="Texture2D" path="res://assets/textures/{image}_n.png" id="bump"]',
+                f'[ext_resource type="Texture2D" path="res://assets/textures/{image}_orm.png" id="orm"]', ""]
         body += ['albedo_texture = ExtResource("tone")', "normal_enabled = true", f"normal_scale = {bump}", 'normal_texture = ExtResource("bump")',
-                 f"uv1_scale = Vector3({scale}, {scale}, 1)", "texture_filter = 5"]
+                 f"uv1_scale = Vector3({scale}, {scale}, 1)", "texture_filter = 5",
+                 "ao_enabled = true", 'ao_texture = ExtResource("orm")', "ao_texture_channel = 0"]
     if name in SHADERS:
         write_shader_material(name, dict(line.split(" = ", 1) for line in body if " = " in line), texture)
         return
@@ -668,6 +673,11 @@ def write_shader_material(name, props, texture):
         if shader in ("surface", "cloth", "skin", "metal"):
             head += [f'[ext_resource type="Texture2D" path="res://assets/textures/{image}_n.png" id="bump"]']
             values.update(bump='ExtResource("bump")', bump_scale=float(bump), roughness=float(props["roughness"]))
+        if shader in ("surface", "metal"):
+            head += [f'[ext_resource type="Texture2D" path="res://assets/textures/{image}_orm.png" id="orm"]']
+            values["orm"] = 'ExtResource("orm")'
+        if name in RELIEF:
+            values["relief_depth"] = RELIEF[name]
     if shader in ("hair", "branch"):
         image = {"hair": "hair", "thatch": "hair", "spruce": "spruce"}.get(name, "twig")
         head += [f'[ext_resource type="Texture2D" path="res://assets/textures/{image}.png" id="strands"]']

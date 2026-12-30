@@ -12,6 +12,8 @@ const BLADES := 6
 @export var clearings: PackedVector3Array = []
 @export var count := 22000
 
+var _flowers := MultiMeshInstance3D.new()
+
 
 func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -32,13 +34,36 @@ func _ready() -> void:
 	multimesh.instance_count = spots.size()
 	for i in spots.size():
 		multimesh.set_instance_transform(i, spots[i])
+	_add_flowers(rng)
 	Graphics.changed.connect(_apply_quality)
 	_apply_quality()
 
 
 ## Пучки стоят в случайном порядке, поэтому хвост списка можно просто не рисовать.
 func _apply_quality() -> void:
-	multimesh.visible_instance_count = int(multimesh.instance_count * Graphics.grass_density())
+	for patch: MultiMesh in [multimesh, _flowers.multimesh]:
+		patch.visible_instance_count = int(patch.instance_count * Graphics.grass_density())
+
+
+## Полевые цветы растут куртинами среди травы; цвет выбирает шейдер по месту.
+func _add_flowers(rng: RandomNumberGenerator) -> void:
+	var patches := FastNoiseLite.new()
+	patches.frequency = 0.16
+	var spots: Array[Transform3D] = []
+	for i in multimesh.instance_count / 5:
+		var spot := multimesh.get_instance_transform(rng.randi_range(0, multimesh.instance_count - 1))
+		if patches.get_noise_2d(spot.origin.x, spot.origin.z) > rng.randf_range(0.1, 0.5):
+			spot.origin += Vector3(rng.randf_range(-0.1, 0.1), 0.0, rng.randf_range(-0.1, 0.1))
+			spots.append(spot)
+	_flowers.multimesh = MultiMesh.new()
+	_flowers.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	_flowers.multimesh.mesh = _build_flower(rng)
+	_flowers.multimesh.instance_count = spots.size()
+	for i in spots.size():
+		_flowers.multimesh.set_instance_transform(i, spots[i])
+	_flowers.material_override = material_override
+	_flowers.cast_shadow = cast_shadow
+	add_child(_flowers)
 
 
 func _is_free(spot: Vector2) -> bool:
@@ -74,3 +99,32 @@ func _build_tuft(rng: RandomNumberGenerator) -> ArrayMesh:
 			tool.set_uv(Vector2(0.0, row.y / height))
 			tool.add_vertex(root + turn * Vector3(row.x * corner.y, row.y, row.z))
 	return tool.commit()
+
+
+## Три цветка на одном пучке. Красный канал вершин: 1 — стебель, 0 — лепесток.
+func _build_flower(rng: RandomNumberGenerator) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 3:
+		var root := Vector3(rng.randf_range(-0.07, 0.07), 0.0, rng.randf_range(-0.07, 0.07))
+		var height := rng.randf_range(0.13, 0.22)
+		var top := root + Vector3(rng.randf_range(-0.03, 0.03), height, rng.randf_range(-0.03, 0.03))
+		for side: Vector3 in [Vector3(0.0025, 0, 0), Vector3(0, 0, 0.0025)]:
+			_add_triangle(tool, [root - side, root + side, top], [0.0, 0.0, 0.9], 1.0)
+		var tilt := Basis(Vector3(rng.randf(), 0, rng.randf()).normalized(), rng.randf_range(0.1, 0.6))
+		for petal in 6:
+			var turn := tilt * Basis(Vector3.UP, petal / 6.0 * TAU)
+			var tip := turn * Vector3(0.0, 0.006, 0.022)
+			var wing := turn * Vector3(0.008, 0.004, 0.013)
+			var other := turn * Vector3(-0.008, 0.004, 0.013)
+			_add_triangle(tool, [top, top + wing, top + tip], [0.92, 0.96, 1.0], 0.0)
+			_add_triangle(tool, [top, top + tip, top + other], [0.92, 1.0, 0.96], 0.0)
+	return tool.commit()
+
+
+func _add_triangle(tool: SurfaceTool, points: Array, heights: Array, stem: float) -> void:
+	for k in 3:
+		tool.set_normal(Vector3.UP)
+		tool.set_uv(Vector2(0.0, heights[k]))
+		tool.set_color(Color(stem, 0.0, 0.0))
+		tool.add_vertex(points[k])

@@ -41,6 +41,8 @@ enum StreetLife { BUSY, INDOORS, GATHERED }
 @export var saturation: float = 1.0
 
 @export_group("Погода и звук")
+## Стелющийся туман, 0..1.
+@export_range(0.0, 1.0) var mist: float = 0.0
 @export var wind: float = 1.0
 ## Молнии в облаках и дальний гром.
 @export var lightning: bool = false

@@ -1013,3 +1013,25 @@ def bout_ring(name):
                 with m.flutter(lambda p: np.linalg.norm(p - (m._origin + m._basis @ vec(0.2, -0.09, 0)), axis=1) / 0.3):
                     m.sheet(lambda u, v: (0.2 + (u - 0.5) * 0.2 * (1 - 0.65 * v ** 2), -0.088 - 0.29 * v, 0.03 * v + 0.012 * np.sin(u * 9 + v * 3)), 12, 18, ("cloth_red", "cloth_blue")[m.rng.integers(2)])
     return m
+
+
+@builder
+def far_spruce(name):
+    """Ель для дальнего леса: мало граней, один меш."""
+    m = Model(name, 241)
+    m.cylinder(0.14, 1.6, (0, 0.6, 0), mat="wood_dark", n=5, bevel=0)
+    for k in range(5):
+        t = k / 4
+        spruce_tier(m, 1.75 * (1.05 - 0.78 * t), 2.0, (0, 1.75 + 1.05 * k, 0), 8 - k)
+    return m
+
+
+@builder
+def far_oak(name):
+    """Лиственное дерево для дальнего леса."""
+    m = Model(name, 243)
+    m.cylinder(0.17, 2.2, (0, 0.9, 0), mat="wood_dark", n=5, bevel=0)
+    for x, y, z, r in ((0, 3.1, 0, 1.35), (0.9, 2.5, 0.3, 0.95), (-0.8, 2.6, 0.5, 0.95), (-0.1, 2.5, -0.9, 0.9)):
+        blob(m, r * 0.8, (x, y, z), "leaf_light", levels=1)
+        leaves(m, r * 0.8, (x, y, z), "leaf_light", 34, 0.42)
+    return m

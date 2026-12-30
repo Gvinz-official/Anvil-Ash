@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/textures/leather.png" id="tone"]
 [ext_resource type="Texture2D" path="res://assets/textures/leather_n.png" id="bump"]
+[ext_resource type="Texture2D" path="res://assets/textures/leather_orm.png" id="orm"]
 
 [resource]
 albedo_color = Color(0.4583, 0.2634, 0.1594, 1)
@@ -14,3 +15,6 @@ normal_scale = 0.7
 normal_texture = ExtResource("bump")
 uv1_scale = Vector3(7.0, 7.0, 1)
 texture_filter = 5
+ao_enabled = true
+ao_texture = ExtResource("orm")
+ao_texture_channel = 0

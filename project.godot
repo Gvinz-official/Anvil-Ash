@@ -197,6 +197,14 @@ sky_detail={
 "type": "float",
 "value": 1.0
 }
+mist={
+"type": "float",
+"value": 0.0
+}
+relief_quality={
+"type": "float",
+"value": 1.0
+}
 sky_srgb={
 "type": "float",
 "value": 0.0

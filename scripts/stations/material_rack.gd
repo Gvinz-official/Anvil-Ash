@@ -17,6 +17,8 @@ func get_prompt(player: Player) -> String:
 
 func interact(player: Player) -> void:
 	if player.carried:
+		if player.carried.is_scrap():
+			player.carried.burst()
 		player.release().queue_free()
 	elif GameState.active_order and not _is_legend_taken():
 		if GameState.active_order == GameState.LEGEND_ORDER:

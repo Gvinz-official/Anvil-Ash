@@ -4,6 +4,9 @@ extends Node
 
 signal preset_applied(preset: AtmospherePreset)
 
+const SKY := preload("res://assets/shaders/sky.gdshader")
+## В режиме совместимости не компилируется, поэтому загружается только при нужде.
+const VOLUMETRIC_SKY := "res://assets/shaders/sky_volumetric.gdshader"
 const RAIN_START := 11.4
 
 @export var default_preset: AtmospherePreset
@@ -52,10 +55,14 @@ func _process(delta: float) -> void:
 	var player: Node3D = get_tree().get_first_node_in_group("player")
 	if player:
 		_set_global("player_position", player.global_position)
-		# Дождь идёт вокруг игрока, но не ближе стены кузницы.
+		# Дождь идёт вокруг игрока.
 		if _rain.emitting:
 			_rain.position.x = player.global_position.x
-			_rain.position.z = maxf(player.global_position.z, RAIN_START)
+			# Крыши останавливают капли сами, но карта высот для частиц есть не везде.
+			_rain.position.z = (
+				player.global_position.z if RenderingServer.get_rendering_device()
+				else maxf(player.global_position.z, RAIN_START)
+			)
 	_update_lightning(delta)
 
 
@@ -96,6 +103,7 @@ func _get_look(preset: AtmospherePreset) -> Dictionary:
 		"fire_glow": 1.0 if preset.siege else 0.0,
 		"wetness": 1.0 if preset.rain else 0.0,
 		"wind_strength": preset.wind,
+		"mist": preset.mist,
 		"lamp_level": 1.0 - smoothstep(0.5, 1.1, preset.sun_energy),
 	}
 
@@ -137,7 +145,11 @@ func _apply_quality() -> void:
 	Graphics.setup_environment(_environment)
 	Graphics.setup_sun(_sun)
 	_set_global("sky_srgb", 1.0 if RenderingServer.get_rendering_device() == null else 0.0)
-	_set_global("sky_detail", 0.0 if Graphics.quality == Graphics.Quality.LOW else 1.0)
+	(_environment.sky.sky_material as ShaderMaterial).shader = (
+		load(VOLUMETRIC_SKY) if is_forward and Graphics.quality >= Graphics.Quality.HIGH else SKY
+	)
+	_set_global("sky_detail", float(Graphics.quality if is_forward else mini(Graphics.quality, 1)))
+	_set_global("relief_quality", float(maxi(Graphics.quality - 1, 0)) if is_forward else 0.0)
 
 
 func apply_preset(preset: AtmospherePreset, duration: float = transition_time) -> void:

@@ -3,6 +3,7 @@
 [ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="shader"]
 [ext_resource type="Texture2D" path="res://assets/textures/ground.png" id="tone"]
 [ext_resource type="Texture2D" path="res://assets/textures/ground_n.png" id="bump"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground_orm.png" id="orm"]
 
 [resource]
 shader = ExtResource("shader")
@@ -12,4 +13,6 @@ shader_parameter/tiles = 0.6
 shader_parameter/bump = ExtResource("bump")
 shader_parameter/bump_scale = 1.0
 shader_parameter/roughness = 1.0
+shader_parameter/orm = ExtResource("orm")
+shader_parameter/relief_depth = 0.028
 shader_parameter/puddles = 1.0
