@@ -1,5 +1,6 @@
 [gd_scene load_steps=5 format=3]
 
+[ext_resource type="Script" path="res://scripts/people/crowd_agent.gd" id="crowd"]
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="script"]
 [ext_resource type="Script" path="res://scripts/player/errand_hand.gd" id="errand_hand"]
 [ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="hud"]
@@ -37,3 +38,7 @@ script = ExtResource("errand_hand")
 volume_db = -8.0
 
 [node name="HUD" parent="." instance=ExtResource("hud")]
+
+[node name="Agent" type="Node" parent="."]
+script = ExtResource("crowd")
+radius = 0.4

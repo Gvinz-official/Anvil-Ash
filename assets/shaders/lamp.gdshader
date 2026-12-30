@@ -17,7 +17,7 @@ void fragment() {
 	float open_air = outside(world);
 	float lit = mix(1.0, lamp_level, open_air);
 	float flicker = 0.93 + 0.07 * sin(TIME * 6.0 + dot(floor(world.xz * 0.7), vec2(3.7, 5.1))) * sin(TIME * 2.3);
-	float fresnel = 0.05 + 0.95 * pow(1.0 - max(dot(NORMAL, VIEW), 0.0), 5.0);
+	float fresnel = 0.05 + 0.95 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
 	vec3 bounce = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 	vec3 glass = sky_reflection(normalize(bounce + vec3(0.0, 0.2, 0.0)));
 	ALBEDO = mix(vec3(0.05, 0.07, 0.09), albedo.rgb * COLOR.rgb, lit);

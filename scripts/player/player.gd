@@ -27,6 +27,8 @@ var _was_captured := false
 
 @onready var _camera: Camera3D = $Camera
 @onready var _ray: RayCast3D = $Camera/InteractRay
+## Жители видят, куда идёт игрок, и обходят его.
+@onready var _agent: CrowdAgent = $Agent
 @onready var _carry_slot: Marker3D = $Camera/CarrySlot
 @onready var _errand_hand: ErrandHand = $Camera/ErrandHand
 @onready var _tongs: Node3D = $Camera/CarrySlot/Tongs
@@ -81,6 +83,7 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	move_and_slide()
+	_agent.tell(global_position, velocity * Vector3(1, 0, 1), speed, false)
 	_update_steps(delta)
 	_update_target(delta)
 

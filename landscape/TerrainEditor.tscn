@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://landscape/editor.gd" id="script"]
+[ext_resource type="Terrain3DMaterial" path="res://landscape/source/material.tres" id="material"]
+[ext_resource type="Terrain3DAssets" path="res://landscape/source/assets.tres" id="assets"]
+
+[node name="TerrainEditor" type="Terrain3D"]
+region_size = 256
+vertex_spacing = 2.0
+data_directory = "res://landscape/source"
+material = ExtResource("material")
+assets = ExtResource("assets")
+script = ExtResource("script")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.8, 0.5, 0)

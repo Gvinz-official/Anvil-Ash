@@ -451,6 +451,8 @@ func _test_destruction(world: Node, player: Player) -> void:
 		thing.hit_from(thing.global_position + Vector3(0, 0, 1), Vector3.FORWARD, 2.0)
 		_check(thing.is_broken and thing.get_prompt(player).is_empty(), "%s: разбит" % breakable_name)
 		_check(get_tree().get_node_count_in_group("debris") > 8, "%s: осколки" % breakable_name)
+		if thing.kind == Breakable.Kind.CRATE:
+			await _test_loose(world, player, thing)
 		thing.restore()
 		_check(not thing.is_broken, "%s: наутро цел" % breakable_name)
 	for i in 90:
@@ -458,6 +460,33 @@ func _test_destruction(world: Node, player: Player) -> void:
 	for body: Debris in get_tree().get_nodes_in_group("debris"):
 		_check(body.global_position.y > -0.1, "осколок лежит на земле")
 		body.queue_free()
+
+
+## Яблоки из ящика лежат на земле, ведро откатывается от ноги, горы стоят вдалеке.
+func _test_loose(world: Node, player: Player, crate: Breakable) -> void:
+	_check(ProjectSettings.get_setting("physics/3d/physics_engine") == "Jolt Physics", "физику считает Jolt")
+	for i in 150:
+		await get_tree().physics_frame
+	var apples := crate._apples
+	_check(apples.size() == Breakable.APPLES, "из ящика высыпались яблоки")
+	for apple in apples:
+		_check(absf(apple.global_position.y - 0.037) < 0.45 and apple.linear_velocity.length() < 1.5, "яблоко улеглось")
+	var bucket: LooseProp = world.get_node("Stations/LooseBucket")
+	var place := bucket.global_position
+	_check(absf(place.y - 0.135) < 0.02, "ведро стоит на земле")
+	var rest := player.global_position
+	player.global_position = place + Vector3(0, -0.1, 0.8)
+	player.rotation.y = 0.0
+	Input.action_press("move_forward")
+	for i in 25:
+		await get_tree().physics_frame
+	Input.action_release("move_forward")
+	_check(bucket.global_position.distance_to(place) > 0.15, "ведро отлетает от ноги")
+	player.global_position = rest
+	bucket._go_home()
+	var landscape: Landscape = world.get_node("Landscape")
+	_check(landscape.get_ground(Vector2(0, 10)) < 0.0 and landscape.get_ground(Vector2(-300, -300)) > 15.0, "двор ровный, вдали горы")
+	_check(landscape.get_child_count() == 64, "рельеф запечён")
 
 
 func _test_menus(world: Node) -> void:

@@ -1,0 +1,24 @@
+[gd_resource type="Terrain3DAssets" format=3]
+
+[ext_resource type="Texture2D" path="res://landscape/textures/grass_alb.png" id="1_n3kvo"]
+[ext_resource type="Texture2D" path="res://landscape/textures/grass_nrm.png" id="2_5bybr"]
+[ext_resource type="Texture2D" path="res://landscape/textures/rock_alb.png" id="3_iy7nq"]
+[ext_resource type="Texture2D" path="res://landscape/textures/rock_nrm.png" id="4_2e2u5"]
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_endwn"]
+name = "grass"
+albedo_texture = ExtResource("1_n3kvo")
+normal_texture = ExtResource("2_5bybr")
+uv_scale = 0.09
+detiling_rotation = 0.1
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_ee1ll"]
+name = "rock"
+id = 1
+albedo_texture = ExtResource("3_iy7nq")
+normal_texture = ExtResource("4_2e2u5")
+uv_scale = 0.035
+detiling_rotation = 0.1
+
+[resource]
+texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_endwn"), SubResource("Terrain3DTextureAsset_ee1ll")])

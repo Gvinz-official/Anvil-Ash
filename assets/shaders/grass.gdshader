@@ -5,7 +5,7 @@ render_mode cull_disabled, specular_disabled;
 #include "world.gdshaderinc"
 
 uniform vec3 root_color : source_color = vec3(0.13, 0.25, 0.07);
-uniform vec3 tip_color : source_color = vec3(0.23, 0.38, 0.1);
+uniform vec3 tip_color : source_color = vec3(0.31, 0.46, 0.15);
 uniform float wind = 0.035;
 
 varying vec3 tint;

@@ -191,15 +191,6 @@ func set_dark(dark: bool) -> void:
 		_lantern.visible = dark
 
 
-func _get_sidestep() -> Vector3:
-	var ahead := (_points[0] - global_position) * Vector3(1, 0, 1)
-	if ahead.length() < 1.0 or VillageMap.get_house(spot) >= 0:
-		return Vector3.ZERO
-	if village.find_obstacle(self, ahead.normalized()) == null:
-		return Vector3.ZERO
-	return ahead.cross(Vector3.UP) * 0.6
-
-
 ## Внутри дома никого не видно, но время идёт.
 func _process(delta: float) -> void:
 	if not visible and not get_tree().paused and village.is_visible_in_tree():

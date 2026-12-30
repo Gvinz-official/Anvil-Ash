@@ -70,7 +70,7 @@ void fragment() {
 			normal = normalize(normal + (VIEW_MATRIX * vec4(slope.x, 0.0, slope.y, 0.0)).xyz * pool);
 			NORMAL = normal;
 		}
-		float fresnel = 0.03 + 0.97 * pow(1.0 - max(dot(normal, VIEW), 0.0), 5.0);
+		float fresnel = 0.03 + 0.97 * pow(1.0 - clamp(dot(normal, VIEW), 0.0, 1.0), 5.0);
 		vec3 bounce = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, normal), 0.0)).xyz;
 		EMISSION = sky_reflection(bounce) * fresnel * mix(0.12 * wet * flatness, 0.9, pool);
 	}

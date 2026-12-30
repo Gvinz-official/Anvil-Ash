@@ -5,7 +5,7 @@ config_version=5
 config/name="Anvil & Ash"
 config/version="0.9"
 run/main_scene="res://scenes/ForgeWorld.tscn"
-config/features=PackedStringArray("4.3", "Forward Plus")
+config/features=PackedStringArray("4.7", "Forward Plus")
 boot_splash/bg_color=Color(0.02, 0.013, 0.01, 1)
 boot_splash/show_image=false
 config/icon="res://assets/ui/icon.png"
@@ -85,6 +85,7 @@ strike={
 3d_physics/layer_2="station"
 3d_physics/layer_4="fighters"
 3d_physics/layer_5="allies"
+3d_physics/layer_6="loose"
 
 [importer_defaults]
 
@@ -209,3 +210,16 @@ sky_srgb={
 "type": "float",
 "value": 0.0
 }
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/terrain_3d/plugin.cfg")
+
+[navigation]
+
+3d/default_cell_size=0.1
+3d/default_cell_height=0.1
+
+[physics]
+
+3d/physics_engine="Jolt Physics"

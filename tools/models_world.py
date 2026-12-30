@@ -618,7 +618,7 @@ def yard(name):
     m = Model(name, 223)
     items, groups = read_layout("Yard")
     m.part("Ground")
-    ground(m, 80, 2.5, -0.012, "grass")
+    ground(m, 45, 2.5, -0.012, "grass")
     m.part("Yard")
     arena = next(i for i in items if i.name == "Arena")
     patch(m, 2.65, (arena.pos[0], 0, arena.pos[2]), "dirt", 0.02, 26, 0.07)
@@ -695,9 +695,8 @@ def yard(name):
                     m.extrude([(-0.1, -0.13), (0.1, -0.13), (0.085, -0.1), (0.035, -0.07), (0.04, 0.0), (0.13, 0.03), (0.13, 0.09), (-0.11, 0.09), (-0.21, 0.08), (-0.11, 0.03), (-0.04, 0.0), (-0.035, -0.07), (-0.085, -0.1)],
                               0.02, "iron", 0.005, tint=1.1)
         elif name_ in ("Hill", "CastleHill"):
-            m.part("Hills")
-            r, h = item.shape["radius"], item.shape["height"] / 2
-            blob(m, (r, h, r), item.pos, item.mat, 0.05, 3, 3.0, 0.2)
+            # Холмы лепит landscape/generate.gd.
+            continue
     m.part("Castle")
     castle(m, items)
     m.part("Yard")

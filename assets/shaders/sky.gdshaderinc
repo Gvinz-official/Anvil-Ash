@@ -81,17 +81,45 @@ vec3 meteor(vec3 dir, float seed, float time) {
 	return (mix(vec3(0.35, 0.55, 1.0), vec3(1.0, 0.95, 0.85), tail) * line * 2.5 + vec3(1.0, 0.95, 0.9) * head * 3.0) * fade;
 }
 
+// Сияние: занавеси света над северным горизонтом. Нижняя кромка вьётся и видна чётко,
+// вверх уходят мягкие лучи: снизу зелёные, выше бирюзовые и фиолетовые.
 vec3 aurora_light(vec3 dir, float time) {
-	vec3 sum = vec3(0.0);
-	for (int i = 0; i < 6; i++) {
-		float height = 0.55 + float(i) * 0.1;
-		vec2 p = dir.xz / max(dir.y, 0.08) * height;
-		float fold = texture(world_noise, vec2(p.x * 0.055 + time * 0.0035, p.y * 0.022)).r;
-		float ribbon = smoothstep(0.055, 0.0, abs(fold - 0.52));
-		float rays = 0.55 + 0.45 * texture(world_noise, vec2(p.x * 0.6 + time * 0.01, 0.3)).g;
-		sum += mix(vec3(0.1, 0.75, 0.5), vec3(0.45, 0.25, 0.9), float(i) / 5.0) * ribbon * rays;
+	// 0 — на замок; за спиной игрока сияния нет, там же прячется шов развёртки.
+	float turn = atan(dir.x, dir.z);
+	float height = asin(clamp(dir.y, -1.0, 1.0));
+	float open_side = smoothstep(2.3, 1.1, abs(turn + 0.15));
+	if (open_side < 0.001 || height < 0.02) {
+		return vec3(0.0);
 	}
-	return sum / 6.0 * smoothstep(0.05, 0.3, dir.y) * smoothstep(0.95, 0.55, dir.y);
+	vec3 sum = vec3(0.0);
+	for (int i = 0; i < 3; i++) {
+		float k = float(i);
+		float drift = time * (0.0016 + 0.0007 * k);
+		// Крупный изгиб полосы, на нём — складки ткани.
+		float bend = texture(world_noise, vec2(turn * 0.11 + k * 0.31 + drift, 0.17 + k * 0.23)).r - 0.5;
+		float folds = sin(turn * (7.0 + 2.0 * k) + bend * 16.0 + time * 0.11 + k * 2.0);
+		float hem = 0.3 + 0.2 * k + bend * 0.32 + folds * 0.016;
+		float tall = 0.34 + 0.16 * (texture(world_noise, vec2(turn * 0.16 - drift, 0.61 + k * 0.13)).g - 0.5) * 2.0;
+		float level = (height - hem) / tall;
+		float veil = smoothstep(-0.07, 0.05, level) * exp(-max(level, 0.0) * 2.3) * smoothstep(1.7, 0.5, level);
+		if (veil < 0.002) {
+			continue;
+		}
+		// Лучи тонкие у кромки и расплываются кверху.
+		float across = turn + folds * 0.012;
+		float fine = texture(world_noise, vec2(across * 0.9 + drift * 3.0, 0.37 + k * 0.2 + level * 0.012)).g;
+		float broad = texture(world_noise, vec2(across * 0.31 - drift * 2.0, 0.83 - k * 0.2)).r;
+		float rays = mix(smoothstep(0.25, 0.8, fine), 0.5, clamp(level * 0.6, 0.0, 0.7)) * smoothstep(0.36, 0.7, broad);
+		// Там, где складка повёрнута ребром, света на пути больше.
+		rays *= 0.75 + 0.35 * folds;
+		vec3 tint = mix(vec3(0.16, 0.95, 0.5), vec3(0.12, 0.6, 0.72), smoothstep(0.05, 0.4, level));
+		tint = mix(tint, vec3(0.62, 0.22, 0.95), smoothstep(0.28, 0.85, level));
+		sum += tint * veil * rays * (1.0 - 0.25 * k);
+	}
+	// Рассеянное свечение связывает занавеси.
+	float blush = exp(-pow((height - 0.5) * 2.6, 2.0));
+	sum += vec3(0.02, 0.05, 0.06) * blush;
+	return sum * open_side * smoothstep(0.03, 0.16, height) * 0.95;
 }
 
 #ifdef VOLUMETRIC
@@ -172,7 +200,7 @@ void sky() {
 #endif
 	if (AT_CUBEMAP_PASS) {
 		// Этим небом освещён весь мир: рассеянный свет и отражения. Солнце светит отдельно.
-		color += sun_tint * (pow(toward, 5.0) * 0.3 * pow(1.0 - up, 5.0) + pow(toward, 24.0) * 0.3) * (1.0 - 0.75 * moon);
+		color += sun_tint * (pow(toward, 5.0) * 0.3 * pow(max(1.0 - up, 0.0), 5.0) + pow(toward, 24.0) * 0.3) * (1.0 - 0.75 * moon);
 		if (dir.y > 0.012) {
 			float cover = cloud_density(dir.xz / (dir.y + 0.09) * 1.6) * smoothstep(0.012, 0.2, dir.y);
 			color = mix(color, mix(cloud_dark, cloud_light, 0.65), cover * 0.95);
@@ -181,7 +209,7 @@ void sky() {
 		COLOR = mix(color, soil, smoothstep(0.02, -0.08, dir.y)) + lightning * vec3(0.10, 0.11, 0.15);
 	} else {
 		// Свет солнца рассеивается у горизонта.
-		float low = pow(1.0 - up, 5.0);
+		float low = pow(max(1.0 - up, 0.0), 5.0);
 		color += sun_tint * (pow(toward, 5.0) * 0.32 * low + pow(toward, 48.0) * 0.3) * (1.0 - 0.75 * moon);
 
 		vec3 behind = vec3(0.0);

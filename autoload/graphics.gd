@@ -61,7 +61,7 @@ func setup_sun(sun: DirectionalLight3D) -> void:
 	sun.directional_shadow_max_distance = [30.0, 35.0, 55.0, 80.0][quality]
 	# Тень тем мягче, чем дальше предмет, который её бросает.
 	sun.light_angular_distance = 0.9 if quality >= Quality.HIGH else 0.0
-	sun.light_volumetric_fog_energy = 1.9
+	sun.light_volumetric_fog_energy = 0.8
 	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096, 8192][quality], true)
 	RenderingServer.directional_soft_shadow_filter_set_quality([
 		RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW,

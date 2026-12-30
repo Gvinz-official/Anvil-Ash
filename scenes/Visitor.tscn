@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/people/crowd_agent.gd" id="crowd"]
 [ext_resource type="Script" path="res://scripts/world/visitor.gd" id="script"]
 [ext_resource type="Script" path="res://scripts/people/person_rig.gd" id="rig"]
 [ext_resource type="PackedScene" path="res://assets/models/visitor_body.glb" id="body"]
@@ -17,6 +18,10 @@ script = ExtResource("script")
 [node name="Collision" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.875, 0)
 shape = SubResource("shape")
+
+[node name="Agent" type="Node" parent="."]
+script = ExtResource("crowd")
+radius = 0.32
 
 [node name="Figure" type="Node3D" parent="." node_paths=PackedStringArray("body")]
 script = ExtResource("rig")

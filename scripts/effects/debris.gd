@@ -2,8 +2,8 @@ class_name Debris
 extends RigidBody3D
 ## Осколок: летит, падает, лежит и через несколько секунд исчезает. Игроку и жителям не мешает.
 
-const LIFETIME := 7.0
-const LIMIT := 140
+const LIFETIME := 14.0
+const LIMIT := 240
 const WORLD_LAYER := 1
 
 

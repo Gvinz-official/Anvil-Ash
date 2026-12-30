@@ -12,6 +12,10 @@ extends MultiMeshInstance3D
 @export var seed_value := 7
 ## На столько центр холма ниже земли.
 @export var sunk := 1.0
+## Деревья стоят на рельефе Landscape, а не на эллипсоидах.
+@export var on_landscape := false
+
+const VILLAGE := Rect2(-31, -13, 62, 50)
 
 
 func _ready() -> void:
@@ -21,6 +25,7 @@ func _ready() -> void:
 	groves.seed = 3
 	groves.frequency = 0.07
 	var spots: Array[Transform3D] = []
+	var landscape := get_tree().get_first_node_in_group("landscape") as Landscape if on_landscape else null
 	for hill in hills:
 		var placed := 0
 		for attempt in per_hill * 6:
@@ -32,7 +37,12 @@ func _ready() -> void:
 			# Деревья стоят рощами, между ними поляны.
 			if groves.get_noise_2dv(at) < rng.randf_range(-0.12, 0.3):
 				continue
-			var y := (hill.w + sunk) * sqrt(1.0 - share * share) - sunk
+			var y := (hill.w + sunk) * sqrt(maxf(1.0 - share * share, 0.0)) - sunk
+			if landscape:
+				y = landscape.get_ground(at)
+				# На скалах и в деревне деревья не растут.
+				if VILLAGE.has_point(at) or landscape.get_steepness(at) > 0.75:
+					continue
 			if y < 0.1:
 				continue
 			placed += 1

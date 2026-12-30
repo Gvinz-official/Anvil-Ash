@@ -5,7 +5,7 @@ shader_type spatial;
 
 void fragment() {
 	vec3 normal = water_normal(NORMAL, VIEW_MATRIX, TIME);
-	float fresnel = 0.04 + 0.96 * pow(1.0 - max(dot(normal, VIEW), 0.0), 5.0);
+	float fresnel = 0.04 + 0.96 * pow(1.0 - clamp(dot(normal, VIEW), 0.0, 1.0), 5.0);
 	NORMAL = normal;
 	ALBEDO = tint.rgb;
 	ROUGHNESS = gloss;

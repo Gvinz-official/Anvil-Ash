@@ -13,7 +13,6 @@ const HOUSE_MODELS: Array[PackedScene] = [
 	preload("res://assets/models/cottage_4.glb"),
 ]
 const KNOCK := preload("res://assets/audio/wood_knock.wav")
-const OBSTACLE_DISTANCE := 1.2
 const RING_CENTER := Vector3(-1.5, 0, 12)
 const DOOR_TIME := 1.9
 const DOOR_ANGLE := -1.75
@@ -65,6 +64,33 @@ func _ready() -> void:
 	GameState.day_changed.connect(_settle.unbind(1))
 	GameState.send_buyer = send_buyer
 	Story.changed.connect(_on_story_changed)
+	_bake_ground.call_deferred()
+
+
+## Recast строит по стенам, заборам и станциям сетку, где можно ходить.
+func _bake_ground() -> void:
+	var ground := NavigationMesh.new()
+	ground.cell_size = 0.1
+	ground.cell_height = 0.1
+	ground.agent_radius = 0.3
+	ground.agent_height = 1.7
+	ground.agent_max_climb = 0.2
+	ground.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	ground.geometry_collision_mask = 1
+	ground.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_EXPLICIT
+	ground.geometry_source_group_name = "walls"
+	ground.filter_baking_aabb = AABB(Vector3(-32, -1, -12), Vector3(64, 3.5, 50))
+	for body in get_parent().find_children("*", "StaticBody3D", true, false):
+		if not body is Person and not body is Breakable:
+			body.add_to_group("walls")
+	var walls := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(ground, walls, self)
+	var region := NavigationRegion3D.new()
+	region.name = "Ground"
+	add_child(region)
+	NavigationServer3D.bake_from_source_geometry_data_async(
+		ground, walls, func() -> void: region.navigation_mesh = ground
+	)
 
 
 func _exit_tree() -> void:
@@ -162,17 +188,6 @@ func find_neighbor(villager: Villager, distance: float) -> Villager:
 			distance = gap
 			best = other
 	return best
-
-
-## Кто-то совсем близко на пути; с тем, кто идёт впереди в ту же сторону, не расходятся.
-func find_obstacle(villager: Villager, ahead: Vector3) -> Villager:
-	for other in villagers:
-		if other == villager or not other.visible:
-			continue
-		var gap := other.global_position - villager.global_position
-		if gap.length() < OBSTACLE_DISTANCE and gap.dot(ahead) > 0.0 and other.get_heading().dot(ahead) < 0.7:
-			return other
-	return null
 
 
 ## Отправляет к прилавку ближайшего свободного покупателя.

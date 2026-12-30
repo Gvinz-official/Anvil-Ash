@@ -17,10 +17,13 @@ const POT_PROFILE: Array[Vector2] = [
 ]
 const POT_SIDES := 20
 const CRATE_SIZE := 0.46
+const APPLES := 9
 
 @export var kind := Kind.POT
 
 var is_broken := false
+## Яблоки, высыпавшиеся из ящика.
+var _apples: Array[LooseProp] = []
 ## Из чего собрана вещь: меш и его место.
 var _parts: Array[MeshInstance3D] = []
 var _rng := RandomNumberGenerator.new()
@@ -93,12 +96,38 @@ func smash(from: Vector3) -> void:
 			pieces = Fracture.shatter(part.mesh, _rng.randi_range(2, 4), _rng, grain)
 		Debris.burst(get_parent(), pieces, part.global_transform, part.material_override, blow, 2.4)
 	_shape.set_deferred("disabled", true)
+	if kind == Kind.CRATE:
+		_spill_apples(middle, blow)
+		_drop_what_stands_on_top()
 	_sound.pitch_scale = _rng.randf_range(1.5, 1.8) if kind == Kind.POT else _rng.randf_range(0.6, 0.75)
 	_sound.play()
 
 
+func _spill_apples(middle: Vector3, blow: Vector3) -> void:
+	for i in APPLES:
+		var apple := LooseProp.make_apple(_rng)
+		get_parent().add_child(apple)
+		var place := Vector3(i % 3 - 1, floorf(i / 3.0) - 1.0, (i * 2) % 3 - 1) * 0.1
+		apple.global_position = middle + place
+		var away := (apple.global_position - blow).normalized()
+		apple.linear_velocity = (away + Vector3.UP * 0.4) * _rng.randf_range(0.6, 1.8)
+		_apples.append(apple)
+
+
+## Горшок с разбитого ящика падает и тоже бьётся.
+func _drop_what_stands_on_top() -> void:
+	for other: Breakable in get_tree().get_nodes_in_group("breakables"):
+		var gap := other.global_position - global_position
+		if other == self or other.is_broken or gap.y < 0.3 or gap.length() > 0.7:
+			continue
+		get_tree().create_timer(0.16, false).timeout.connect(other.smash.bind(other.global_position + Vector3.UP))
+
+
 func restore() -> void:
 	is_broken = false
+	for apple in _apples:
+		apple.queue_free()
+	_apples.clear()
 	for part in _parts:
 		part.visible = true
 	_shape.set_deferred("disabled", false)
