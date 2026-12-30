@@ -7,7 +7,7 @@
 [sub_resource type="Resource" id="look_1"]
 script = ExtResource("look")
 color = Color(0.36, 0.2, 0.34, 1)
-headwear = 1
+headwear = 11
 outfit = 0
 apron = false
 is_child = false

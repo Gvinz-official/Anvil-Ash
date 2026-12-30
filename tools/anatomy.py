@@ -38,9 +38,9 @@ def wobble(p, scale, seed=0.0):
 
 # --- Лицо -----------------------------------------------------------------
 
-def face_field(nose=1.0, width=1.0, jaw=1.0, chin=1.0, cheek=0.0, age=0.0, soft=False, seed=0.0):
-    """Голова лицом к +Z: темя на 1.775, подбородок на 1.486."""
-    hollow = 0 if soft else 0.5 * age + cheek
+def face_field(nose=1.0, width=1.0, jaw=1.0, chin=1.0, cheek=0.0, age=0.0, seed=0.0):
+    """Мужская голова лицом к +Z (женские и детские — в faces.py): темя на 1.775, подбородок на 1.486."""
+    hollow = 0.5 * age + cheek
 
     def field(p):
         q = np.stack([np.abs(p[..., 0]), p[..., 1], p[..., 2]], -1)
@@ -53,9 +53,8 @@ def face_field(nose=1.0, width=1.0, jaw=1.0, chin=1.0, cheek=0.0, age=0.0, soft=
         f = smin(f, capsule(q, (0, 1.36, -0.022), (0, 1.56, -0.012), 0.06, 0.054), 0.028)
         # Кадык и мышцы шеи.
         f = smin(f, capsule(q, (0.012, 1.405, 0.03), (0.07, 1.57, -0.02), 0.009, 0.013), 0.022)
-        if not soft:
-            f = smin(f, ellipsoid(q, (0, 1.455, 0.04), (0.01, 0.014, 0.011)), 0.014)
-        brow = 0.0062 if soft else 0.0115
+        f = smin(f, ellipsoid(q, (0, 1.455, 0.04), (0.01, 0.014, 0.011)), 0.014)
+        brow = 0.0115
         f = smin(f, capsule(q, (0.012, 1.6655, 0.0985), (0.068, 1.667, 0.074), brow, brow * 0.8), 0.018)
         f = carve(f, ellipsoid(q, (0.041, 1.639, 0.114), (0.028, 0.0155, 0.021)), 0.014)
         f = carve(f, ellipsoid(q, (0.073 * width, 1.567, 0.074), (0.019, 0.026, 0.012)), 0.02 + 0.012 * hollow) if hollow > 0.2 else f
@@ -68,14 +67,14 @@ def face_field(nose=1.0, width=1.0, jaw=1.0, chin=1.0, cheek=0.0, age=0.0, soft=
         # Рот: валик вокруг губ, желобок, губы.
         f = smin(f, ellipsoid(q, (0, 1.556, 0.086), (0.037, 0.026, 0.0205)), 0.014)
         f = carve(f, capsule(q, (0, 1.587, 0.119), (0, 1.5665, 0.1145), 0.0028, 0.0036), 0.006)
-        full = 1.45 if soft else 0.95
+        full = 0.95
         f = smin(f, capsule(q, (0.0045, 1.5598, 0.1052), (0.0245, 1.5548, 0.0925), 0.0047 * full, 0.0024), 0.0035)
         f = smin(f, capsule(q, (0.0, 1.5478, 0.1036), (0.0215, 1.5522, 0.0935), 0.0056 * full, 0.0026), 0.004)
         f = carve(f, capsule(q, (0, 1.5538, 0.1125), (0.026, 1.5543, 0.0985), 0.0016, 0.001), 0.0025)
         f = carve(f, ellipsoid(q, (0, 1.5325, 0.1045), (0.02, 0.0055, 0.006)), 0.008)
         # Веки поверх глазного яблока и разрез глаза.
         f = smin(f, np.linalg.norm(q - EYE, axis=-1) - (EYE_R + 0.003), 0.005)
-        slit = np.hypot((q[..., 0] - EYE[0]) / 0.0172, (q[..., 1] - EYE[1] - 0.0006 + (q[..., 0] - EYE[0]) * -0.04) / (0.0088 if soft else 0.0071))
+        slit = np.hypot((q[..., 0] - EYE[0]) / 0.0172, (q[..., 1] - EYE[1] - 0.0006 + (q[..., 0] - EYE[0]) * -0.04) / 0.0071)
         opening = np.maximum((slit - 1) * 0.0078, EYE[2] - q[..., 2])
         f = carve(f, opening, 0.0016)
         # Ухо: раковина с завитком и мочкой.
@@ -93,14 +92,14 @@ def face_field(nose=1.0, width=1.0, jaw=1.0, chin=1.0, cheek=0.0, age=0.0, soft=
             f = f + 0.0009 * age * lines * front
             f = carve(f, capsule(q, (0.02, 1.594, 0.112), (0.036, 1.553, 0.099), 0.0014 + 0.0012 * age), 0.007)
             f = smin(f, ellipsoid(q, (0.041, 1.6215, 0.092), (0.016, 0.0035 + 0.002 * age, 0.006)), 0.006)
-        elif not soft:
+        else:
             f = carve(f, capsule(q, (0.021, 1.594, 0.1135), (0.035, 1.558, 0.101), 0.001), 0.007)
         return f + 0.0011 * wobble(p, 26, seed) + 0.0004 * wobble(p, 75, seed + 3)
 
     return field
 
 
-def face_paint(hair, stubble, scalp, soft, tone, age, seed):
+def face_paint(hair, stubble, scalp, tone, age, seed):
     """Кожа: румянец, губы, тень щетины, веснушки; под волосами — цвет волос."""
     skin = np.array([0.571, 0.274, 0.147])
     under = np.array(HAIR[hair]) / skin
@@ -118,7 +117,7 @@ def face_paint(hair, stubble, scalp, soft, tone, age, seed):
         lip = np.minimum(capsule(np.stack([x, y, z], 1), (0.0, 1.5592, 0.106), (0.024, 1.5548, 0.094), 0.0052, 0.0028),
                          capsule(np.stack([x, y, z], 1), (0.0, 1.5478, 0.104), (0.021, 1.552, 0.094), 0.0064, 0.003))
         lip = smooth(0.0016, -0.0006, lip)[:, None]
-        c = c * (1 - lip) + lip * (np.array([0.88, 0.5, 0.52]) if soft else np.array([0.82, 0.58, 0.58])) * tone
+        c = c * (1 - lip) + lip * np.array([0.82, 0.58, 0.58]) * tone
         c *= 1 - 0.55 * smooth(0.0022, 0.0004, np.abs(y - 1.5538) + np.maximum(x - 0.024, 0) + np.maximum(0.092 - z, 0))[:, None]
         # Веки у ресниц.
         slit = np.hypot((x - EYE[0]) / 0.0172, (y - EYE[1]) / 0.008)
@@ -240,18 +239,17 @@ def scalp_roots(m, count, low, high):
     return p[keep][:count]
 
 
-def head(m, hair="wood_dark", hair_tint=1.0, beard=None, moustache=False, stubble=False, braid=False, bun=False, covered=False, brow=1.0, age=0.0, soft=False, tone=1.0):
+def head(m, hair="wood_dark", hair_tint=1.0, beard=None, moustache=False, stubble=False, covered=False, brow=1.0, age=0.0, tone=1.0):
     """Голова: центр на высоте 1.62, лицом к +Z. covered — волосы спрятаны под убором."""
     own = np.random.default_rng(int(m.rng.integers(1 << 30)))
     seed = float(own.uniform(0, 50))
-    traits = dict(nose=own.uniform(0.78, 0.88) if soft else own.uniform(0.98, 1.28), width=own.uniform(0.92, 0.95) if soft else own.uniform(0.98, 1.03), jaw=own.uniform(0.8, 0.86) if soft else own.uniform(0.98, 1.12),
-                  chin=own.uniform(0.82, 0.9) if soft else own.uniform(1.0, 1.15), cheek=0 if soft else own.uniform(0, 0.5))
-    field = face_field(age=age, soft=soft, seed=seed, **traits)
+    traits = dict(nose=own.uniform(0.98, 1.28), width=own.uniform(0.98, 1.03), jaw=own.uniform(0.98, 1.12), chin=own.uniform(1.0, 1.15), cheek=own.uniform(0, 0.5))
+    field = face_field(age=age, seed=seed, **traits)
     iris = IRIS["blue"] if hair == "straw" else list(IRIS.values())[own.integers(4)]
     with m.bone(rig.head):
-        m.sculpt(field, (-0.135, 1.385, -0.15), (0.135, 1.8, 0.16), 0.0033, "skin", face_paint(hair, stubble, True, soft, tone, age, seed))
+        m.sculpt(field, (-0.135, 1.385, -0.15), (0.135, 1.8, 0.16), 0.0033, "skin", face_paint(hair, stubble, True, tone, age, seed))
         for s in (-1, 1):
-            _eye(m, s, iris, 1.7 if soft else 1.0)
+            _eye(m, s, iris)
     with m.bone(rig.rigid("Mouth")):
         # Видна, только когда рот открыт.
         m.ball(1, (0, 1.5538, 0.0985), "skin", 14, 6, (0.0185, 0.0011, 0.0062), tint=(0.1, 0.03, 0.03), vary=0)
@@ -259,9 +257,9 @@ def head(m, hair="wood_dark", hair_tint=1.0, beard=None, moustache=False, stubbl
         for s in (-1, 1):
             n = 46
             t = own.uniform(0, 1, n)
-            arch = 0.006 if soft else 0.0045
+            arch = 0.0045
             roots = np.stack([s * (0.017 + 0.045 * t), 1.6655 + arch * np.sin(t * 2.4) * 1.6 + own.normal(0, 0.0019 * brow * (1 - 0.6 * t), n), np.full(n, 0.115)], 1)
-            grow(m, field, roots, lambda p: np.broadcast_to(vec(s * 1.0, 0.22, 0), p.shape) - np.stack([0 * p[:, 0], np.abs(p[:, 0]) * 9, 0 * p[:, 0]], 1), 0.017, 0.0022 * brow * (0.7 if soft else 1), hair, hair_tint * 0.8, 4, 0.0011, spread=0.2)
+            grow(m, field, roots, lambda p: np.broadcast_to(vec(s * 1.0, 0.22, 0), p.shape) - np.stack([0 * p[:, 0], np.abs(p[:, 0]) * 9, 0 * p[:, 0]], 1), 0.017, 0.0022 * brow, hair, hair_tint * 0.8, 4, 0.0011, spread=0.2)
     if moustache or beard:
         with m.bone(rig.beard):
             n = 210
@@ -287,34 +285,7 @@ def head(m, hair="wood_dark", hair_tint=1.0, beard=None, moustache=False, stubbl
             grow(m, field, nape, scalp_flow, 0.05, 0.0085, hair, hair_tint, 6, 0.004, 0.2, 0.35)
         else:
             grow(m, field, scalp_roots(m, 620, 1.5, 1.72), scalp_flow, 0.095, 0.008, hair, hair_tint * 0.85, 8, 0.005, 0.25, 0.25, 0.16)
-            grow(m, field, scalp_roots(m, 620, 1.7, 1.8), scalp_flow, 0.13 if not (braid or bun) else 0.16, 0.0085, hair, hair_tint, 9, 0.009, 0.3, 0.1, 0.16)
-    if braid:
-        with m.bone(rig.drape):
-            path = np.array([(0.03, 1.6, -0.125), (0.075, 1.53, -0.12), (0.11, 1.45, -0.05), (0.125, 1.38, 0.06), (0.125, 1.3, 0.135), (0.12, 1.2, 0.165), (0.118, 1.11, 0.168)])
-            t = np.linspace(0, len(path) - 1, 70)
-            centre = np.stack([np.interp(t, range(len(path)), path[:, i]) for i in range(3)], 1)
-            kernel = np.ones(9) / 9
-            centre[4:-4] = np.stack([np.convolve(centre[:, i], kernel, "valid") for i in range(3)], 1)
-            along = np.gradient(centre, axis=0)
-            along /= np.linalg.norm(along, axis=1, keepdims=True)
-            side = np.cross(along, vec(1, 0, 0.35))
-            side /= np.linalg.norm(side, axis=1, keepdims=True)
-            out = np.cross(side, along)
-            thin = np.linspace(1, 0.62, 70)
-            for k in range(3):
-                w = t * 7.5 + k * TAU / 3
-                strand = centre + side * (np.sin(w) * 0.0145 * thin)[:, None] + out * (np.sin(2 * w) * 0.0075 * thin)[:, None]
-                with m.flutter(SOLID):
-                    m.tube(strand, 0.0125 * thin, "hair", 8, tint=tuple(np.array(HAIR[hair]) / BASE * hair_tint * (0.9 + 0.12 * k)), vary=0.12)
-            m.lathe([(0.012, -0.012), (0.0165, -0.006), (0.0165, 0.006), (0.012, 0.012)], 12, path[-1], mat="leather")
-            n = 26
-            tips = path[-1] + own.normal(0, 0.004, (n, 3))
-            ends = np.stack([tips + vec(0, -0.058, 0) * u + own.normal(0, 0.006, (n, 3)) * u for u in np.linspace(0, 1, 4)], 1)
-            normal = np.broadcast_to(vec(0.5, 0, 0.85), ends.shape)
-            m.cards(ends, normal, np.full((n, 4), 0.006) * [1, 1, 0.8, 0.3], "hair", np.array(HAIR[hair]) / BASE * hair_tint * own.uniform(0.8, 1.2, (n, 1)), own)
-    if bun:
-        with m.bone(rig.rigid("Head")), m.flutter(SOLID):
-            m.ball(0.046, (0, 1.7, -0.15), "hair", 14, 8, tint=tuple(np.array(HAIR[hair]) / BASE * hair_tint), vary=0.1)
+            grow(m, field, scalp_roots(m, 620, 1.7, 1.8), scalp_flow, 0.13, 0.0085, hair, hair_tint, 9, 0.009, 0.3, 0.1, 0.16)
 
 
 # --- Кисти ----------------------------------------------------------------

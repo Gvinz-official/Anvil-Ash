@@ -20,6 +20,10 @@ const TOOLS := {
 	VillagerStop.Activity.SWEEP: Prop.BROOM,
 	VillagerStop.Activity.DRAW_WATER: Prop.BUCKET,
 }
+## Женщины в платках стоят, сложив руки.
+const FOLDED_HANDS: Array[PersonLook.Headwear] = [
+	PersonLook.Headwear.SCARF, PersonLook.Headwear.KERCHIEF, PersonLook.Headwear.SHAWL,
+]
 const HURRY := 2.3
 const BUY_TIME := 2.6
 const CHAT_DISTANCE := 1.7
@@ -290,7 +294,7 @@ func _chat(neighbor: Villager, delta: float) -> void:
 	var turn := int(village.time / CHAT_TURN) % 2 == 0
 	_figure.is_talking = turn == (get_index() < neighbor.get_index())
 	_figure.look_target = neighbor.global_position + Vector3.UP * 1.6 * neighbor.data_scale()
-	_gesticulate(delta, VillagerPoses.Idle.FRONT if data.look.headwear == PersonLook.Headwear.SCARF else VillagerPoses.Idle.RELAXED)
+	_gesticulate(delta, VillagerPoses.Idle.FRONT if data.look.headwear in FOLDED_HANDS else VillagerPoses.Idle.RELAXED)
 	_idle_left = 0.0
 
 

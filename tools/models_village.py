@@ -8,11 +8,13 @@ from types import SimpleNamespace
 
 import numpy as np
 
+import faces
 import rig
+from anatomy import grow, scalp_flow, scalp_roots
 from masonry import beam
 from modelkit import Model, TAU, ellipse
 from models_forge import barrel_staves, bucket, crate, planks
-from models_people import belt, cloth, head, helmet_shape, limb, sack
+from models_people import BRAID, belt, cloth, head, helmet_shape, limb, sack
 from models_world import bark, blob, fence_post, fence_rail, flower, grass_tuft, leaves, patch, timber
 
 BUILDERS = {}
@@ -333,15 +335,37 @@ def hair_bearded(name):
 
 @builder
 def hair_braid(name):
+    """Лада: молодая, светлая коса через плечо."""
     m = Model(name, 353)
-    head(m, "straw", 0.95, braid=True, soft=True)
+    field = faces.face(m, faces.Face(seed=5.0, full=0.35, jaw=0.96, nose=0.94, lips=1.12, eyes=1.06, smile=0.9, freckles=0.3, iris="blue"), "straw", 0.8)
+    with m.bone(rig.rigid("Head")):
+        faces.smooth_hair(m, field, "straw", 0.95)
+    with m.bone(rig.drape):
+        faces.plait(m, BRAID, "straw", 0.95, tie="cloth_blue")
+    return m
+
+
+@builder
+def hair_pigtails(name):
+    """Зоя: девчонка с двумя косичками."""
+    m = Model(name, 354)
+    field = faces.face(m, faces.Face(seed=8.0, child=1.0, full=0.5, jaw=0.98, nose=0.9, lips=0.95, eyes=1.06, smile=1.0, freckles=1.0, iris="green"), "brick", 0.9)
+    with m.bone(rig.rigid("Head")):
+        faces.smooth_hair(m, field, "brick", 1.0, knot=(0.062, 1.6, -0.092, True))
+    for s in (-1, 1):
+        with m.bone(rig.drape):
+            faces.plait(m, [(s * 0.062, 1.6, -0.092), (s * 0.1, 1.565, -0.082), (s * 0.128, 1.5, -0.05), (s * 0.142, 1.43, -0.005)], "brick", 1.0, 0.82, "cloth_blue")
     return m
 
 
 @builder
 def hair_short(name):
+    """Мишка: вихрастый мальчишка."""
     m = Model(name, 359)
-    head(m, "wood", 1.1, soft=True, brow=0.8)
+    field = faces.face(m, faces.Face(seed=9.0, child=1.0, full=0.35, jaw=1.06, nose=1.0, lips=0.8, smile=0.7, freckles=0.6, iris="brown"), "wood", 1.0, 1.25)
+    with m.bone(rig.rigid("Head")):
+        grow(m, field, scalp_roots(m, 620, 1.5, 1.72), scalp_flow, 0.08, 0.008, "wood", 0.95, 8, 0.005, 0.25, 0.25, 0.16)
+        grow(m, field, scalp_roots(m, 620, 1.7, 1.8), scalp_flow, 0.11, 0.0085, "wood", 1.1, 9, 0.009, 0.3, 0.1, 0.2)
     return m
 
 

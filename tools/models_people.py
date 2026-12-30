@@ -4,11 +4,14 @@ import math
 import numpy as np
 
 from modelkit import Model, TAU, ellipse, vec
+import faces
 import rig
 from anatomy import _hand, cloth, draped, fist, head, limb
 from models_forge import barrel_staves, crate, hoop, nails, planks
 
 BUILDERS = {}
+# Коса через левое плечо на грудь.
+BRAID = [(0.03, 1.6, -0.125), (0.075, 1.53, -0.12), (0.115, 1.46, -0.05), (0.13, 1.415, 0.06), (0.128, 1.34, 0.158), (0.122, 1.22, 0.202), (0.118, 1.11, 0.205)]
 
 
 def builder(fn):
@@ -124,18 +127,38 @@ def hat_straw(name):
 
 @builder
 def hat_scarf(name):
+    """Веда: строгая, но не злая; платок завязан под подбородком."""
     m = Model(name, 43)
-    n = 18
-    with m.bone(rig.drape):
-        rows = [(0.122, 0.12, 1.52, -0.025), (0.13, 0.135, 1.6, -0.02), (0.132, 0.138, 1.68, -0.018), (0.12, 0.128, 1.75, -0.016), (0.08, 0.085, 1.79, -0.014), (0.03, 0.03, 1.802, -0.014)]
-        draped(m, rows, "cloth_red", 0.93, (1.7, 1.735), 11, 0.018)
-        cloth(m, [(0.118, 0.116, 1.73, -0.004, 1), (0.126, 0.13, 1.742, -0.008, 1), (0.122, 0.128, 1.762, -0.012, 1)], "cloth_red", 7, 0.02, 18, caps=False, tint=1.2)
-        cloth(m, [(0.1, 0.1, 1.41, 0, 1), (0.13, 0.12, 1.43, 0, 1), (0.13, 0.125, 1.47, 0.0, 1), (0.095, 0.095, 1.5, 0.0, 1)], "cloth_red", 8, 0.05, 24, caps=False)
-        m.ball(0.032, (0, 1.525, -0.16), "cloth_red", 8, 5)
-        for s in (-1, 1):
-            m.loft([[(s * 0.005 + a, 1.53, -0.165 + b) for a, b in ((-0.015, -0.006), (0.015, -0.006), (0.015, 0.006), (-0.015, 0.006))],
-                    [(s * 0.055 + a, 1.38, -0.2 + b) for a, b in ((-0.035, -0.005), (0.035, -0.005), (0.035, 0.005), (-0.035, 0.005))]], "cloth_red", tint=1.1)
-    head(m, "stone", 1.1, covered=True, age=0.5, soft=True)
+    look = faces.Face(seed=4.0, age=0.5, full=0.15, jaw=1.04, nose=1.12, lips=0.95, smile=0.35, iris="grey")
+    field = faces.face(m, look, "stone", 1.0)
+    with m.bone(rig.rigid("Head")):
+        faces.hidden_hair(m, field, "stone", 1.1)
+    faces.scarf(m, field)
+    return m
+
+
+@builder
+def hat_kerchief(name):
+    """Марта: круглолицая и румяная, косынка на затылке."""
+    m = Model(name, 44)
+    look = faces.Face(seed=7.0, age=0.18, full=1.0, jaw=1.12, nose=0.98, lips=1.08, smile=1.0, iris="brown")
+    field = faces.face(m, look, "leather", 1.0)
+    with m.bone(rig.rigid("Head")):
+        faces.hidden_hair(m, field, "leather", 1.1, nape=True)
+        faces.bun(m, (0, 1.565, -0.128), 0.034, "leather", 1.1)
+    faces.kerchief(m, field)
+    return m
+
+
+@builder
+def hat_shawl(name):
+    """Агафья: бабушка с острым носом и смешливыми глазами, шаль на плечах."""
+    m = Model(name, 45)
+    look = faces.Face(seed=11.0, age=1.0, full=0.0, jaw=0.96, nose=1.3, lips=0.8, eyes=0.95, smile=1.0, iris="green")
+    field = faces.face(m, look, "stone_light", 0.8)
+    with m.bone(rig.rigid("Head")):
+        faces.hidden_hair(m, field, "stone_light", 1.1)
+    faces.scarf(m, field, shawl=1.0)
     return m
 
 
@@ -181,7 +204,13 @@ def _helmet_shape(m, y, band, spike, mail):
 def hat_helmet(name):
     m = Model(name, 47)
     helmet_shape(m, 1.71)
-    head(m, "brick", 1.15, covered=True, braid=True, soft=True)
+    # Рута: молодая, веснушчатая, с твёрдым подбородком.
+    look = faces.Face(seed=2.0, full=0.1, jaw=1.08, nose=1.02, lips=1.0, smile=0.4, freckles=0.8, iris="green")
+    field = faces.face(m, look, "brick", 1.1, 1.15)
+    with m.bone(rig.rigid("Head")):
+        faces.smooth_hair(m, field, "brick", 1.15, 0.7)
+    with m.bone(rig.drape):
+        faces.plait(m, BRAID, "brick", 1.15)
     return m
 
 

@@ -57,10 +57,18 @@ def settle(field, p, steps=4, offset=0.0):
 
 
 def surface(field, low, high, cell):
-    """Гладкая сетка поверхности (surface nets): вершины и треугольники."""
-    low, high = np.asarray(low, float), np.asarray(high, float)
-    size = np.ceil((high - low) / cell).astype(int) + 1
-    axes = [low[i] + np.arange(size[i]) * cell for i in range(3)]
+    """Гладкая сетка поверхности (surface nets): вершины и треугольники.
+
+    cell — шаг сетки или три готовых набора узлов, если где-то нужна сетка чаще.
+    """
+    uneven = isinstance(cell, tuple)
+    if uneven:
+        axes = cell
+        size = np.array([len(a) for a in axes])
+    else:
+        low, high = np.asarray(low, float), np.asarray(high, float)
+        size = np.ceil((high - low) / cell).astype(int) + 1
+        axes = [low[i] + np.arange(size[i]) * cell for i in range(3)]
     grid = np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, 3)
     value = np.concatenate([field(part) for part in np.array_split(grid, max(1, len(grid) // 400000))]).reshape(size)
     inside = value < 0
@@ -83,7 +91,8 @@ def surface(field, low, high, cell):
     used = count > 0
     index = np.full(used.shape, -1)
     index[used] = np.arange(used.sum())
-    points = low + (np.argwhere(used) + total[used] / count[used][:, None]) * cell
+    points = np.argwhere(used) + total[used] / count[used][:, None]
+    points = np.stack([np.interp(points[:, i], np.arange(size[i]), axes[i]) for i in range(3)], 1) if uneven else low + points * cell
     quads = []
     for axis in range(3):
         u, w = (axis + 1) % 3, (axis + 2) % 3
