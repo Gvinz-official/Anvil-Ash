@@ -79,3 +79,12 @@ vec2 rain_ripples(vec2 place, float time) {
 	}
 	return slope;
 }
+
+// Качание листвы. Чем выше, тем сильнее; у самой земли листья почти стоят.
+vec3 leaf_sway(vec3 world, float time) {
+	float reach = smoothstep(0.15, 4.0, world.y) * wind_strength;
+	float push = gust(world.xz, time);
+	float sway = sin(time * 1.1 + world.x * 0.35 + world.z * 0.2) * 0.5 + push;
+	float flutter = sin(time * 5.3 + dot(world, vec3(3.1, 2.3, 4.7)));
+	return vec3(sway * 0.085 + flutter * 0.012, flutter * 0.012, sway * 0.035) * reach;
+}

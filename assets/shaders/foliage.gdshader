@@ -12,13 +12,7 @@ varying vec3 world;
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	// Чем выше, тем сильнее; у самой земли листья почти стоят.
-	float reach = smoothstep(0.15, 4.0, world.y) * wind_strength;
-	float push = gust(world.xz, TIME);
-	float sway = sin(TIME * 1.1 + world.x * 0.35 + world.z * 0.2) * 0.5 + push;
-	float flutter = sin(TIME * 5.3 + dot(world, vec3(3.1, 2.3, 4.7)));
-	vec3 move = vec3(sway * 0.085 + flutter * 0.012, flutter * 0.012, sway * 0.035) * reach;
-	VERTEX += transpose(mat3(MODEL_MATRIX)) * move;
+	VERTEX += transpose(mat3(MODEL_MATRIX)) * leaf_sway(world, TIME);
 }
 
 void fragment() {

@@ -154,6 +154,9 @@ def blob(m, radii, pos, mat, rough=0.13, levels=2, freq=3.2, light=0.28):
     bump = (np.sin(p[..., 0] * freq + phase[0]) * np.sin(p[..., 1] * freq * 1.1 + phase[1]) + np.sin(p[..., 2] * freq * 1.3 + phase[2])
             + 0.6 * np.sin((p[..., 0] - p[..., 2]) * freq * 2.1 + phase[3]) * np.sin(p[..., 1] * freq * 2 + phase[4]))
     p *= (1 + rough * bump / 1.6)[..., None]
+    if mat in ("leaf", "leaf_light") and levels >= 2:
+        # Тёмная середина кроны: снаружи её закрывают ветки из leaves().
+        p, light = p * 0.84, light - 0.4
     height = p.mean(1)[:, 1]
     tint = (1 + light * height) * (1 + m.rng.uniform(-0.07, 0.07, len(p)))
     m.add(p * np.broadcast_to(np.array(radii, float), 3) + vec(*pos), mat, tint)
@@ -177,53 +180,53 @@ def bark(m, r_top, r_bottom, height, pos, branches=0):
 
 
 def leaves(m, radii, pos, mat, count, size):
-    """Листья поверх кома: крона получает рваный край и глубину."""
+    """Ветки с листьями поверх кома; свет ложится на крону целиком."""
+    count = int(count * 0.55)
+    radii, pos = np.broadcast_to(np.array(radii, float), 3), vec(*pos)
     d = m.rng.normal(size=(count, 3))
     d /= np.linalg.norm(d, axis=1, keepdims=True)
-    d[:, 1] = np.where(d[:, 1] < -0.92, -d[:, 1], d[:, 1])
-    base = d * np.broadcast_to(np.array(radii, float), 3) * m.rng.uniform(0.92, 1.12, (count, 1)) + vec(*pos)
-    out = d + m.rng.normal(scale=0.45, size=(count, 3))
-    side = np.cross(out, m.rng.normal(size=(count, 3)))
-    side /= np.linalg.norm(side, axis=1, keepdims=True)
-    along = np.cross(side, d) + d * 0.35
-    along /= np.linalg.norm(along, axis=1, keepdims=True)
-    s = size * m.rng.uniform(0.7, 1.35, (count, 1))
-    left, right, tip = base + along * s * 0.45 + side * s * 0.32, base + along * s * 0.45 - side * s * 0.32, base + along * s + d * s * 0.12
-    tris = np.concatenate([np.stack([base, left, right], 1), np.stack([right, left, tip], 1)])
-    tone = (1.0 + 0.3 * d[:, 1]) * m.rng.uniform(0.78, 1.28, count)
-    m.add(tris, mat, np.concatenate([tone, tone * 1.12]), closed=False, both=True)
+    d[:, 1] = np.where(d[:, 1] < -0.85, -d[:, 1], d[:, 1])
+    base = d * radii * m.rng.uniform(0.62, 0.95, (count, 1)) + pos
+    out = d + m.rng.normal(scale=0.5, size=(count, 3)) + vec(0, 0.15, 0)
+    out /= np.linalg.norm(out, axis=1, keepdims=True)
+    long = size * m.rng.uniform(2.0, 3.4, (count, 1))
+    t = np.linspace(0, 1, 3)[None, :, None]
+    paths = base[:, None] + out[:, None] * long[:, None] * t + vec(0, -0.22, 0) * long[:, None] * t ** 2
+    facing = np.cross(out, m.rng.normal(size=(count, 3)))
+    facing /= np.linalg.norm(facing, axis=1, keepdims=True)
+    tone = (1.0 + 0.3 * d[:, 1:2]) * m.rng.uniform(0.8, 1.25, (count, 1)) * np.ones(3)
+
+    def round_(p):
+        q = (p - pos) / radii
+        return q / np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-6)
+
+    with m.bend(round_):
+        m.cards(paths, np.repeat(facing[:, None], 3, 1), np.repeat(long * 0.36, 3, 1), "twig" if mat == "leaf" else "twig_light", tone, m.rng)
 
 
-def needles(m, r, height, pos, mat, count):
-    """Лапы по краю яруса ели."""
+def spruce_tier(m, r, height, pos, count=17):
+    """Ярус ели: лапы веером, концы свисают и чуть загнуты вверх."""
     x, y, z = pos
-    a, t = m.rng.uniform(0, TAU, count), m.rng.uniform(0, 1, count) ** 1.6
+    a = (np.arange(count) + m.rng.uniform(-0.35, 0.35, count)) / count * TAU
     out = np.stack([np.cos(a), np.zeros(count), np.sin(a)], 1)
     side = np.stack([-np.sin(a), np.zeros(count), np.cos(a)], 1)
-    reach = r * (0.92 - 0.75 * t)
-    base = vec(x, y - height * 0.46, z) + out * reach[:, None] + np.stack([np.zeros(count), t * height * 0.72, np.zeros(count)], 1)
-    s = r * m.rng.uniform(0.16, 0.3, (count, 1))
-    tip = base + out * s + vec(0, -0.55, 0) * s + side * s * m.rng.uniform(-0.3, 0.3, (count, 1))
-    tris = np.stack([base + side * s * 0.3 + vec(0, 0.05, 0) * s, base - side * s * 0.3 + vec(0, 0.05, 0) * s, tip], 1)
-    m.add(tris, mat, m.rng.uniform(0.8, 1.35, count), closed=False, both=True)
+    t = np.linspace(0, 1, 5)
+    long = r * m.rng.uniform(0.88, 1.2, count)
+    top = y + height * m.rng.uniform(-0.25, 0.12, count)
+    drop = height * 0.62
+    paths = vec(x, 0, z) + out[:, None] * (0.04 + long[:, None] * t)[..., None]
+    paths[..., 1] = top[:, None] - drop * (t * 1.25 - 0.32 * t ** 3) * (long / r)[:, None]
+    up = out * 0.45 + vec(0, 0.9, 0)
+    width = np.outer(long * 0.3, [0.8, 1, 1, 1, 0.9])
+    tone = m.rng.uniform(0.8, 1.2, (count, 1)) * np.ones(3)
 
+    def soft(p):
+        q = (p - vec(x, y - height, z)) * [1, 0.7, 1]
+        return q / np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-6)
 
-def conifer(m, r, height, pos, mat, yaw=0.0):
-    """Ярус ели с зубчатым краем."""
-    n = 18
-    a = np.arange(n) / n * TAU + math.radians(yaw)
-    jag = np.where(np.arange(n) % 2, 1.0, 0.74) * m.rng.uniform(0.9, 1.08, n)
-    x, y, z = pos
-    low = np.stack([x + np.cos(a) * r * jag, np.where(np.arange(n) % 2, -0.09, 0.05) * r + y - height / 2, z + np.sin(a) * r * jag], 1)
-    mid = np.stack([x + np.cos(a) * r * 0.5, np.full(n, y - height * 0.1), z + np.sin(a) * r * 0.5], 1)
-    top = np.tile(vec(x, y + height / 2, z), (n, 1)) + np.stack([np.cos(a) * 0.02, np.zeros(n), np.sin(a) * 0.02], 1)
-    m.loft([low, mid, top], mat, caps=False, vary=0.12, ring_tints=[1.28, 0.95, 1.1])
-    core = np.tile(vec(x, y - height * 0.3, z), (n, 1)) + np.stack([np.cos(a) * 0.1, np.zeros(n), np.sin(a) * 0.1], 1)
-    tris = []
-    for i in range(n):
-        j = (i + 1) % n
-        tris += [[low[i], low[j], core[j]], [low[i], core[j], core[i]]]
-    m.add(np.array(tris), mat, 0.5, closed=False, both=True)
+    with m.bend(soft):
+        for tilt in (0.55, -0.55):
+            m.cards(paths, np.repeat((up + side * tilt)[:, None], 5, 1), width, "spruce", tone, m.rng)
 
 
 def grass_tuft(m, x, z, size, mat, blades=6):
@@ -506,10 +509,16 @@ def _yard_life(m):
         timber(m, (0.07, 0.07, 0.6), (x, 1.92, 14.6))
     line = [(-9.6 + 3.2 * t, 1.92 - 0.16 * 4 * t * (1 - t), 14.6) for t in np.linspace(0, 1, 9)]
     m.tube(line, 0.007, "straw", 4)
-    for x, w, h, mat in ((-9.0, 0.5, 0.62, "paper"), (-8.2, 0.62, 0.5, "cloth_red"), (-7.35, 0.7, 0.75, "plaster")):
+    for x, w, h, mat in ((-9.0, 0.5, 0.62, "linen"), (-8.2, 0.62, 0.5, "cloth_red"), (-7.35, 0.7, 0.75, "linen")):
         t = (x + 9.6 + w / 2) / 3.2
         top = 1.925 - 0.64 * t * (1 - t)
-        m.loft([[(x + u * w, top - h * v, 14.6 + (0.015 + 0.05 * v) * math.sin(u * 8 + v * 2 + x)) for u in np.linspace(0, 1, 9)] for v in np.linspace(0, 1, 5)], mat, wrap=False, both=True, vary=0.05)
+        def wash(u, v):
+            # Между прищепками ткань провисает, вниз расходятся складки.
+            pull = np.exp(-((u - 0.08) / 0.12) ** 2) + np.exp(-((u - 0.92) / 0.12) ** 2)
+            return x + u * w * (1 - 0.03 * np.sin(math.pi * v)), top - h * v - 0.022 * (1 - np.clip(pull, 0, 1)) * (1 - v), \
+                14.6 + (0.008 + 0.03 * v) * np.sin(u * 15 + 1.5 * np.sin(v * 3) + x) + 0.006 * np.sin(u * 33 + x)
+        with m.flutter(lambda p: 0.75 * (top - p[:, 1]) / h):
+            m.sheet(wash, 44, 40, mat, shade=lambda u, v: 1 + 0.1 * np.sin(u * 15 + 1.5 * np.sin(v * 3) + x))
         for u in (0.08, 0.92):
             m.box((0.014, 0.05, 0.022), (x + u * w, top + 0.004, 14.6), "wood_light", bevel=0.003)
     # Зерно для кур.
@@ -554,12 +563,12 @@ def _roof(m, item):
 
 def _banner(m, pos, size):
     x, y, z = pos
-    n = 15
-    rows = []
-    for k, t in enumerate(np.linspace(0, 1, 9)):
-        rows.append([(x + 0.012 + (0.006 + 0.014 * t) * math.sin(u * 13 + t * 2), y + size[1] / 2 - size[1] * t - (0.16 * (1 - abs(u) * 2) if k == 8 else 0), z + u * size[2])
-                     for u in np.linspace(-0.5, 0.5, n)])
-    m.loft(rows, "cloth_red", wrap=False, both=True, vary=0.05)
+    def hang(u, v):
+        q = u - 0.5
+        tail = 0.16 * (1 - np.abs(q) * 2) * np.clip((v - 0.8) / 0.2, 0, 1)
+        return x + 0.016 + (0.004 + 0.012 * v) * np.sin(q * 15 + v * 2) + 0.004 * np.sin(q * 34 + v * 5), y + size[1] / 2 - size[1] * v - tail, z + q * size[2]
+    with m.flutter(lambda p: 0.28 * (y + size[1] / 2 - p[:, 1]) / size[1]):
+        m.sheet(hang, 50, 60, "cloth_red", shade=lambda u, v: 1 + 0.13 * np.sin((u - 0.5) * 15 + v * 2))
     m.lathe([(0.012, -0.4), (0.024, -0.38), (0.014, -0.35), (0.014, 0.35), (0.024, 0.38), (0.012, 0.4)], 8, (x + 0.015, y + size[1] / 2, z), (90, 0, 0), "wood_dark")
     for s in (-1, 1):
         m.box((0.006, size[1] * 0.98, 0.02), (x + 0.034, y, z + s * size[2] * 0.44), "gold", bevel=0.001)
@@ -674,8 +683,8 @@ def castle(m, items):
             a, b = k / 6, (k + 1) / 6
             m.lathe([(r * (1 - a) * 1.03, y - h / 2 + h * a - 0.1), (r * (1 - b) + 0.02, y - h / 2 + h * b)], 14, (x, 0, z), mat="roof", vary=0.14, ring_tints=[1.2, 0.9])
         m.cylinder(0.05, 1.6, (x, y + h / 2 + 0.6, z), mat="iron", n=5)
-        m.loft([[(x + 0.05, y + h / 2 + 1.35, z), (x + 0.05, y + h / 2 + 0.75, z)], [(x + 0.7, y + h / 2 + 1.25, z + 0.12), (x + 0.7, y + h / 2 + 0.8, z + 0.12)],
-                [(x + 1.4, y + h / 2 + 1.15, z), (x + 1.4, y + h / 2 + 0.98, z)]], "cloth_red", wrap=False, both=True)
+        with m.flutter(lambda p: (p[:, 0] - x) / 1.4 * 2.2):
+            m.sheet(lambda u, v: (x + 0.05 + 1.35 * u, y + h / 2 + 1.35 - 0.2 * u - v * (0.6 - 0.43 * u), z + 0.1 * np.sin(u * 6)), 14, 6, "cloth_red")
     keep = next(i for i in items if i.name == "Keep")
     x, y, z = keep.pos
     w, h, d = keep.size
@@ -723,10 +732,10 @@ def yard(name):
             leaves(m, r, item.pos, item.mat, 350 if far else 2600, 0.22 if far else 0.14)
         elif name_ == "Fir":
             r, h = item.shape["bottom_radius"], item.shape["height"]
-            conifer(m, r, h, item.pos, item.mat, item.rot[1])
-            needles(m, r, h, item.pos, item.mat, 70 if far else 420)
-            if not far:
-                conifer(m, r * 0.8, h * 0.8, (x, y + h * 0.2, z), item.mat, item.rot[1] + 11)
+            tiers = 2 if far else 4
+            for k in range(tiers):
+                t = k / tiers
+                spruce_tier(m, r * (1.12 - 0.62 * t), h * 0.5, (x, y - h * 0.22 + h * 0.62 * t, z), 11 if far else 17)
         elif name_ == "Hay":
             with m.at(item.pos, item.rot):
                 m.box(item.size, mat="straw", bevel=0.05, jitter=0.02)
@@ -916,8 +925,7 @@ def field(name):
             r, h = item.shape["bottom_radius"], item.shape["height"]
             for k in range(5):
                 t = k / 5
-                conifer(m, r * (1.1 - 0.85 * t), h * 0.36, (x, y - h / 2 + h * (0.14 + 0.19 * k), z), "leaf", k * 13)
-                needles(m, r * (1.1 - 0.85 * t), h * 0.36, (x, y - h / 2 + h * (0.14 + 0.19 * k), z), "leaf", 60)
+                spruce_tier(m, r * (1.1 - 0.85 * t), h * 0.36, (x, y - h / 2 + h * (0.14 + 0.19 * k), z), 19 - 2 * k)
         elif kind == "Trunk":
             bark(m, item.shape["top_radius"], item.shape["bottom_radius"], 1.6, (x, 0.7, z))
         elif kind == "Hill":
@@ -1096,6 +1104,6 @@ def bout_ring(name):
             with m.at(item.pos, item.rot):
                 pts = [(half * t, -0.09 * (1 - t * t), 0) for t in np.linspace(-1, 1, 11)]
                 m.tube(pts, 0.019, "straw", 6, vary=0.1, ring_tints=[1 if i % 2 else 0.8 for i in range(11)])
-                m.loft([[(0.1, -0.09, 0.0), (0.3, -0.085, 0.0)], [(0.1, -0.24, 0.03), (0.3, -0.235, 0.03)], [(0.16, -0.36, 0.05), (0.24, -0.36, 0.05)]],
-                       ("cloth_red", "cloth_blue")[m.rng.integers(2)], wrap=False, both=True)
+                with m.flutter(lambda p: np.linalg.norm(p - (m._origin + m._basis @ vec(0.2, -0.09, 0)), axis=1) / 0.3):
+                    m.sheet(lambda u, v: (0.2 + (u - 0.5) * 0.2 * (1 - 0.65 * v ** 2), -0.088 - 0.29 * v, 0.03 * v + 0.012 * np.sin(u * 9 + v * 3)), 12, 18, ("cloth_red", "cloth_blue")[m.rng.integers(2)])
     return m

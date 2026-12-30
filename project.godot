@@ -103,6 +103,9 @@ texture={
 [rendering]
 
 anti_aliasing/quality/msaa_3d=2
+environment/subsurface_scattering/subsurface_scattering_quality=2
+environment/subsurface_scattering/subsurface_scattering_scale=0.012
+reflections/sky_reflections/ggx_samples=16
 lights_and_shadows/directional_shadow/size=4096
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 lights_and_shadows/positional_shadow/soft_shadow_filter_quality=3

@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/branch.gdshader" id="shader"]
+[ext_resource type="Texture2D" path="res://assets/textures/twig.png" id="strands"]
+
+[resource]
+shader = ExtResource("shader")
+shader_parameter/albedo = Color(0.4009, 0.5666, 0.2233, 1)
+shader_parameter/strands = ExtResource("strands")

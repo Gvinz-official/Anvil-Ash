@@ -27,6 +27,8 @@ var _flash_left := 6.0
 @onready var _siege: Node3D = $Siege
 @onready var _sun: DirectionalLight3D = $Sun
 @onready var _ambience: AudioStreamPlayer = $Ambience
+## Отражения в металле внутри кузницы; снимаются заново при смене света.
+@onready var _probe: ReflectionProbe = $ForgeProbe
 @onready var _flash_light: DirectionalLight3D = $Flash
 @onready var _thunder: AudioStreamPlayer = $Thunder
 
@@ -111,7 +113,27 @@ func _blend_look(weight: float, from: Dictionary, to: Dictionary) -> void:
 			_set_global(parameter, _look[parameter])
 
 
+## Проба с разовым обновлением снимает комнату заново, когда её сдвигают.
+func _refresh_probe() -> void:
+	_probe.position.y = 1.76 if _probe.position.y < 1.755 else 1.75
+
+
+## Глаз привыкает к темноте: ночью картинка светлее.
+func _get_exposure(preset: AtmospherePreset) -> float:
+	if RenderingServer.get_rendering_device() == null:
+		return 1.0
+	var is_dark := 0.0 if preset == null else 1.0 - smoothstep(0.5, 1.1, preset.sun_energy)
+	return lerpf(1.35, 2.1, is_dark)
+
+
 func _apply_quality() -> void:
+	# В режиме совместимости проб нет, а кинематографическая кривая слишком темнит комнату.
+	var is_forward := RenderingServer.get_rendering_device() != null
+	_probe.visible = is_forward and Graphics.quality > Graphics.Quality.LOW
+	_environment.tonemap_mode = (
+		Environment.TONE_MAPPER_ACES if is_forward else Environment.TONE_MAPPER_FILMIC
+	)
+	_environment.tonemap_exposure = _get_exposure(current_preset)
 	Graphics.setup_environment(_environment)
 	Graphics.setup_sun(_sun)
 	_set_global("sky_srgb", 1.0 if RenderingServer.get_rendering_device() == null else 0.0)
@@ -139,6 +161,7 @@ func apply_preset(preset: AtmospherePreset, duration: float = transition_time) -
 		[_sun, "light_color", preset.sun_color],
 		[_sun, "light_energy", preset.sun_energy],
 		[_sun, "rotation_degrees", preset.sun_rotation_degrees],
+		[_environment, "tonemap_exposure", _get_exposure(preset)],
 		[_environment, "adjustment_contrast", preset.contrast],
 		[_environment, "adjustment_saturation", preset.saturation],
 	]
@@ -155,6 +178,7 @@ func apply_preset(preset: AtmospherePreset, duration: float = transition_time) -
 		for target in targets:
 			_tween.tween_property(target[0], NodePath(target[1]), target[2], duration)
 		_tween.chain().tween_callback(_environment.set.bind("fog_enabled", preset.fog_enabled))
+		_tween.tween_callback(_refresh_probe)
 
 	_rain.emitting = preset.rain
 	_siege.visible = preset.siege

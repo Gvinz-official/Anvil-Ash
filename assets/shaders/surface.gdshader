@@ -24,13 +24,18 @@ void fragment() {
 	vec2 uv = UV * tiles;
 	vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	float flatness = smoothstep(0.75, 0.97, dot(NORMAL, up));
-	vec3 color = albedo.rgb * COLOR.rgb * texture(tone, uv).rgb;
+	vec3 grain = texture(tone, uv).rgb;
+	vec3 color = albedo.rgb * COLOR.rgb * grain;
+	// Крупные пятна не дают плиткам повторяться; светлые потёртости глаже, щели матовые.
+	float broad = texture(world_noise, UV * 0.13 + 0.17).g;
+	color *= mix(0.86, 1.14, smoothstep(0.25, 0.75, broad));
+	float polish = clamp((grain.r - 0.6) * 1.6 + (COLOR.r - 0.667) * 0.8 + (broad - 0.5) * 0.5, -0.5, 0.5);
 	color *= mix(vec3(1.0), meadow_tint(world.xz), meadow);
 	color *= sun_through_clouds(world);
 
 	float wet = wetness * outside(world);
 	float pool = 0.0;
-	float gloss = mix(roughness, 0.34, wet * 0.85);
+	float gloss = mix(clamp(roughness - polish * 0.32 * (1.0 - meadow), 0.2, 1.0), 0.34, wet * 0.85);
 	NORMAL_MAP = texture(bump, uv).rgb;
 	float depth = bump_scale;
 	if (wet > 0.01) {

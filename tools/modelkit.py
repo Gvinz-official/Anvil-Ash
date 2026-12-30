@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from rig import BONES
+from sculpt import surface
 
 ROOT = Path(__file__).resolve().parent.parent
 MATERIALS = ROOT / "assets/materials"
@@ -25,19 +26,23 @@ SURFACES = {
     "straw": ("wood", 3.0, 0.8), "stone": ("stone", 1.3, 1.0), "stone_dark": ("stone", 1.3, 1.0),
     "stone_light": ("stone", 1.3, 0.9), "brick": ("stone", 2.4, 1.0), "roof": ("stone", 1.6, 1.0),
     "plaster": ("plaster", 0.5, 0.9), "iron": ("iron", 2.2, 0.9), "steel": ("steel", 4.5, 0.6), "gold": ("iron", 5.0, 0.5),
-    "cloth_red": ("cloth", 3.2, 0.7), "cloth_blue": ("cloth", 3.2, 0.7), "leather": ("leather", 7.0, 0.7),
+    "cloth_red": ("cloth", 9.0, 0.9), "cloth_blue": ("cloth", 9.0, 0.9), "linen": ("cloth", 7.0, 1.0), "skin": ("skin", 9.0, 0.5), "leather": ("leather", 7.0, 0.7),
     "dirt": ("ground", 0.6, 1.0), "grass": ("ground", 0.45, 0.8), "grass_dark": ("ground", 0.45, 0.8), "hill": ("ground", 0.12, 0.6),
     "leaf": ("ground", 1.0, 0.7), "leaf_light": ("ground", 1.0, 0.7),
 }
 TEXTURE_MEAN = 0.8
 # Шейдер материала и его особые параметры; остальные остаются обычными StandardMaterial3D.
 SHADERS = {
+    **{name: ("metal", {}) for name in ("iron", "steel", "gold")},
     **{name: ("surface", {}) for name in ("wood", "wood_dark", "wood_light", "straw", "brick", "roof", "plaster")},
     **{name: ("surface", {"puddles": 0.8}) for name in ("stone", "stone_dark", "stone_light")},
     "dirt": ("surface", {"puddles": 1.0}),
     **{name: ("surface", {"meadow": 1.0}) for name in ("grass", "grass_dark", "hill")},
     **{name: ("foliage", {}) for name in ("leaf", "leaf_light")},
     "lamp_glow": ("lamp", {}),
+    **{name: ("cloth", {}) for name in ("cloth_red", "cloth_blue", "linen")},
+    **{name: ("branch", {}) for name in ("twig", "twig_light", "spruce")},
+    "skin": ("skin", {}), "hair": ("hair", {}), "eye": ("eye", {}),
     "water": ("water", {}),
 }
 # Округлые детали получают во столько раз больше граней; ниже этого угла грани сглаживаются.
@@ -127,12 +132,30 @@ class Model:
         # Правило, по которому новые грани следуют за костями; None — модель без скелета.
         self._weigher = None
         self.weighers = {}
+        # Насколько ткань колышется на ветру: функция точек -> 0..1.
+        self._flutter = None
+        self.flutters = {}
+        # Свои нормали: крона из карточек освещается как цельный ком.
+        self._bend = None
+        self.bends = {}
 
     @contextmanager
     def bone(self, weigher):
         saved, self._weigher = self._weigher, weigher
         yield self
         self._weigher = saved
+
+    @contextmanager
+    def flutter(self, fn):
+        saved, self._flutter = self._flutter, fn
+        yield self
+        self._flutter = saved
+
+    @contextmanager
+    def bend(self, fn):
+        saved, self._bend = self._bend, fn
+        yield self
+        self._bend = saved
 
     def part(self, name):
         """Дальнейшие грани попадут в отдельный узел с этим именем."""
@@ -149,7 +172,7 @@ class Model:
     def rand(self, amount):
         return self.rng.uniform(-amount, amount)
 
-    def add(self, tris, mat, tint=1.0, closed=True, both=False):
+    def add(self, tris, mat, tint=1.0, closed=True, both=False, uv=None):
         """tris — (N,3,3). tint — число, RGB, по граням (N,) или по вершинам (N,3,3)."""
         tris = np.asarray(tris, float)
         area = np.linalg.norm(np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]), axis=1)
@@ -165,7 +188,7 @@ class Model:
             if np.einsum("ij,ij->i", q[:, 0], np.cross(q[:, 1], q[:, 2])).sum() < 0:
                 tris = tris[:, ::-1]
                 color = color[:, ::-1]
-        uv = self._unwrap(tris)
+        uv = self._unwrap(tris) if uv is None else np.asarray(uv, float)[keep]
         tris = tris @ self._basis.T + self._origin
         if np.linalg.det(self._basis) < 0:
             tris, color, uv = tris[:, ::-1], color[:, ::-1], uv[:, ::-1]
@@ -175,6 +198,74 @@ class Model:
             uv = np.concatenate([uv, uv[:, ::-1]])
         self._faces.setdefault(mat, []).append((tris, color, uv))
         self.weighers.setdefault((id(self._faces), mat), []).append(self._weigher)
+        self.flutters.setdefault((id(self._faces), mat), []).append(self._flutter)
+        self.bends.setdefault((id(self._faces), mat), []).append(self._bend)
+
+    def sculpt(self, field, low, high, cell, mat, paint=None):
+        """Гладкая форма по полю расстояний; paint(точки) — оттенок RGB."""
+        points, faces = surface(field, low, high, cell)
+        tint = np.ones((len(points), 3)) if paint is None else np.broadcast_to(paint(points), (len(points), 3))
+        # Развёртка цилиндром вокруг оси: почти без разрезов, поэтому вершины остаются общими.
+        middle = (points.min(0) + points.max(0)) / 2
+        q = points - middle
+        around = np.arctan2(q[:, 0], q[:, 2])
+        uv = np.stack([around * np.median(np.hypot(q[:, 0], q[:, 2])), points[:, 1]], 1)[faces]
+        wrap = np.ptp(uv[..., 0], axis=1) > np.pi * np.median(np.hypot(q[:, 0], q[:, 2]))
+        uv[..., 0] += (wrap[:, None] & (uv[..., 0] < 0)) * 2 * np.pi * np.median(np.hypot(q[:, 0], q[:, 2]))
+        self.add(points[faces], mat, tint[faces], closed=False, uv=uv)
+
+    def sheet(self, fn, nu, nv, mat, tint=1.0, shade=None):
+        """Полотно: fn(u, v) -> точки, u и v — сетки 0..1. Две стороны, без швов на гранях."""
+        v, u = np.meshgrid(np.linspace(0, 1, nv), np.linspace(0, 1, nu), indexing="ij")
+        p = np.stack(np.broadcast_arrays(*fn(u, v)), -1).astype(float)
+        c = np.ones((nv, nu)) if shade is None else np.broadcast_to(shade(u, v), (nv, nu))
+        quad = lambda a: np.concatenate([np.stack([a[:-1, :-1], a[:-1, 1:], a[1:, 1:]], 2), np.stack([a[:-1, :-1], a[1:, 1:], a[1:, :-1]], 2)]).reshape(-1, 3, *a.shape[2:])
+        self.add(quad(p), mat, quad(c[..., None] * np.broadcast_to(tint, 3)), closed=False, both=True,
+                 uv=quad(np.stack(np.broadcast_arrays(np.linalg.norm(np.diff(p, axis=1), axis=2).sum(1).max() * u, np.linalg.norm(np.diff(p, axis=0), axis=2).sum(0).max() * v), -1)))
+
+    def sheet_from(self, rings, shade, mat, tint=1.0):
+        """Замкнутая труба из частых сечений (K,N,3) с оттенком каждой вершины, лицом наружу."""
+        rings = np.concatenate([rings, rings[:, :1]], 1)
+        shade = np.concatenate([shade, shade[:, :1]], 1)
+        color = shade[..., None] * np.broadcast_to(np.asarray(tint, float), 3)
+        quad = lambda a: np.concatenate([np.stack([a[:-1, :-1], a[1:, 1:], a[:-1, 1:]], 2), np.stack([a[:-1, :-1], a[1:, :-1], a[1:, 1:]], 2)]).reshape(-1, 3, 3)
+        tris, color = quad(rings), quad(color)
+        middle = (rings[:-1].mean(1) + rings[1:].mean(1)) / 2
+        axis = np.concatenate([np.repeat(middle, rings.shape[1] - 1, 0)] * 2)
+        normal = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+        if np.einsum("ij,ij->i", normal, tris.mean(1) - axis).sum() < 0:
+            tris, color = tris[:, ::-1], color[:, ::-1]
+        # Развёртка без швов: по окружности и вдоль трубы, в метрах.
+        n = rings.shape[1]
+        around = np.r_[0, np.cumsum(np.linalg.norm(np.diff(rings, axis=1), axis=2).mean(0))]
+        along = np.r_[0, np.cumsum(np.linalg.norm(np.diff(rings, axis=0), axis=2).mean(1))]
+        uv = np.stack(np.broadcast_arrays(around[None, :], along[:, None]), -1)
+        uv = np.concatenate([np.stack([uv[:-1, :-1], uv[1:, 1:], uv[:-1, 1:]], 2), np.stack([uv[:-1, :-1], uv[1:, :-1], uv[1:, 1:]], 2)]).reshape(-1, 3, 2)
+        if np.einsum("ij,ij->i", normal, quad(rings).mean(1) - axis).sum() < 0:
+            uv = uv[:, ::-1]
+        self.add(tris, mat, color, closed=False, uv=uv + self._uv_rng.uniform(0, 4, 2))
+
+    def cards(self, paths, normals, widths, mat, tints, rng):
+        """Пряди: paths (N,K,3), normals (N,K,3), ширина (N,K); узор из одной из четырёх полос текстуры."""
+        along = np.gradient(paths, axis=1)
+        side = np.cross(along, normals)
+        side /= np.maximum(np.linalg.norm(side, axis=2, keepdims=True), 1e-9)
+        a, b = paths - side * widths[..., None], paths + side * widths[..., None]
+        count, k = paths.shape[:2]
+        strip = rng.integers(0, 4, count)[:, None] / 4 + 0.01
+        v = np.broadcast_to(np.linspace(0, 1, k), (count, k))
+        ua, ub = np.stack([np.broadcast_to(strip, (count, k)), v], 2), np.stack([np.broadcast_to(strip + 0.23, (count, k)), v], 2)
+        # Корни темнее концов.
+        c = tints[:, None] * (0.7 + 0.4 * v)[..., None]
+        def quads(x, y):
+            return np.concatenate([np.stack([x[:, :-1], y[:, :-1], y[:, 1:]], 2), np.stack([x[:, :-1], y[:, 1:], x[:, 1:]], 2)], 1).reshape(-1, 3, x.shape[-1])
+        # Нормаль наружу: лицевая сторона карточки смотрит от головы.
+        tris, color, uv = quads(a, b), quads(c, c), quads(ua, ub)
+        out = np.concatenate([np.repeat(normals[:, :-1], 1, 1)] * 2, 1).reshape(-1, 3)
+        back = np.einsum("ij,ij->i", np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]), out) < 0
+        for x in (tris, color, uv):
+            x[back] = x[back][:, ::-1]
+        self.add(tris, mat, color, closed=False, uv=uv * [1, -1])
 
     def _unwrap(self, tris):
         """Проекция каждой грани на ближайшую плоскость; U — вдоль длинной стороны."""
@@ -545,14 +636,26 @@ def write_shader_material(name, props, texture):
         image, scale, bump = texture
         head += [f'[ext_resource type="Texture2D" path="res://assets/textures/{image}.png" id="tone"]']
         values.update(tone='ExtResource("tone")', tiles=float(scale))
-        if shader == "surface":
+        if shader in ("surface", "cloth", "skin", "metal"):
             head += [f'[ext_resource type="Texture2D" path="res://assets/textures/{image}_n.png" id="bump"]']
             values.update(bump='ExtResource("bump")', bump_scale=float(bump), roughness=float(props["roughness"]))
+    if shader in ("hair", "branch"):
+        image = {"hair": "hair", "spruce": "spruce"}.get(name, "twig")
+        head += [f'[ext_resource type="Texture2D" path="res://assets/textures/{image}.png" id="strands"]']
+        values["strands"] = 'ExtResource("strands")'
     if shader == "lamp":
         values.update(emission=props["emission"], energy=float(props["emission_energy_multiplier"]))
     values.update(params)
     body = ['shader = ExtResource("shader")', *(f"shader_parameter/{key} = {value}" for key, value in values.items())]
     (MATERIALS / "models" / f"{name}.tres").write_text("\n".join(['[gd_resource type="ShaderMaterial" format=3]', "", *head, "", "[resource]", *body, ""]))
+
+
+def weld(attributes):
+    """Склеивает одинаковые вершины: с индексами Godot сам строит упрощённые копии для дальних планов."""
+    raw = np.concatenate([np.ascontiguousarray(a).view(np.uint8).reshape(len(a), -1) for a in attributes], 1)
+    keys = raw.view(np.dtype((np.void, raw.shape[1]))).ravel()
+    _, first, index = np.unique(keys, return_index=True, return_inverse=True)
+    return [a[first] for a in attributes], index.astype(np.uint32).ravel()
 
 
 def skin_weights(weighers, chunks):
@@ -561,7 +664,7 @@ def skin_weights(weighers, chunks):
     joints = np.argsort(-full, axis=1, kind="stable")[:, :4]
     weights = np.take_along_axis(full, joints, 1)
     joints = np.where(weights > 0, joints, 0)
-    return joints.astype(np.uint8), (weights / weights.sum(1, keepdims=True)).astype(np.float32)
+    return joints.astype(np.uint8), (weights / weights.sum(1, keepdims=True) * 65535).round().astype(np.uint16)
 
 
 def write_glb(model, path):
@@ -598,20 +701,38 @@ def write_glb(model, path):
             tris, color, uv = (np.concatenate([chunk[i] for chunk in chunks]) for i in range(3))
             group = np.repeat(np.arange(len(chunks)), [len(chunk[0]) for chunk in chunks])
             normal = smooth_normals(tris, group, 1.0 if mat in FACETED else SMOOTH_ANGLE)
+            begin = 0
+            for fn, chunk in zip(model.bends.get((id(faces), mat), []), chunks):
+                if fn is not None:
+                    normal[begin:begin + len(chunk[0]) * 3] = fn(chunk[0].reshape(-1, 3))
+                begin += len(chunk[0]) * 3
             rgba = np.full((len(tris) * 3, 4), 255, np.uint8)
             rgba[:, :3] = np.clip(color.reshape(-1, 3) / HEADROOM * 255, 0, 255).round()
+            sway = model.flutters.get((id(faces), mat), [])
+            if len(sway) == len(chunks) and any(sway):
+                # Прозрачность вершины — сколько ткани держит крепление.
+                loose = np.concatenate([np.zeros(len(chunk[0]) * 3) if fn is None else np.clip(fn(chunk[0].reshape(-1, 3)), 0, 1) for fn, chunk in zip(sway, chunks)])
+                rgba[:, 3] = 255 - (loose * 255).round()
+            arrays = [tris.reshape(-1, 3).astype(np.float32), np.round(normal, 3).astype(np.float32) + 0.0, rgba, (uv.reshape(-1, 2) * [1, -1]).astype(np.float32)]
+            if skinned:
+                arrays += skin_weights(model.weighers[id(faces), mat], chunks)
+            # Тень в щелях посчитана для каждой грани отдельно; у общей вершины она должна быть одна.
+            (_, *_), same = weld([a for i, a in enumerate(arrays) if i != 2])
+            count = np.bincount(same)
+            arrays[2] = np.stack([np.bincount(same, rgba[:, i]) / count for i in range(4)], 1).round().astype(np.uint8)[same]
+            arrays, index = weld(arrays)
             primitives.append({
                 "attributes": {
-                    "POSITION": accessor(tris.reshape(-1, 3).astype(np.float32), "VEC3", 5126),
-                    "NORMAL": accessor(normal.astype(np.float32), "VEC3", 5126),
-                    "COLOR_0": accessor(rgba, "VEC4", 5121, normalized=True),
-                    "TEXCOORD_0": accessor((uv.reshape(-1, 2) * [1, -1]).astype(np.float32), "VEC2", 5126),
+                    "POSITION": accessor(arrays[0], "VEC3", 5126),
+                    "NORMAL": accessor(arrays[1], "VEC3", 5126),
+                    "COLOR_0": accessor(arrays[2], "VEC4", 5121, normalized=True),
+                    "TEXCOORD_0": accessor(arrays[3], "VEC2", 5126),
                 },
+                "indices": accessor(index, "SCALAR", 5125, 34963),
                 "material": known[mat],
             })
             if skinned:
-                joints, weights = skin_weights(model.weighers[id(faces), mat], chunks)
-                primitives[-1]["attributes"].update({"JOINTS_0": accessor(joints, "VEC4", 5121), "WEIGHTS_0": accessor(weights, "VEC4", 5126)})
+                primitives[-1]["attributes"].update({"JOINTS_0": accessor(arrays[4], "VEC4", 5121), "WEIGHTS_0": accessor(arrays[5], "VEC4", 5123, normalized=True)})
         meshes.append({"name": name, "primitives": primitives})
         nodes.append({"name": name, "mesh": len(meshes) - 1, **({"skin": 0} if skinned else {})})
     roots, skins = list(range(len(nodes))), []

@@ -4,6 +4,13 @@ extends Resource
 
 enum Shape { BOX, ROD, RING, RIVET }
 
+const METAL_TONE := preload("res://assets/textures/steel.png")
+const METAL_BUMP := preload("res://assets/textures/iron_n.png")
+const LEATHER_TONE := preload("res://assets/textures/leather.png")
+const LEATHER_BUMP := preload("res://assets/textures/leather_n.png")
+## Грани, сходящиеся под меньшим углом, освещаются как одна гладкая поверхность.
+const SMOOTH_COS := 0.72
+
 @export var id: StringName
 @export var display_name: String
 @export var shape := Shape.BOX
@@ -44,8 +51,17 @@ func create_instance() -> MeshInstance3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.vertex_color_use_as_albedo = true
-	material.metallic = metallic
-	material.roughness = 0.6
+	var is_metal := metallic > 0.0
+	material.metallic = 0.8 if is_metal else 0.0
+	material.roughness = 0.36 if is_metal else 0.72
+	# Металл отражает своим цветом, поэтому он светлее исходного.
+	material.albedo_color = color.lightened(0.25) if is_metal else color
+	material.albedo_texture = METAL_TONE if is_metal else LEATHER_TONE
+	material.normal_enabled = true
+	material.normal_texture = METAL_BUMP if is_metal else LEATHER_BUMP
+	material.normal_scale = 0.35 if is_metal else 0.9
+	material.uv1_triplanar = true
+	material.uv1_scale = Vector3.ONE * (9.0 if is_metal else 16.0)
 	if emission != Color.BLACK:
 		material.emission_enabled = true
 		material.emission = emission
@@ -69,6 +85,7 @@ func _build_bar() -> ArrayMesh:
 			Vector2(-0.24, 0.7), Vector2(-0.18, 1.0), Vector2(0.18, 1.0), Vector2(0.24, 0.7),
 			Vector2(0.7, 0.62), Vector2(0.82, 0.9), Vector2(0.94, 0.95), Vector2(1.0, 0.62)
 		]
+	stations = _refine(stations, 5)
 	var rings: Array[PackedVector3Array] = []
 	var u := (axis + 1) % 3
 	var v := (axis + 2) % 3
@@ -114,8 +131,8 @@ func _build_grip() -> ArrayMesh:
 	var rings: Array[PackedVector3Array] = []
 	for station in profile:
 		var ring := PackedVector3Array()
-		for i in 12:
-			var a := TAU * i / 12.0
+		for i in 32:
+			var a := TAU * i / 32.0
 			ring.append(Vector3(station.x, cos(a) * radius * station.y, sin(a) * radius * station.y))
 		rings.append(ring)
 	return _build_rings(rings, tones, true)
@@ -130,22 +147,34 @@ func _build_band() -> ArrayMesh:
 		Vector2(0.5, 1.0)
 	]
 	return _build_rings(
-		_lathe(profile, radius, 28), PackedFloat32Array([1.2, 1.2, 0.8, 1, 1.25, 1, 0.8, 1.2, 1.2]), false
+		_lathe(profile, radius, 72), PackedFloat32Array([1.2, 1.2, 0.8, 1, 1.25, 1, 0.8, 1.2, 1.2]), false
 	)
 
 
 ## Заклёпка, навершие или умбон: шар с пояском.
 func _build_rivet() -> ArrayMesh:
 	var radius := size.x * 0.5
-	var profile: Array[Vector2] = [
-		Vector2(-0.5, 0.25), Vector2(-0.44, 0.52), Vector2(-0.28, 0.82), Vector2(-0.12, 0.93),
-		Vector2(-0.08, 1.0), Vector2(0.08, 1.0), Vector2(0.12, 0.93), Vector2(0.28, 0.82),
-		Vector2(0.44, 0.52), Vector2(0.5, 0.25)
-	]
-	return _build_rings(
-		_lathe(profile, radius, 14),
-		PackedFloat32Array([0.8, 0.85, 0.9, 0.75, 1.15, 1.2, 0.8, 1, 1.1, 1.25]), true
-	)
+	var profile: Array[Vector2] = []
+	var tones := PackedFloat32Array()
+	for i in 29:
+		var a := lerpf(-1.35, 1.35, i / 28.0)
+		var is_belt := absf(a) < 0.17
+		profile.append(Vector2(sin(a) * 0.5, 1.0 if is_belt else cos(a) * 0.94))
+		tones.append(1.25 if is_belt else (0.75 if absf(a) < 0.3 else 1.0))
+	return _build_rings(_lathe(profile, radius, 40), tones, true)
+
+
+## Плавные переходы между сечениями: каждый отрезок делится на части.
+func _refine(stations: Array[Vector2], parts: int) -> Array[Vector2]:
+	var result: Array[Vector2] = [stations[0]]
+	for i in stations.size() - 1:
+		for k in range(1, parts + 1):
+			var t := float(k) / parts
+			result.append(Vector2(
+				lerpf(stations[i].x, stations[i + 1].x, t),
+				lerpf(stations[i].y, stations[i + 1].y, smoothstep(0.0, 1.0, t))
+			))
+	return result
 
 
 ## Тело вращения вокруг Y: профиль — доля высоты и доля радиуса.
@@ -162,7 +191,7 @@ func _lathe(profile: Array[Vector2], radius: float, sides: int) -> Array[PackedV
 	return rings
 
 
-## Обтягивает сечения гранями с плоскими нормалями; tones — яркость каждого сечения.
+## Обтягивает сечения гранями, пологие стыки сглаживает; tones — яркость каждого сечения.
 func _build_rings(
 	rings: Array[PackedVector3Array], tones: PackedFloat32Array, capped: bool
 ) -> ArrayMesh:
@@ -210,6 +239,7 @@ func _build_rings(
 			colors[i + 2] = swap_color
 		for k in 3:
 			normals.append(normal)
+	normals = _smooth(verts, normals)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -218,3 +248,20 @@ func _build_rings(
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
+
+
+func _smooth(verts: PackedVector3Array, flat: PackedVector3Array) -> PackedVector3Array:
+	var shared := {}
+	for i in verts.size():
+		var key := Vector3i((verts[i] * 100000.0).round())
+		if not shared.has(key):
+			shared[key] = PackedInt32Array()
+		shared[key].append(i)
+	var result := PackedVector3Array()
+	for i in verts.size():
+		var total := Vector3.ZERO
+		for other: int in shared[Vector3i((verts[i] * 100000.0).round())]:
+			if flat[i].dot(flat[other]) > SMOOTH_COS:
+				total += flat[other]
+		result.append(total.normalized())
+	return result

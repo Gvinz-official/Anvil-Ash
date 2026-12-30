@@ -30,13 +30,14 @@ void fragment() {
 	vec3 normal = normalize(world_normal);
 	float slope = max(dot(normal, normalize(vec3(-0.45, 0.8, 0.4))), 0.0);
 	float crust = smoothstep(0.62, 0.8, noise(local_position.xz * 75.0 + local_position.y * 40.0));
-	float heat = mix(0.22, 1.0, slope * slope) * (1.0 - 0.35 * crust);
+	float heat = mix(0.16, 1.0, slope * slope) * (1.0 - 0.35 * crust);
 	// Холодный металл: следы шлифовки вдоль, пятна окалины, светлая заточенная кромка.
 	float brush = noise(local_position.xz * vec2(18.0, 420.0));
 	float patina = noise(local_position.xz * 42.0 + 7.0) * 0.6 + noise(local_position.xz * 130.0) * 0.4;
 	float keen = COLOR.r;
 	ALBEDO = albedo * mix(0.72 + 0.4 * patina, 1.0 + 0.25 * brush, 0.35 + 0.65 * keen) * (1.0 + 0.55 * keen);
-	METALLIC = 0.35;
+	METALLIC = 0.75;
+	ALBEDO *= 1.35;
 	ROUGHNESS = mix(0.5 + 0.25 * patina, 0.28 + 0.15 * brush, keen);
-	EMISSION = emission * emission_energy * heat;
+	EMISSION = emission * emission_energy * heat * 1.9;
 }

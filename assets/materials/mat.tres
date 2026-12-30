@@ -1,5 +1,14 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
+[ext_resource type="Texture2D" path="res://assets/textures/leather.png" id="tone"]
+[ext_resource type="Texture2D" path="res://assets/textures/leather_n.png" id="bump"]
+
 [resource]
-albedo_color = Color(0.21, 0.135, 0.095, 1)
-roughness = 0.95
+albedo_color = Color(0.36, 0.24, 0.17, 1)
+albedo_texture = ExtResource("tone")
+roughness = 0.8
+normal_enabled = true
+normal_scale = 1.0
+normal_texture = ExtResource("bump")
+uv1_scale = Vector3(5, 5, 5)
+uv1_triplanar = true

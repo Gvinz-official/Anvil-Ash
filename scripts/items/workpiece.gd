@@ -539,7 +539,7 @@ func _update_glow() -> void:
 	_material.set_shader_parameter("emission_energy", 0.8 + glow * 0.45)
 	_glow.visible = glow > 0.0
 	_glow.light_color = heat_color
-	_glow.light_energy = glow * 1.2
+	_glow.light_energy = glow * 0.4
 	if glow <= 0.0 and is_awake:
 		_glow.visible = true
 		_glow.light_color = LEGEND_GLOW

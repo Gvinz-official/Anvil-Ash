@@ -242,7 +242,8 @@ func _pose_face(delta: float) -> void:
 	if _blink_left < -0.16:
 		_blink_left = randf_range(1.6, 5.0)
 	var lid := maxf(eyes_closed, sin(clampf(-_blink_left / 0.16, 0.0, 1.0) * PI))
-	_skeleton.set_bone_pose_scale(_bones["Lids"], Vector3(1.0, 1.0 + lid * 1.9, 1.0 + lid * 0.09))
+	# Веко скользит по глазному яблоку: кость стоит в центре глаз.
+	_turn("Lids", Basis(Vector3.RIGHT, lid * 0.92))
 
 	_gaze_left -= delta
 	if _gaze_left <= 0.0:

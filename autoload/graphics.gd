@@ -53,6 +53,8 @@ func grass_density() -> float:
 
 
 func _apply_viewport() -> void:
+	# Во сколько пикселей ошибки дальние модели заменяются упрощёнными.
+	get_viewport().mesh_lod_threshold = [4.0, 2.0, 1.0][quality]
 	get_viewport().msaa_3d = [
 		Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X
 	][quality]

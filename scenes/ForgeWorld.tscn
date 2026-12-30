@@ -40,7 +40,9 @@ sky = SubResource("sky")
 ambient_light_source = 2
 reflected_light_source = 1
 fog_sky_affect = 0.1
-tonemap_mode = 2
+tonemap_mode = 3
+tonemap_exposure = 1.35
+tonemap_white = 6.0
 ssao_radius = 0.7
 ssao_intensity = 1.6
 ssil_radius = 3.0
@@ -117,6 +119,12 @@ stream = ExtResource("thunder")
 volume_db = -5.0
 
 [node name="Siege" parent="AtmosphereManager" instance=ExtResource("Siege")]
+
+[node name="ForgeProbe" type="ReflectionProbe" parent="AtmosphereManager"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+size = Vector3(9.8, 4.4, 7.8)
+box_projection = true
+max_distance = 30.0
 
 [node name="Building" parent="." instance=ExtResource("Building")]
 

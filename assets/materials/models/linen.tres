@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/cloth.gdshader" id="shader"]
+[ext_resource type="Texture2D" path="res://assets/textures/cloth.png" id="tone"]
+[ext_resource type="Texture2D" path="res://assets/textures/cloth_n.png" id="bump"]
+
+[resource]
+shader = ExtResource("shader")
+shader_parameter/albedo = Color(1.1340, 1.0560, 0.9001, 1)
+shader_parameter/tone = ExtResource("tone")
+shader_parameter/tiles = 7.0
+shader_parameter/bump = ExtResource("bump")
+shader_parameter/bump_scale = 1.0
+shader_parameter/roughness = 0.95

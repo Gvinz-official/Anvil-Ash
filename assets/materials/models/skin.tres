@@ -1,6 +1,14 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/skin.gdshader" id="shader"]
+[ext_resource type="Texture2D" path="res://assets/textures/skin.png" id="tone"]
+[ext_resource type="Texture2D" path="res://assets/textures/skin_n.png" id="bump"]
 
 [resource]
-albedo_color = Color(0.9337, 0.6732, 0.5074, 1)
-roughness = 0.9
-vertex_color_use_as_albedo = true
+shader = ExtResource("shader")
+shader_parameter/albedo = Color(1.0300, 0.7441, 0.5622, 1)
+shader_parameter/tone = ExtResource("tone")
+shader_parameter/tiles = 9.0
+shader_parameter/bump = ExtResource("bump")
+shader_parameter/bump_scale = 0.5
+shader_parameter/roughness = 0.9

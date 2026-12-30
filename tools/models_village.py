@@ -97,12 +97,15 @@ def stall(m, x, z):
         # Полосатый навес с фестонами.
         for i in range(9):
             x0, x1 = -1.35 + i * 0.3, -1.05 + i * 0.3
-            mat = "cloth_red" if i % 2 == 0 else "plaster"
-            rows = [[(a, y, d) for a in (x0, (x0 + x1) / 2, x1)] for y, d in ((2.58, 0.68), (2.47, 0.1), (2.27, -0.6))]
-            for row in rows[1:2]:
-                row[:] = [(a, y - 0.03, d) for a, y, d in row]
-            m.loft(rows, mat, wrap=False, both=True, vary=0.04)
-            m.loft([[(x0, 2.27, -0.6), ((x0 + x1) / 2, 2.27, -0.6), (x1, 2.27, -0.6)], [(x0, 2.16, -0.62), ((x0 + x1) / 2, 2.08, -0.63), (x1, 2.16, -0.62)]], mat, wrap=False, both=True, tint=0.92)
+            mat = "cloth_red" if i % 2 == 0 else "linen"
+            def roof(u, v):
+                sag = np.sin(math.pi * u) * np.sin(math.pi * v)
+                return x0 + (x1 - x0) * u, 2.58 - 0.31 * v - 0.045 * sag - 0.02 * np.sin(math.pi * v), 0.68 - 1.28 * v
+            def fringe(u, v):
+                return x0 + (x1 - x0) * u, 2.27 - v * (0.1 + 0.09 * np.sqrt(np.clip(1 - (2 * u - 1) ** 2, 0, 1))), -0.6 - 0.03 * v + 0.006 * v * np.sin(u * 14 + i)
+            m.sheet(roof, 14, 30, mat)
+            with m.flutter(lambda p: (2.27 - p[:, 1]) / 0.19 * 0.55):
+                m.sheet(fringe, 14, 10, mat, 0.92)
         for px, pz in ((-0.85, -0.12), (-0.6, 0.12), (-0.35, -0.14), (-0.1, 0.1)):
             pie(m, (px, 0.95, pz))
         for i in range(5):
@@ -229,17 +232,17 @@ def villager_tunic(name):
     """Рубаха до колен; перекрашивается, как и длинное платье."""
     m = Model(name, 313)
     with m.bone(rig.skirt):
-        cloth(m, [(0.245, 0.215, 0.6, 0, 1), (0.25, 0.22, 0.612, 0, 1), (0.225, 0.19, 0.76, 0, 0.6), (0.2, 0.158, 0.93, 0, 0.1)], "plaster", 8, 0.06, 32, tones=[0.7, 1.15, 0.95, 0.85])
+        cloth(m, [(0.245, 0.215, 0.6, 0, 1), (0.25, 0.22, 0.612, 0, 1), (0.225, 0.19, 0.76, 0, 0.6), (0.2, 0.158, 0.93, 0, 0.1)], "linen", 8, 0.06, 32, tones=[0.7, 1.15, 0.95, 0.85])
     with m.bone(rig.torso):
-        cloth(m, [(0.2, 0.158, 0.93, 0, 0), (0.212, 0.163, 1.02, 0, 0), (0.232, 0.168, 1.2, 0, 0), (0.238, 0.153, 1.33, 0, 0), (0.19, 0.12, 1.41, 0, 0), (0.09, 0.08, 1.46, 0, 0)],
-              "plaster", 5, 0.02, 24, tones=[0.85, 0.95, 1, 1.05, 1.1, 1.1], power=0.92)
-        m.box((0.012, 0.2, 0.006), (0, 1.3, 0.166), "plaster", (-9, 0, 0), bevel=0.002, tint=0.5)
+        cloth(m, [(0.2, 0.158, 0.93, 0, 0), (0.212, 0.163, 1.02, 0, 0), (0.232, 0.168, 1.2, 0, 0), (0.238, 0.153, 1.33, 0, 0), (0.19, 0.12, 1.41, 0, 0), (0.076, 0.074, 1.452, -0.008, 0), (0.07, 0.07, 1.474, -0.012, 0)],
+              "linen", 5, 0.02, 24, tones=[0.85, 0.95, 1, 1.05, 1.1, 1.1, 1.0], power=0.92)
+        m.box((0.012, 0.2, 0.006), (0, 1.3, 0.166), "linen", (-9, 0, 0), bevel=0.002, tint=0.5)
         for i in range(3):
-            m.ball(0.008, (0.014, 1.24 + i * 0.055, 0.172 - i * 0.007), "plaster", 6, 4, tint=0.45)
+            m.ball(0.008, (0.014, 1.24 + i * 0.055, 0.172 - i * 0.007), "linen", 6, 4, tint=0.45)
     for s in (-1, 1):
         with m.bone(rig.arm("L" if s > 0 else "R")):
-            limb(m, [(s * 0.2, 1.36, 0), (s * 0.265, 1.32, 0.0), (s * 0.298, 1.23, 0.0), (s * 0.305, 1.13, 0), (s * 0.306, 1.09, 0), (s * 0.306, 1.07, 0)],
-                 [0.073, 0.08, 0.074, 0.07, 0.074, 0.078], "plaster", 10, tones=[1, 1.1, 1.05, 1, 1.15, 0.85])
+            limb(m, [(s * 0.12, 1.355, 0), (s * 0.2, 1.36, 0), (s * 0.265, 1.32, 0.0), (s * 0.298, 1.23, 0.0), (s * 0.305, 1.13, 0), (s * 0.306, 1.09, 0), (s * 0.306, 1.07, 0)],
+                 [0.05, 0.068, 0.073, 0.071, 0.07, 0.074, 0.078], "linen", 10, tones=[1, 1, 1.1, 1.05, 1, 1.15, 0.85])
     return m
 
 
@@ -249,7 +252,7 @@ def villager_trousers(name):
     for s in (-1, 1):
         x = s * 0.1
         with m.bone(rig.leg("L" if s > 0 else "R")):
-            limb(m, [(x, 0.2, -0.012), (x, 0.3, -0.005), (x, 0.42, 0.0), (x, 0.52, 0.012), (x, 0.74, 0.0), (x * 0.95, 0.88, 0)], [0.07, 0.078, 0.074, 0.078, 0.09, 0.098], "leather", 10, tint=0.8,
+            limb(m, [(x, 0.2, -0.012), (x, 0.3, -0.005), (x, 0.42, 0.0), (x, 0.52, 0.012), (x, 0.74, 0.0), (x * 0.95, 0.88, 0)], [0.07, 0.078, 0.074, 0.078, 0.09, 0.098], "linen", 10, tint=(0.3, 0.2, 0.135),
                  tones=[0.8, 1.1, 0.95, 1.05, 1, 1])
     return m
 
@@ -257,14 +260,22 @@ def villager_trousers(name):
 @builder
 def villager_apron(name):
     m = Model(name, 331)
-    front = lambda rx, rz, y, wave=0.0: [(math.cos(a) * rx, y, math.sin(a) * rz * (1 + wave * math.cos(a * 9))) for a in np.linspace(math.pi * 0.17, math.pi * 0.83, 13)]
     with m.bone(rig.skirt):
-        m.loft([front(0.31, 0.29, 0.36, 0.04), front(0.292, 0.27, 0.55, 0.03), front(0.265, 0.24, 0.75, 0.02), front(0.236, 0.206, 0.93), front(0.232, 0.202, 0.975)], "paper", wrap=False, both=True, ring_tints=[1.1, 0.95, 1, 0.9, 0.9])
+        def lap(u, v):
+            a = math.pi * (0.17 + 0.66 * u)
+            line = np.array([(0.232, 0.202, 0.975), (0.236, 0.206, 0.93), (0.268, 0.243, 0.75), (0.295, 0.273, 0.55), (0.314, 0.294, 0.36)])
+            rx, rz, y = (np.interp(v * 4, range(5), line[:, k]) for k in range(3))
+            wave = 1 + 0.05 * v * np.sin(a * 13 + 1.2 * np.sin(v * 4)) + 0.018 * np.sin(a * 29 + v * 3) * np.exp(-v * 3)
+            return np.cos(a) * rx, y - 0.02 * v * np.sin(math.pi * u), np.sin(a) * rz * wave
+        m.sheet(lap, 80, 56, "linen", shade=lambda u, v: 1 + 0.16 * v * np.sin(math.pi * (0.17 + 0.66 * u) * 13 + 1.2 * np.sin(v * 4)))
     with m.bone(rig.torso):
-        m.loft([[(x * w, y, z - x * x * 1.7) for x in np.linspace(-0.13, 0.13, 7)] for y, z, w in ((0.97, 0.202, 1.15), (1.1, 0.2, 1.05), (1.2, 0.2, 0.95), (1.28, 0.194, 0.85))], "paper", wrap=False, both=True)
-        m.loft([ellipse(0.226 + d, 0.194 + d, 0.975 + h, 24) for d, h in ((0, -0.016), (0.008, 0), (0, 0.016))], "paper", caps=False, tint=0.82)
+        def bib(u, v):
+            x = (u - 0.5) * 0.26 * (1.15 - 0.3 * v)
+            return x, 0.97 + 0.31 * v, 0.205 - 0.008 * v - x * x * 1.7 + 0.0022 * np.sin(v * 40 + 5 * u) * np.sin(u * 9)
+        m.sheet(bib, 30, 30, "linen")
+        m.loft([ellipse(0.226 + d, 0.194 + d, 0.975 + h, 48) for d, h in ((0, -0.016), (0.008, 0), (0, 0.016))], "linen", caps=False, tint=0.82)
         for q in (-1, 1):
-            m.tube([(q * 0.105, 1.275, 0.18), (q * 0.12, 1.36, 0.15), (q * 0.1, 1.43, 0.09)], 0.011, "paper", 5, 0.4, tint=0.85)
+            m.tube([(q * 0.105, 1.275, 0.18), (q * 0.12, 1.36, 0.15), (q * 0.1, 1.43, 0.09)], 0.011, "linen", 5, 0.4, tint=0.85)
     return m
 
 

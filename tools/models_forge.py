@@ -747,14 +747,11 @@ def legend_plinth(name):
     for i in range(4):
         m.box((0.345, 0.08, 0.48), (-0.525 + i * 0.35, 0.53, 0), "stone_light", bevel=0.014, vary=0.08)
     # Полотнище со складками и наковальней.
-    n = 25
-    xs = np.linspace(-0.45, 0.45, n)
-    rows = []
-    for k, y in enumerate(np.linspace(1.08, 2.12, 8)):
-        sway = 0.018 * (1 - k / 7)
-        hem = 0.03 * abs(math.sin(k)) if k == 0 else 0
-        rows.append([(x * (1 - 0.02 * k / 7), y - (0.05 * (1 - abs(x) / 0.45) if k == 0 else 0) + hem * 0, -0.165 + (0.008 + sway) * math.sin(x * 38 + k * 0.25)) for x in xs])
-    m.loft(rows, "cloth_blue", wrap=False, both=True, vary=0.05)
+    def curtain(u, v):
+        x = (u - 0.5) * 0.9
+        fold = np.sin(x * 38 + 0.8 * np.sin(v * 3) + 0.5 * np.sin(x * 9)) + 0.35 * np.sin(x * 80 + v * 2)
+        return x * (0.98 + 0.02 * v), 2.12 - 1.04 * v - 0.03 * v ** 6 * (1 - np.abs(u * 2 - 1)), -0.165 + (0.008 + 0.018 * v) * fold
+    m.sheet(curtain, 120, 50, "cloth_blue", shade=lambda u, v: 1 + 0.2 * np.sin((u - 0.5) * 34 + 0.8 * np.sin(v * 3) + 0.5 * np.sin((u - 0.5) * 8)))
     for s in (-1, 1):
         m.box((0.02, 1.0, 0.004), (s * 0.41, 1.6, -0.135), "gold", bevel=0.001)
     m.lathe([(0.03, -0.56), (0.034, -0.53), (0.022, -0.5), (0.022, 0.5), (0.034, 0.53), (0.03, 0.56)], 8, (0, 2.12, -0.15), (0, 0, 90), "wood_dark")

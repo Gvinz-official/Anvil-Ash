@@ -49,7 +49,7 @@ func build() -> Array[Node3D]:
 	return parts
 
 
-func _dye(tone: Color) -> StandardMaterial3D:
-	var material: StandardMaterial3D = CLOTH.duplicate()
-	material.albedo_color = (tone.srgb_to_linear() * CLOTH_GAIN).linear_to_srgb()
+func _dye(tone: Color) -> ShaderMaterial:
+	var material: ShaderMaterial = CLOTH.duplicate()
+	material.set_shader_parameter("albedo", (tone.srgb_to_linear() * CLOTH_GAIN).linear_to_srgb())
 	return material

@@ -5,10 +5,10 @@ import numpy as np
 
 from modelkit import Model, TAU, ellipse, vec
 import rig
+from anatomy import _hand, cloth, draped, fist, head, limb
 from models_forge import barrel_staves, crate, hoop, nails, planks
 
 BUILDERS = {}
-LIPS = (0.86, 0.6, 0.55)
 
 
 def builder(fn):
@@ -18,157 +18,10 @@ def builder(fn):
 
 # --- Тело -----------------------------------------------------------------
 
-def head(m, hair="wood_dark", hair_tint=1.0, beard=None, moustache=False, stubble=False, braid=False, bun=False, covered=False, brow=1.0, age=0.0, soft=False, tone=1.0):
-    """Голова: центр на высоте 1.62, лицом к +Z. covered — волосы спрятаны под убором."""
-    with m.bone(rig.head):
-        n = 16
-        jaw = 0.92 if soft else 1.0
-        m.lathe([(0.066, 1.39), (0.056, 1.44), (0.054, 1.47), (0.058, 1.53)], 12, mat="skin", tint=0.86 * tone, caps=False)
-        rows = [(0.026, 0.026, 1.486, 0.056), (0.05, 0.052, 1.493, 0.044), (0.074, 0.078, 1.512, 0.027), (0.088, 0.094, 1.542, 0.014), (0.096, 0.104, 1.575, 0.007), (0.1, 0.108, 1.605, 0.003),
-                (0.101, 0.108, 1.632, 0.0), (0.105, 0.113, 1.662, 0), (0.106, 0.114, 1.69, -0.002), (0.099, 0.107, 1.718, -0.005), (0.082, 0.09, 1.748, -0.008), (0.05, 0.054, 1.77, -0.01)]
-        rings = []
-        for rx, rz, y, z in rows:
-            k = jaw if y < 1.56 else 1.0
-            ring = ellipse(rx * k, rz, y, n, (0, z), math.pi / n, 0.88)
-            front = np.clip(ring[:, 2] / 0.1, 0, 1)
-            side = np.abs(ring[:, 0])
-            # Глазницы, скулы и впадины щёк.
-            if 1.62 < y < 1.65:
-                ring[:, 2] -= front * np.exp(-((side - 0.045) / 0.03) ** 2) * 0.007
-            if 1.59 < y < 1.62:
-                ring[:, 0] *= 1 + 0.035 * front
-            if 1.53 < y < 1.58:
-                ring[:, 0] *= 1 - (0.03 + 0.05 * age) * front
-            rings.append(ring)
-        shade = [0.86, 0.9, 0.95, 0.98, 1.0, 1.04, 0.98, 1.0, 1.02, 1.0, 1.0, 1.0]
-        if stubble:
-            shade[:5] = [0.66, 0.68, 0.72, 0.8, 0.94]
-        m.loft(rings, "skin", vary=0.02, tint=tone, ring_tints=shade)
-        # Нос: переносица, спинка, крылья.
-        m.loft([[(-0.01, 1.662, 0.1), (0.01, 1.662, 0.1), (0.006, 1.662, 0.114), (-0.006, 1.662, 0.114)],
-                [(-0.013, 1.63, 0.098), (0.013, 1.63, 0.098), (0.007, 1.63, 0.126), (-0.007, 1.63, 0.126)],
-                [(-0.017, 1.603, 0.1), (0.017, 1.603, 0.1), (0.0095, 1.602, 0.141), (-0.0095, 1.602, 0.141)],
-                [(-0.016, 1.59, 0.098), (0.016, 1.59, 0.098), (0.009, 1.588, 0.13), (-0.009, 1.588, 0.13)]], "skin", tint=1.05 * tone)
-        for s in (-1, 1):
-            m.ball(0.0095, (s * 0.0135, 1.597, 0.113), "skin", 7, 4, (0.8, 0.8, 1.1), tint=0.98 * tone)
-            # Глаз: белок, радужка, зрачок, блик, веки.
-            with m.at((s * 0.041, 1.639, 0.099), (0, s * 13, 0)):
-                m.box((0.036, 0.017, 0.012), (0, 0, 0), "paper", bevel=0.005, tint=1.12, vary=0)
-                with m.bone(rig.rigid("Gaze")):
-                    m.cylinder(0.0075, 0.003, (-s * 0.001, 0, 0.006), (90, 0, 0), "leather" if s and hair != "straw" else "cloth_blue", 8, bevel=0.001, tint=1.25, vary=0)
-                    m.cylinder(0.0038, 0.002, (-s * 0.001, 0, 0.008), (90, 0, 0), "ash", 6, bevel=0, tint=0.6, vary=0)
-                    m.box((0.0022, 0.0022, 0.001), (0.0015, 0.0028, 0.0093), "paper", bevel=0, tint=1.45, vary=0)
-                with m.bone(rig.rigid("Lids")):
-                    m.box((0.044, 0.009, 0.015), (0, 0.0125, 0.0015), "skin", (0, 0, s * (5 - 9 * age)), bevel=0.0035, tint=0.88 * tone, vary=0)
-                m.box((0.04, 0.0055, 0.012), (0, -0.0115, 0.0005), "skin", bevel=0.003, tint=0.93 * tone, vary=0)
-                with m.bone(rig.rigid("Lids")):
-                    m.box((0.0445, 0.002, 0.0165), (0, 0.0072, 0.0025), "ash", (0, 0, s * (5 - 9 * age)), bevel=0, tint=1.4, vary=0)
-            for i in range(4):
-                x = 0.024 + i * 0.0125
-                y = 1.674 + ((0.001, 0.006, 0.007, 0.002) if soft else (-0.003, 0.0025, 0.0055, 0.002))[i]
-                with m.bone(rig.rigid("Brows")):
-                    m.box((0.0145, (0.0095 if soft else 0.0125) * brow, 0.01), (s * x, y, 0.1115 - i * 0.0032), hair, (0, s * (8 + i * 7), s * (22 - i * 15)), bevel=0.003, tint=hair_tint * 0.85, vary=0.12)
-            # Ухо с завитком и мочкой.
-            with m.at((s * 0.104, 1.632, -0.008), (0, s * -18, 0)):
-                m.ball(0.025, (0, 0, 0), "skin", 9, 5, (0.38, 1.25, 0.85), tint=0.96 * tone)
-                m.ball(0.015, (s * 0.005, 0.002, 0.003), "skin", 7, 4, (0.4, 1.2, 0.8), tint=0.72 * tone)
-                m.ball(0.009, (0, -0.028, 0.004), "skin", 6, 4, tint=1.0 * tone)
-            if age:
-                for k in range(2):
-                    m.box((0.034, 0.0012, 0.002), (s * 0.021, 1.697 + k * 0.012, 0.1118 - k * 0.0025), "skin", (0, s * 9, s * -3), bevel=0, tint=0.84, vary=0)
-                m.box((0.0018, 0.03, 0.002), (s * 0.034, 1.584, 0.1055), "skin", (0, s * 16, s * 22), bevel=0, tint=0.82, vary=0)
-        # Губы: верхняя с выемкой, нижняя полнее.
-        red = tuple(np.array(LIPS) * (1.1 if soft else 0.95) * tone)
-        for s in (-1, 1):
-            m.box((0.022, 0.006, 0.008), (s * 0.0102, 1.5572, 0.1075), "skin", (0, s * 12, s * -7), bevel=0.0028, tint=red, vary=0)
-        with m.bone(rig.rigid("Jaw")):
-            m.box((0.031, 0.008 if soft else 0.0065, 0.009), (0, 1.549, 0.1065), "skin", bevel=0.0035, tint=tuple(np.array(red) * 1.08), vary=0)
-        with m.bone(rig.rigid("Mouth")):
-            m.box((0.041, 0.0014, 0.004), (0, 1.5533, 0.1095), "ash", bevel=0, tint=2.0, vary=0)
-        if moustache or beard:
-            for s in (-1, 1):
-                m.tube([(s * 0.003, 1.574, 0.117), (s * 0.02, 1.571, 0.1165), (s * 0.037, 1.558, 0.107), (s * 0.045, 1.538, 0.097)], [0.008, 0.0095, 0.007, 0.002], hair, 5, tint=hair_tint * 0.95, vary=0.16)
-        if beard:
-            with m.bone(rig.beard):
-                # Борода прядями: два ряда поверх плотной основы.
-                long = {"short": 0.35, "full": 1.0}[beard]
-                rows = [(0.02, 0.02, 1.49 - 0.075 * long, 0.07), (0.05, 0.04, 1.49 - 0.045 * long, 0.058), (0.078, 0.07, 1.505, 0.038), (0.095, 0.096, 1.538, 0.021), (0.102, 0.092, 1.585, 0.004)]
-                full = [ellipse(rx, rz, y, 20, (0, z)) for rx, rz, y, z in rows]
-                m.loft([r[1:10] for r in full], hair, wrap=False, both=True, tint=hair_tint * 0.85, vary=0.16)
-                for row, (r, y) in enumerate(((0.092, 1.548), (0.083, 1.518))):
-                    for i in range(9 + row):
-                        a = math.pi * (0.1 + 0.8 * i / (8 + row))
-                        mouth = abs(math.cos(a)) < 0.32 and row == 0
-                        x, z = math.cos(a) * r, math.sin(a) * r * 1.02 + 0.026
-                        drop = (0.035 + 0.05 * long * math.sin(a)) * m.rng.uniform(0.85, 1.15)
-                        y0 = y - 0.014 if mouth else y
-                        m.tube([(x, y0, z), (x * 0.92, y0 - drop * 0.55, z + 0.006), (x * 0.66, y0 - drop, z - 0.004)], [0.012, 0.011, 0.002], hair, 5, tint=hair_tint * m.rng.uniform(0.9, 1.15), vary=0.08)
-        if covered:
-            # Из-под убора видны виски и затылок.
-            for s in (-1, 1):
-                for k in range(3):
-                    m.tube([(s * 0.103, 1.71, 0.045 - k * 0.022), (s * 0.108, 1.665, 0.04 - k * 0.022), (s * 0.105, 1.63 - 0.012 * k, 0.036 - k * 0.022)], [0.008, 0.008, 0.002], hair, 4, tint=hair_tint, vary=0.15)
-            for i in range(7):
-                a = math.pi * (1.15 + 0.7 * i / 6)
-                m.tube([(math.cos(a) * 0.1, 1.67, math.sin(a) * 0.112), (math.cos(a) * 0.1, 1.61, math.sin(a) * 0.112), (math.cos(a) * 0.085, 1.555, math.sin(a) * 0.1)], [0.022, 0.02, 0.006], hair, 5, tint=hair_tint, vary=0.15)
-        else:
-            rows = [(0.108, 0.114, 1.59, -0.016), (0.112, 0.12, 1.65, -0.014), (0.112, 0.12, 1.71, -0.012), (0.096, 0.102, 1.76, -0.012), (0.05, 0.052, 1.788, -0.012)]
-            full = [ellipse(rx, rz, y, 16, (0, z)) for rx, rz, y, z in rows]
-            m.loft([r[np.arange(7, 18) % 16] for r in full[:3]], hair, wrap=False, both=True, tint=hair_tint * 0.85, vary=0.16)
-            m.loft(full[2:], hair, tint=hair_tint * 0.85, vary=0.16)
-            # Пряди от макушки наружу.
-            for ring, (count, y, r) in enumerate(((16, 1.755, 0.085), (11, 1.782, 0.05))):
-                for i in range(count):
-                    a = i / count * TAU + ring * 0.2
-                    front = math.sin(a) > 0.35
-                    length = 0.045 if front else 0.11 - ring * 0.02
-                    x, z = math.cos(a), math.sin(a)
-                    m.tube([(x * r * 0.7, y + 0.012, z * r * 0.75 - 0.012), (x * (r + 0.024), y - 0.012, z * (r + 0.03) - 0.012),
-                            (x * 0.116 + m.rand(0.006), y - 0.012 - length, z * 0.123 - 0.012)], [0.016, 0.018, 0.005], hair, 5, tint=hair_tint * m.rng.uniform(0.88, 1.16), vary=0.08)
-        if braid:
-            with m.bone(rig.drape):
-                path = [(0.03, 1.6, -0.125), (0.075, 1.53, -0.12), (0.11, 1.45, -0.05), (0.125, 1.38, 0.06), (0.125, 1.3, 0.135), (0.12, 1.2, 0.165), (0.118, 1.11, 0.168)]
-                for i in range(len(path) * 5 - 5):
-                    t = i / 5
-                    k = int(t)
-                    p = np.array(path[k]) * (1 - t + k) + np.array(path[k + 1]) * (t - k)
-                    m.ball(0.026 - i * 0.0003, p + [0.006 if i % 2 else -0.006, 0, 0], hair, 7, 4, (0.85, 1.0, 0.8), (0, 0, 32 if i % 2 else -32), tint=hair_tint * (1.05 if i % 2 else 0.9), vary=0.08)
-                m.lathe([(0.014, -0.012), (0.018, 0), (0.014, 0.012)], 8, path[-1], mat="gold")
-                m.tube([path[-1], (0.118, 1.06, 0.168)], [0.013, 0.003], hair, 6, tint=hair_tint)
-        if bun:
-            m.ball(0.046, (0, 1.7, -0.15), hair, 10, 6, tint=hair_tint, vary=0.15)
-
-
 def hand(m, side=1, mat="skin"):
     """Расслабленная кисть: запястье в начале координат, пальцы вниз."""
     with m.bone(rig.hand("L" if side > 0 else "R")):
         _hand(m, side, mat)
-
-
-def _hand(m, side, mat):
-    m.box((0.036, 0.085, 0.078), (0, -0.045, 0), mat, bevel=0.012, taper=(0.9, 0.78))
-    for i in range(4):
-        long = (0.05, 0.058, 0.054, 0.044)[i]
-        z = 0.029 - i * 0.0195
-        m.box((0.02, long, 0.0165), (-side * 0.002, -0.085 - long / 2, z), mat, (0, 0, side * 7), bevel=0.005, tint=0.98)
-        m.box((0.018, long * 0.7, 0.015), (-side * 0.012, -0.088 - long * 1.28, z), mat, (0, 0, side * 24), bevel=0.005, tint=0.95)
-    m.box((0.02, 0.056, 0.02), (-side * 0.014, -0.052, 0.047), mat, (-26, 0, side * 10), bevel=0.006)
-
-
-def fist(m, mat="skin", tint=1.0):
-    """Кулак на рукояти вдоль Z; запястье со стороны +Y."""
-    m.box((0.082, 0.05, 0.088), (0.004, 0.03, 0), mat, bevel=0.014, tint=tint)
-    m.box((0.03, 0.074, 0.086), (0.036, 0.0, 0), mat, bevel=0.011, tint=tint)
-    for i in range(4):
-        z = 0.032 - i * 0.0215
-        m.box((0.066, 0.026, 0.0195), (0.006, -0.032, z), mat, bevel=0.007, tint=tint * 1.02)
-        m.box((0.024, 0.046, 0.019), (-0.031, -0.012, z), mat, (0, 0, -6), bevel=0.007, tint=tint * 0.98)
-        m.ball(0.0125, (0.045, -0.026, z), mat, 6, 4, tint=tint * 1.12)
-    m.tube([(0.02, 0.03, 0.045), (-0.02, 0.022, 0.056), (-0.038, 0.0, 0.05), (-0.038, -0.014, 0.036)], [0.016, 0.0145, 0.013, 0.01], mat, 6, tint=tint)
-
-
-def limb(m, points, radii, mat, n=9, tint=1.0, vary=0.05, flat=1.0, tones=None):
-    m.tube(points, radii, mat, n, flat, tint=tint, vary=vary, ring_tints=tones)
 
 
 def boot(m, x, mat="wood_dark", height=0.24, tint=1.0):
@@ -186,19 +39,6 @@ def _boot(m, x, mat, height, tint):
     for y in (0.1, 0.15):
         m.lathe([(0.061, -0.008), (0.066, 0), (0.061, 0.008)], 10, (x, y, -0.02), mat="leather", caps=False, tint=1.2)
         m.box((0.02, 0.022, 0.008), (x + np.sign(x) * 0.062, y, -0.01), "gold", (0, 90, 0), bevel=0.002, tint=0.8)
-
-
-def cloth(m, rows, mat, folds=0, depth=0.0, n=24, tint=1.0, vary=0.04, caps=True, tones=None, power=1.0):
-    """Ткань по сечениям (rx, rz, y, z, доля складок)."""
-    rings = []
-    for rx, rz, y, z, amount in rows:
-        ring = ellipse(rx, rz, y, n, (0, z), power=power)
-        a = np.arange(n) / n * TAU
-        wave = 1 + depth * amount * np.cos(a * folds)
-        ring[:, 0] *= wave
-        ring[:, 2] = z + (ring[:, 2] - z) * wave
-        rings.append(ring)
-    m.loft(rings, mat, tint=tint, vary=vary, caps=caps, ring_tints=tones)
 
 
 def belt(m, rx, rz, y, height=0.055, z=0.0, mat="wood_dark", buckle="gold"):
@@ -227,18 +67,18 @@ def visitor_robe(name):
     m = Model(name, 31)
     with m.bone(rig.skirt):
         cloth(m, [(0.3, 0.28, 0.07, 0, 1), (0.31, 0.29, 0.085, 0, 1), (0.275, 0.25, 0.35, 0, 0.8), (0.225, 0.19, 0.72, 0, 0.45), (0.2, 0.158, 0.93, 0, 0.1)],
-              "plaster", 9, 0.07, 36, tones=[0.7, 1.15, 0.95, 0.95, 0.85])
+              "linen", 9, 0.07, 36, tones=[0.7, 1.15, 0.95, 0.95, 0.85])
     with m.bone(rig.torso):
-        cloth(m, [(0.2, 0.158, 0.93, 0, 0), (0.215, 0.165, 1.02, 0, 0), (0.235, 0.17, 1.2, 0, 0), (0.24, 0.155, 1.33, 0, 0), (0.19, 0.12, 1.41, 0, 0), (0.09, 0.08, 1.46, 0, 0)],
-              "plaster", 5, 0.02, 24, tones=[0.85, 0.95, 1, 1.05, 1.1, 1.1], power=0.92)
+        cloth(m, [(0.2, 0.158, 0.93, 0, 0), (0.215, 0.165, 1.02, 0, 0), (0.235, 0.17, 1.2, 0, 0), (0.24, 0.155, 1.33, 0, 0), (0.19, 0.12, 1.41, 0, 0), (0.076, 0.074, 1.452, -0.008, 0), (0.07, 0.07, 1.474, -0.012, 0)],
+              "linen", 5, 0.02, 24, tones=[0.85, 0.95, 1, 1.05, 1.1, 1.1, 1.0], power=0.92)
         # Распах с тесьмой и шнуровкой.
         for i in range(5):
             y = 1.12 + i * 0.05
-            m.box((0.07, 0.007, 0.007), (0, y, 0.176 - max(0, i - 2) * 0.007), "plaster", (0, 0, 24 if i % 2 else -24), bevel=0.002, tint=0.5)
+            m.box((0.07, 0.007, 0.007), (0, y, 0.176 - max(0, i - 2) * 0.007), "linen", (0, 0, 24 if i % 2 else -24), bevel=0.002, tint=0.5)
     for s in (-1, 1):
         with m.bone(rig.arm("L" if s > 0 else "R")):
-            limb(m, [(s * 0.2, 1.36, 0), (s * 0.265, 1.32, 0.0), (s * 0.298, 1.23, 0.0), (s * 0.305, 1.15, 0), (s * 0.306, 1.09, 0), (s * 0.306, 1.02, 0)],
-                 [0.075, 0.082, 0.078, 0.075, 0.075, 0.084], "plaster", 10, tones=[1, 1.1, 1.05, 1, 0.95, 0.85])
+            limb(m, [(s * 0.12, 1.355, 0), (s * 0.2, 1.36, 0), (s * 0.265, 1.32, 0.0), (s * 0.298, 1.23, 0.0), (s * 0.305, 1.15, 0), (s * 0.306, 1.09, 0), (s * 0.306, 1.02, 0)],
+                 [0.05, 0.068, 0.074, 0.074, 0.075, 0.075, 0.084], "linen", 10, tones=[1, 1, 1.1, 1.05, 1, 0.95, 0.85])
     return m
 
 
@@ -249,7 +89,7 @@ def visitor_body(name):
         boot(m, x, "leather")
     for s in (-1, 1):
         with m.bone(rig.arm("L" if s > 0 else "R")):
-            limb(m, [(s * 0.306, 1.1, 0), (s * 0.306, 1.03, 0), (s * 0.306, 0.94, 0), (s * 0.306, 0.89, 0)], [0.064, 0.058, 0.05, 0.05], "wood_dark", 9)
+            limb(m, [(s * 0.306, 1.1, 0), (s * 0.306, 1.03, 0), (s * 0.306, 0.94, 0), (s * 0.306, 0.89, 0)], [0.064, 0.058, 0.05, 0.05], "linen", 9, tint=0.55)
             limb(m, [(s * 0.306, 0.955, 0), (s * 0.306, 0.9, 0)], [0.056, 0.055], "leather", 9, tint=1.2)
         with m.at((s * 0.306, 0.89, 0), scale=0.98):
             hand(m, s)
@@ -267,7 +107,7 @@ def visitor_body(name):
 @builder
 def hat_straw(name):
     m = Model(name, 41)
-    n = 20
+    n = 60
     with m.bone(rig.rigid("Head")):
         ring = lambda r, y, wave=0.0: ellipse(r, r, y, n) + np.stack([np.zeros(n), wave * np.cos(np.arange(n) / n * TAU * 3 + 1), np.zeros(n)], 1)
         m.loft([ring(0.118, 1.745), ring(0.2, 1.738, 0.006), ring(0.3, 1.742, 0.014), ring(0.305, 1.752, 0.014), ring(0.2, 1.758, 0.006), ring(0.128, 1.768)], "straw",
@@ -288,9 +128,7 @@ def hat_scarf(name):
     n = 18
     with m.bone(rig.drape):
         rows = [(0.122, 0.12, 1.52, -0.025), (0.13, 0.135, 1.6, -0.02), (0.132, 0.138, 1.68, -0.018), (0.12, 0.128, 1.75, -0.016), (0.08, 0.085, 1.79, -0.014), (0.03, 0.03, 1.802, -0.014)]
-        full = [ellipse(rx, rz, y, n, (0, z)) for rx, rz, y, z in rows]
-        m.loft([r[np.arange(7, 21) % n] for r in full[:4]], "cloth_red", wrap=False, both=True, vary=0.1)
-        m.loft(full[3:], "cloth_red", vary=0.1)
+        draped(m, rows, "cloth_red", 0.93, (1.7, 1.735), 11, 0.018)
         cloth(m, [(0.118, 0.116, 1.73, -0.004, 1), (0.126, 0.13, 1.742, -0.008, 1), (0.122, 0.128, 1.762, -0.012, 1)], "cloth_red", 7, 0.02, 18, caps=False, tint=1.2)
         cloth(m, [(0.1, 0.1, 1.41, 0, 1), (0.13, 0.12, 1.43, 0, 1), (0.13, 0.125, 1.47, 0.0, 1), (0.095, 0.095, 1.5, 0.0, 1)], "cloth_red", 8, 0.05, 24, caps=False)
         m.ball(0.032, (0, 1.525, -0.16), "cloth_red", 8, 5)
@@ -308,7 +146,7 @@ def helmet_shape(m, y=1.7, band="iron", spike=True, mail=True):
 
 
 def _helmet_shape(m, y, band, spike, mail):
-    n = 16
+    n = 36
     bowl = [(0.137, 0), (0.138, 0.03), (0.129, 0.07), (0.106, 0.112), (0.068, 0.148), (0.022, 0.172)]
     m.lathe([(r, y + h) for r, h in bowl], n, (0, 0, -0.006), mat="steel", tint=1.02, vary=0.05, ring_tints=[0.85, 0.95, 1.0, 1.08, 1.15, 1.2])
     m.lathe([(0.128, y - 0.022), (0.148, y - 0.022), (0.152, y - 0.016), (0.151, y + 0.014), (0.147, y + 0.02), (0.13, y + 0.02)], n, (0, 0, -0.006), mat=band, caps=False,
@@ -354,11 +192,7 @@ def hat_hood(name):
     with m.bone(rig.drape):
         # Капюшон: открытое лицо, заломленный верх, пелерина на плечах.
         rows = [(0.125, 0.12, 1.47, -0.02), (0.142, 0.14, 1.55, -0.022), (0.15, 0.155, 1.65, -0.022), (0.145, 0.155, 1.75, -0.025), (0.11, 0.13, 1.83, -0.04), (0.05, 0.075, 1.885, -0.085), (0.015, 0.02, 1.88, -0.17)]
-        full = [ellipse(rx, rz, y, n, (0, z)) for rx, rz, y, z in rows]
-        m.loft([r[np.arange(6, 22) % n] for r in full[:4]], "cloth_blue", wrap=False, both=True, vary=0.08)
-        m.loft(full[3:], "cloth_blue", vary=0.08, both=False)
-        edge = [r[i] for i, rs in ((6, full[:4]),) for r in rs] + [full[3][5], full[3][4], full[3][3]] + [r[21 % n] for r in full[:4]][::-1]
-        m.tube(edge, 0.013, "cloth_blue", 6, tint=1.25)
+        draped(m, rows, "cloth_blue", 1.0, (1.74, 1.79), 9, 0.02)
         cloth(m, [(0.3, 0.215, 1.27, 0, 1), (0.305, 0.22, 1.285, 0, 1), (0.27, 0.185, 1.38, 0, 0.7), (0.17, 0.14, 1.45, 0, 0.3), (0.115, 0.115, 1.49, 0, 0)], "cloth_blue", 8, 0.045, 32,
               tones=[0.7, 1.2, 1, 1.05, 0.9])
         m.box((0.036, 0.036, 0.014), (0, 1.42, 0.165), "gold", (0, 0, 45), bevel=0.006)
@@ -374,12 +208,12 @@ def coat(name, mat, trim, seed):
         cloth(m, [(0.265, 0.24, 0.56, 0, 1), (0.27, 0.245, 0.575, 0, 1), (0.235, 0.205, 0.76, 0, 0.8), (0.195, 0.155, 0.98, 0, 0.1)], mat, 8, 0.075, 32, tones=[0.65, 1.0, 0.95, 0.85])
         cloth(m, [(0.268, 0.243, 0.57, 0, 1), (0.272, 0.248, 0.6, 0, 1), (0.266, 0.24, 0.618, 0, 1)], trim, 8, 0.075, 32, caps=False)
     with m.bone(rig.torso):
-        cloth(m, [(0.195, 0.155, 0.98, 0, 0), (0.21, 0.165, 1.08, 0, 0), (0.24, 0.175, 1.25, 0, 0), (0.245, 0.16, 1.36, 0, 0), (0.18, 0.12, 1.43, 0, 0), (0.08, 0.075, 1.46, 0, 0)], mat, 5, 0.012, 24,
-              tones=[0.85, 0.95, 1, 1.05, 1.1, 1.0], power=0.9)
+        cloth(m, [(0.195, 0.155, 0.98, 0, 0), (0.21, 0.165, 1.08, 0, 0), (0.24, 0.175, 1.25, 0, 0), (0.245, 0.16, 1.36, 0, 0), (0.18, 0.12, 1.43, 0, 0), (0.076, 0.074, 1.452, -0.008, 0), (0.07, 0.07, 1.474, -0.012, 0)], mat, 5, 0.012, 24,
+              tones=[0.85, 0.95, 1, 1.05, 1.1, 1.1, 1.0], power=0.9)
     # Рукава до локтя.
     for s, side in ((-1, "R"), (1, "L")):
         with m.bone(rig.arm(side)):
-            limb(m, [(s * 0.2, 1.36, 0), (s * 0.265, 1.33, 0), (s * 0.295, 1.24, 0), (s * 0.304, 1.16, 0), (s * 0.306, 1.1, 0)], [0.075, 0.08, 0.075, 0.072, 0.08], mat, 10)
+            limb(m, [(s * 0.12, 1.355, 0), (s * 0.2, 1.36, 0), (s * 0.265, 1.33, 0), (s * 0.295, 1.24, 0), (s * 0.304, 1.16, 0), (s * 0.306, 1.1, 0)], [0.05, 0.068, 0.074, 0.072, 0.072, 0.08], mat, 10)
     return m
 
 
@@ -545,12 +379,12 @@ def soldier_crest(name):
             m.loft([[p + vec(x, 0, 0) * w + out * d + vec(0, math.cos(a), -math.sin(a)) * s for x, s in ((-1, -0.014), (1, -0.014), (1, 0.014), (-1, 0.014))]
                     for d, w in ((0, 0.012), (length * 0.5, 0.02), (length, 0.008))], "gold" if i % 2 else "cloth_red", vary=0.1, ring_tints=[0.8, 1, 1.25])
     with m.bone(rig.cape):
-        xs = np.linspace(-1, 1, 15)
-        rows = []
-        for k, t in enumerate(np.linspace(0, 1, 9)):
-            width = 0.2 + 0.13 * t
-            rows.append([(x * width, 1.42 - 1.0 * t + 0.012 * math.cos(x * 9), -0.17 - 0.16 * t - 0.03 * (1 - x * x) + (0.01 + 0.03 * t) * math.sin(x * 11 + t)) for x in xs])
-        m.loft(rows, "cloth_red", wrap=False, both=True, vary=0.05, ring_tints=[1.1] + [1] * 7 + [0.8])
+        def fall(u, v):
+            x = u * 2 - 1
+            wide = 0.2 + 0.15 * v
+            fold = np.sin(x * 12 + 1.5 * np.sin(v * 3)) + 0.4 * np.sin(x * 23 + v * 4)
+            return x * wide, 1.42 - v + 0.012 * np.cos(x * 9), -0.17 - 0.16 * v - 0.03 * (1 - x * x) + (0.008 + 0.034 * v) * fold
+        m.sheet(fall, 90, 60, "cloth_red", shade=lambda u, v: 1 + 0.18 * np.sin((u * 2 - 1) * 12 + 1.5 * np.sin(v * 3)) * (0.3 + 0.7 * v))
     with m.bone(rig.rigid("Chest")):
         for s in (-1, 1):
             m.ball(0.026, (s * 0.17, 1.43, -0.1), "gold", 8, 4, (1, 1, 0.6))
@@ -596,7 +430,7 @@ def fighter_sleeve(name):
     m = Model(name, 101)
     n = 12
     ring = lambda r, z: [(math.cos(a) * r, math.sin(a) * r * 0.92, z) for a in np.arange(n) / n * TAU]
-    m.loft([ring(0.034, -0.17), ring(0.042, -0.1), ring(0.054, 0.05), ring(0.062, 0.2), ring(0.066, 0.4), ring(0.075, 0.9)], "cloth_red", vary=0.05)
+    limb(m, [(0, 0, z) for z in (-0.17, -0.1, 0.05, 0.2, 0.4, 0.9)], [0.034, 0.042, 0.054, 0.062, 0.066, 0.075], "cloth_red", flat=0.92)
     return m
 
 
@@ -621,7 +455,7 @@ def smith_arm(m, wrist, along):
     at = lambda d: wrist + along * d
     m.tube([at(-0.03), at(0.02), at(0.075), at(0.08), at(0.07)], [0.036, 0.04, 0.056, 0.053, 0.045], "leather", 12, tint=0.72, caps=False, ring_tints=[1, 1, 1.25, 1.1, 0.5], vary=0.06)
     m.tube([at(0.03), at(0.12), at(0.2), at(0.3)], [0.034, 0.041, 0.05, 0.055], "skin", 12, vary=0.025)
-    m.tube([at(0.27), at(0.28), at(0.33), at(0.34), at(0.5)], [0.056, 0.066, 0.068, 0.062, 0.075], "plaster", 12, ring_tints=[0.7, 1.15, 1.1, 0.8, 1], vary=0.05)
+    limb(m, [at(0.27), at(0.28), at(0.33), at(0.34), at(0.5)], [0.056, 0.066, 0.068, 0.062, 0.075], "linen", tones=[0.7, 1.1, 1.05, 0.8, 1])
     m.tube([at(0.036), at(0.05)], [0.0475, 0.0515], "wood_dark", 12, caps=False, vary=0.05)
 
 
@@ -667,10 +501,9 @@ def wheel(m, pos, r=0.45):
 
 
 def sack(m, pos, r=0.28, h=0.46, yaw=0):
-    n = 14
     with m.at(pos, (m.rand(6), yaw, m.rand(6))):
         rows = [(0.7, 0), (0.98, 0.1), (1.0, 0.4), (0.85, 0.68), (0.45, 0.84), (0.2, 0.9), (0.32, 1.0)]
-        m.loft([ellipse(r * k, r * k * 0.85, h * y, n) * (1 + m.rng.uniform(-0.04, 0.04, (n, 1)) * [1, 0, 1]) for k, y in rows], "straw", vary=0.08, tint=0.92, ring_tints=[0.7, 0.9, 1, 1.05, 1, 0.8, 1.1])
+        cloth(m, [(r * k, r * k * 0.85, h * y, 0, max(0.25, 1.6 * (y - 0.4))) for k, y in rows], "linen", 11, 0.07, tint=(0.62, 0.5, 0.34), tones=[0.7, 0.9, 1, 1.05, 1, 0.8, 1.1])
         m.lathe([(r * 0.21, -0.012), (r * 0.26, 0), (r * 0.21, 0.012)], 10, (0, h * 0.9, 0), mat="leather", caps=False)
 
 
