@@ -1,28 +1,40 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/stations/forge_station.gd" id="script"]
 [ext_resource type="AudioStream" path="res://assets/audio/bellows.wav" id="bellows"]
 [ext_resource type="AudioStream" path="res://assets/audio/loop_fire.wav" id="fire"]
 [ext_resource type="PackedScene" path="res://scenes/models/ForgeModel.tscn" id="model"]
 
+[ext_resource type="Shader" path="res://assets/shaders/coals.gdshader" id="coals"]
+[ext_resource type="Shader" path="res://assets/shaders/flame.gdshader" id="flame"]
+[ext_resource type="Shader" path="res://assets/shaders/heat_haze.gdshader" id="haze"]
+
+[sub_resource type="ShaderMaterial" id="haze_mat"]
+shader = ExtResource("haze")
+
+[sub_resource type="QuadMesh" id="haze_mesh"]
+material = SubResource("haze_mat")
+size = Vector2(1.1, 0.8)
+
 [sub_resource type="BoxShape3D" id="shape"]
 size = Vector3(1.6, 1.0, 1.2)
 
-[sub_resource type="StandardMaterial3D" id="coal_mat"]
-albedo_color = Color(0.08, 0.06, 0.05, 1)
-emission_enabled = true
+[sub_resource type="ShaderMaterial" id="coal_mat"]
+shader = ExtResource("coals")
 
 [sub_resource type="BoxMesh" id="coal_mesh"]
 material = SubResource("coal_mat")
 size = Vector3(1.1, 0.06, 0.7)
+subdivide_width = 56
+subdivide_depth = 38
 
-[sub_resource type="StandardMaterial3D" id="flame_mat"]
-albedo_color = Color(1, 0.45, 0.1, 1)
-shading_mode = 0
+[sub_resource type="ShaderMaterial" id="flame_mat"]
+shader = ExtResource("flame")
 
-[sub_resource type="BoxMesh" id="flame_mesh"]
+[sub_resource type="QuadMesh" id="flame_mesh"]
 material = SubResource("flame_mat")
-size = Vector3(0.05, 0.09, 0.05)
+size = Vector2(0.3, 0.52)
+center_offset = Vector3(0, 0.2, 0)
 
 [sub_resource type="Curve" id="shrink"]
 _data = [Vector2(0, 1), 0.0, -1.0, 0, 0, Vector2(1, 0), -1.0, 0.0, 0, 0]
@@ -94,10 +106,15 @@ mesh = SubResource("coal_mesh")
 cast_shadow = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
 emitting = true
-amount = 90
+amount = 46
 lifetime = 0.7
 process_material = SubResource("flame_p")
 draw_pass_1 = SubResource("flame_mesh")
+
+[node name="Haze" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.62, 0.1)
+cast_shadow = 0
+mesh = SubResource("haze_mesh")
 
 [node name="BurnSparks" type="GPUParticles3D" parent="."]
 cast_shadow = 0

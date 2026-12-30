@@ -30,6 +30,16 @@ SURFACES = {
     "leaf": ("ground", 1.0, 0.7), "leaf_light": ("ground", 1.0, 0.7),
 }
 TEXTURE_MEAN = 0.8
+# Шейдер материала и его особые параметры; остальные остаются обычными StandardMaterial3D.
+SHADERS = {
+    **{name: ("surface", {}) for name in ("wood", "wood_dark", "wood_light", "straw", "brick", "roof", "plaster")},
+    **{name: ("surface", {"puddles": 0.8}) for name in ("stone", "stone_dark", "stone_light")},
+    "dirt": ("surface", {"puddles": 1.0}),
+    **{name: ("surface", {"meadow": 1.0}) for name in ("grass", "grass_dark", "hill")},
+    **{name: ("foliage", {}) for name in ("leaf", "leaf_light")},
+    "lamp_glow": ("lamp", {}),
+    "water": ("water", {}),
+}
 # Округлые детали получают во столько раз больше граней; ниже этого угла грани сглаживаются.
 ROUNDNESS = 2.2
 SMOOTH_ANGLE = 38.0
@@ -518,9 +528,31 @@ def write_material(name):
                 f'[ext_resource type="Texture2D" path="res://assets/textures/{image}_n.png" id="bump"]', ""]
         body += ['albedo_texture = ExtResource("tone")', "normal_enabled = true", f"normal_scale = {bump}", 'normal_texture = ExtResource("bump")',
                  f"uv1_scale = Vector3({scale}, {scale}, 1)", "texture_filter = 5"]
+    if name in SHADERS:
+        write_shader_material(name, dict(line.split(" = ", 1) for line in body if " = " in line), texture)
+        return
     folder = MATERIALS / "models"
     folder.mkdir(exist_ok=True)
     (folder / f"{name}.tres").write_text("\n".join(['[gd_resource type="StandardMaterial3D" format=3]', "", *head, "[resource]", *body, ""]))
+
+
+def write_shader_material(name, props, texture):
+    """То же самое, но поверх одного из assets/shaders."""
+    shader, params = SHADERS[name]
+    head = [f'[ext_resource type="Shader" path="res://assets/shaders/{shader}.gdshader" id="shader"]']
+    values = {"tint" if shader == "water" else "albedo": props["albedo_color"]}
+    if texture:
+        image, scale, bump = texture
+        head += [f'[ext_resource type="Texture2D" path="res://assets/textures/{image}.png" id="tone"]']
+        values.update(tone='ExtResource("tone")', tiles=float(scale))
+        if shader == "surface":
+            head += [f'[ext_resource type="Texture2D" path="res://assets/textures/{image}_n.png" id="bump"]']
+            values.update(bump='ExtResource("bump")', bump_scale=float(bump), roughness=float(props["roughness"]))
+    if shader == "lamp":
+        values.update(emission=props["emission"], energy=float(props["emission_energy_multiplier"]))
+    values.update(params)
+    body = ['shader = ExtResource("shader")', *(f"shader_parameter/{key} = {value}" for key, value in values.items())]
+    (MATERIALS / "models" / f"{name}.tres").write_text("\n".join(['[gd_resource type="ShaderMaterial" format=3]', "", *head, "", "[resource]", *body, ""]))
 
 
 def skin_weights(weighers, chunks):

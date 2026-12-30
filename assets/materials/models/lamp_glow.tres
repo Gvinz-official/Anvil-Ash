@@ -1,8 +1,9 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/lamp.gdshader" id="shader"]
 
 [resource]
-albedo_color = Color(1.1942, 0.8982, 0.4837, 1)
-emission_enabled = true
-emission = Color(1, 0.6, 0.25, 1)
-emission_energy_multiplier = 1.5
-vertex_color_use_as_albedo = true
+shader = ExtResource("shader")
+shader_parameter/albedo = Color(1.1942, 0.8982, 0.4837, 1)
+shader_parameter/emission = Color(1, 0.6, 0.25, 1)
+shader_parameter/energy = 1.5

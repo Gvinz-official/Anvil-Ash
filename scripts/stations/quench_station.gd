@@ -3,9 +3,10 @@ extends Station
 ## Закалочная бочка: E — опустить раскалённую поковку, E — вынуть остывшую.
 
 const LIQUID_COLORS := {
-	MetalData.QuenchMedium.WATER: Color(0.2, 0.42, 0.55, 0.6),
-	MetalData.QuenchMedium.OIL: Color(0.2, 0.13, 0.04, 0.8),
+	MetalData.QuenchMedium.WATER: Color(0.12, 0.27, 0.34, 0.82),
+	MetalData.QuenchMedium.OIL: Color(0.13, 0.08, 0.02, 0.92),
 }
+const LIQUID_SHADER := preload("res://assets/shaders/liquid.gdshader")
 const DIP_HEIGHT := 0.35
 ## Ниже этой температуры пар не идёт.
 const BOILING_POINT := 100.0
@@ -13,6 +14,8 @@ const BOILING_POINT := 100.0
 @export var medium := MetalData.QuenchMedium.WATER
 
 var _dip: Tween
+var _liquid := ShaderMaterial.new()
+var _agitation := 0.0
 
 @onready var _steam: GPUParticles3D = $Steam
 @onready var _hiss: AudioStreamPlayer3D = $Hiss
@@ -20,17 +23,19 @@ var _dip: Tween
 
 
 func _ready() -> void:
-	var liquid := StandardMaterial3D.new()
-	liquid.albedo_color = LIQUID_COLORS[medium]
-	liquid.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	liquid.roughness = 0.15
-	($Liquid as MeshInstance3D).material_override = liquid
+	_liquid.shader = LIQUID_SHADER
+	_liquid.set_shader_parameter("tint", LIQUID_COLORS[medium])
+	($Liquid as MeshInstance3D).material_override = _liquid
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_steam.emitting = workpiece != null and workpiece.temperature > BOILING_POINT
 	if _steam.emitting:
 		_steam.amount_ratio = clampf(workpiece.temperature / 900.0, 0.1, 1.0)
+	# Жидкость бурлит, пока металл горячий, и успокаивается не сразу.
+	var boil := _steam.amount_ratio if _steam.emitting else 0.0
+	_agitation = lerpf(_agitation, boil, 1.0 - exp(-3.0 * delta))
+	_liquid.set_shader_parameter("agitation", _agitation)
 
 
 func _on_workpiece_placed(item: Workpiece) -> void:

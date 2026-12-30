@@ -827,7 +827,7 @@ def _well(m, x, z):
         for i in range(10):
             a = i / 10 * TAU
             m.box((0.47, 0.07, 0.3), (math.cos(a) * 0.7, 0.83, math.sin(a) * 0.7), "stone_light", (0, 90 - math.degrees(a), 0), bevel=0.022, vary=0.1)
-        m.cylinder(0.62, 0.02, (0, 0.62, 0), mat="ash", n=14, tint=1.3)
+        m.cylinder(0.62, 0.02, (0, 0.62, 0), mat="water", n=20)
         for s in (-1, 1):
             timber(m, (0.11, 1.95, 0.11), (s * 0.7, 0.97, 0))
             timber(m, (0.07, 0.5, 0.07), (s * 0.7, 1.72, 0.2), "wood_dark", (-42, 0, 0), 0.01)

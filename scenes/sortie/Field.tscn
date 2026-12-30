@@ -3,15 +3,16 @@
 [ext_resource type="PackedScene" path="res://scenes/models/Grass.tscn" id="grass"]
 [ext_resource type="PackedScene" path="res://assets/models/field.glb" id="m_field"]
 
+[ext_resource type="Shader" path="res://assets/shaders/flame.gdshader" id="flame"]
+
 [sub_resource type="BoxShape3D" id="r275"]
 size = Vector3(2.7, 1.1, 1)
 
 [sub_resource type="BoxShape3D" id="r278"]
 size = Vector3(1, 0.5, 1)
 
-[sub_resource type="StandardMaterial3D" id="r280"]
-shading_mode = 0
-albedo_color = Color(1, 0.45, 0.1, 1)
+[sub_resource type="ShaderMaterial" id="r280"]
+shader = ExtResource("flame")
 
 [sub_resource type="Curve" id="r281"]
 _data = [Vector2(0, 1), 0.0, -1.0, 0, 0, Vector2(1, 0), -1.0, 0.0, 0, 0]
@@ -32,9 +33,10 @@ scale_min = 0.5
 scale_max = 1.5
 scale_curve = SubResource("r282")
 
-[sub_resource type="BoxMesh" id="r284"]
+[sub_resource type="QuadMesh" id="r284"]
 material = SubResource("r280")
-size = Vector3(0.14, 0.182, 0.14)
+size = Vector2(0.5, 0.8)
+center_offset = Vector3(0, 0.22, 0)
 
 [sub_resource type="BoxShape3D" id="r288"]
 size = Vector3(0.6, 4, 72)

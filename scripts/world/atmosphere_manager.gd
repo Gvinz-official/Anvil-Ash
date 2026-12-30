@@ -16,14 +16,19 @@ var override_preset: AtmospherePreset:
 		_update_preset()
 var current_preset: AtmospherePreset
 var _tween: Tween
+## Параметры шейдеров мира, которые показаны сейчас: имя -> значение.
+var _look := {}
+var _cloud_offset := Vector2(randf() * 40.0, randf() * 40.0)
+var _flash := 0.0
+var _flash_left := 6.0
 
 @onready var _environment: Environment = ($WorldEnvironment as WorldEnvironment).environment
-@onready var _sky: ProceduralSkyMaterial = _environment.sky.sky_material
 @onready var _rain: GPUParticles3D = $Rain
 @onready var _siege: Node3D = $Siege
-@onready var _falling_stars: GPUParticles3D = $FallingStars
 @onready var _sun: DirectionalLight3D = $Sun
 @onready var _ambience: AudioStreamPlayer = $Ambience
+@onready var _flash_light: DirectionalLight3D = $Flash
+@onready var _thunder: AudioStreamPlayer = $Thunder
 
 
 func _ready() -> void:
@@ -38,17 +43,79 @@ func _ready() -> void:
 	apply_preset(default_preset, 0.0)
 
 
-## Дождь идёт вокруг игрока, но не ближе стены кузницы.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_cloud_offset += Vector2(1.0, 0.35) * _look["cloud_speed"] * delta
+	_set_global("cloud_offset", _cloud_offset)
+	_set_global("sun_direction", _sun.global_basis.z)
 	var player: Node3D = get_tree().get_first_node_in_group("player")
-	if player and _rain.emitting:
-		_rain.position.x = player.global_position.x
-		_rain.position.z = maxf(player.global_position.z, RAIN_START)
+	if player:
+		_set_global("player_position", player.global_position)
+		# Дождь идёт вокруг игрока, но не ближе стены кузницы.
+		if _rain.emitting:
+			_rain.position.x = player.global_position.x
+			_rain.position.z = maxf(player.global_position.z, RAIN_START)
+	_update_lightning(delta)
+
+
+## Вспышка в облаках двумя толчками, гром приходит позже.
+func _update_lightning(delta: float) -> void:
+	_flash = maxf(_flash - delta * 2.6, 0.0)
+	if current_preset.lightning:
+		_flash_left -= delta
+		if _flash_left <= 0.0:
+			_flash_left = randf_range(9.0, 22.0)
+			_flash = 1.0
+			_thunder.pitch_scale = randf_range(0.85, 1.1)
+			get_tree().create_timer(randf_range(1.2, 3.0), false).timeout.connect(_thunder.play)
+	var power := _flash * _flash * (0.65 + 0.35 * sin(_flash * 26.0))
+	_set_global("lightning", power)
+	_flash_light.visible = power > 0.01
+	_flash_light.light_energy = power * 0.9
+
+
+func _set_global(parameter: StringName, value: Variant) -> void:
+	RenderingServer.global_shader_parameter_set(parameter, value)
+
+
+func _get_look(preset: AtmospherePreset) -> Dictionary:
+	return {
+		"sky_top": _linear(preset.sky_color),
+		"sky_horizon": _linear(preset.horizon_color),
+		"sun_tint": _linear(preset.sun_color) * minf(preset.sun_energy, 1.0),
+		"cloud_cover": preset.cloud_cover,
+		"cloud_light": _linear(preset.cloud_light),
+		"cloud_dark": _linear(preset.cloud_dark),
+		"cloud_speed": preset.cloud_speed,
+		"cloud_shadow": preset.cloud_shadow,
+		"stars": preset.stars,
+		"moon": preset.moon,
+		"aurora": preset.aurora,
+		"meteors": 1.0 if preset.falling_stars else 0.0,
+		"fire_glow": 1.0 if preset.siege else 0.0,
+		"wetness": 1.0 if preset.rain else 0.0,
+		"wind_strength": preset.wind,
+		"lamp_level": 1.0 - smoothstep(0.5, 1.1, preset.sun_energy),
+	}
+
+
+func _linear(color: Color) -> Vector3:
+	var c := color.srgb_to_linear()
+	return Vector3(c.r, c.g, c.b)
+
+
+func _blend_look(weight: float, from: Dictionary, to: Dictionary) -> void:
+	for parameter: String in to:
+		_look[parameter] = lerp(from[parameter], to[parameter], weight)
+		# Скорость облаков шейдеру не нужна: он получает готовый сдвиг.
+		if parameter != "cloud_speed":
+			_set_global(parameter, _look[parameter])
 
 
 func _apply_quality() -> void:
 	Graphics.setup_environment(_environment)
 	Graphics.setup_sun(_sun)
+	_set_global("sky_srgb", 1.0 if RenderingServer.get_rendering_device() == null else 0.0)
+	_set_global("sky_detail", 0.0 if Graphics.quality == Graphics.Quality.LOW else 1.0)
 
 
 func apply_preset(preset: AtmospherePreset, duration: float = transition_time) -> void:
@@ -65,11 +132,6 @@ func apply_preset(preset: AtmospherePreset, duration: float = transition_time) -
 		_environment.fog_enabled = true
 
 	var targets: Array[Array] = [
-		[_sky, "sky_top_color", preset.sky_color],
-		[_sky, "sky_horizon_color", preset.horizon_color],
-		[_sky, "ground_horizon_color", preset.horizon_color],
-		[_sky, "ground_bottom_color", preset.sky_color],
-		[_sky, "sky_cover_modulate", Color(preset.stars, preset.stars, preset.stars)],
 		[_environment, "ambient_light_color", preset.ambient_color],
 		[_environment, "ambient_light_energy", preset.ambient_energy],
 		[_environment, "fog_light_color", preset.fog_color],
@@ -77,19 +139,24 @@ func apply_preset(preset: AtmospherePreset, duration: float = transition_time) -
 		[_sun, "light_color", preset.sun_color],
 		[_sun, "light_energy", preset.sun_energy],
 		[_sun, "rotation_degrees", preset.sun_rotation_degrees],
+		[_environment, "adjustment_contrast", preset.contrast],
+		[_environment, "adjustment_saturation", preset.saturation],
 	]
+	var from := _look.duplicate()
+	var to := _get_look(preset)
 	if duration <= 0.0:
+		_blend_look(1.0, to, to)
 		for target in targets:
 			target[0].set(target[1], target[2])
 		_environment.fog_enabled = preset.fog_enabled
 	else:
 		_tween = create_tween().set_parallel()
+		_tween.tween_method(_blend_look.bind(from, to), 0.0, 1.0, duration)
 		for target in targets:
 			_tween.tween_property(target[0], NodePath(target[1]), target[2], duration)
 		_tween.chain().tween_callback(_environment.set.bind("fog_enabled", preset.fog_enabled))
 
 	_rain.emitting = preset.rain
-	_falling_stars.emitting = preset.falling_stars
 	_siege.visible = preset.siege
 	_ambience.stream = preset.ambient_sound
 	if preset.ambient_sound:

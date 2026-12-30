@@ -14,13 +14,23 @@ var _time := 0.0
 var _squeeze := 0.0
 
 @onready var _light: OmniLight3D = $FireLight
-@onready var _coals: StandardMaterial3D = ($Coals as MeshInstance3D).mesh.surface_get_material(0)
+@onready var _coals: ShaderMaterial = ($Coals as MeshInstance3D).mesh.surface_get_material(0)
+@onready var _haze: ShaderMaterial = ($Haze as MeshInstance3D).mesh.surface_get_material(0)
 @onready var _flames: GPUParticles3D = $Flames
 @onready var _burn_sparks: GPUParticles3D = $BurnSparks
 @onready var _bellows_top: Node3D = $Model/Bellows/Top
 @onready var _bellows_leather: Node3D = $Model/Bellows/Leather
 @onready var _fire_sound: AudioStreamPlayer3D = $FireSound
 @onready var _bellows_sound: AudioStreamPlayer3D = $BellowsSound
+
+
+func _ready() -> void:
+	Graphics.changed.connect(_apply_quality)
+	_apply_quality()
+
+
+func _apply_quality() -> void:
+	$Haze.visible = Graphics.quality > Graphics.Quality.LOW
 
 
 func _process(delta: float) -> void:
@@ -41,9 +51,10 @@ func advance(delta: float) -> void:
 	var flicker := 1.0 + 0.05 * sin(_time * 9.0) + 0.04 * sin(_time * 23.0 + 1.3)
 	_light.light_energy = lerpf(1.8, 4.5, heat) * flicker
 	_fire_sound.volume_db = lerpf(-10.0, 0.0, heat)
-	# Угли темнее реального жара, чтобы на них читался цвет заготовки.
-	_coals.emission = HeatScale.get_color(fire_temperature * 0.62)
-	_coals.emission_energy_multiplier = lerpf(0.5, 1.0, heat)
+	# Угли чуть темнее реального жара, чтобы на них читался цвет заготовки.
+	_coals.set_shader_parameter("heat_color", HeatScale.get_color(lerpf(690.0, 1060.0, heat)))
+	_coals.set_shader_parameter("energy", lerpf(0.6, 0.42, heat))
+	_haze.set_shader_parameter("strength", lerpf(0.35, 1.0, heat))
 	_flames.amount_ratio = lerpf(0.35, 1.0, heat)
 	_animate_bellows(delta)
 

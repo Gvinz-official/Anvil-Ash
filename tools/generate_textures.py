@@ -57,6 +57,18 @@ def save(name, tone, height, slope):
     Image.fromarray(((n * 0.5 + 0.5) * 255).round().astype(np.uint8), "RGB").save(OUT / f"{name}_n.png", optimize=True)
 
 
+def save_world_noise():
+    """Шум для шейдеров: R — клубы, G — мелкая рябь, B — круглые ячейки. Своё зерно, чтобы не сдвинуть остальное."""
+    global RNG
+    kept, RNG = RNG, np.random.default_rng(11)
+    billow = -np.abs(noise(2, 9)) * 0.9 + noise(2, 40) * 0.75
+    near, _ = cells(420)
+    channels = [norm(billow), noise(5, 90), norm(-near)]
+    image = np.stack([np.clip(0.5 + c * 0.17, 0, 1) for c in channels], -1)
+    Image.fromarray((image * 255).round().astype(np.uint8), "RGB").save(OUT / "world_noise.png", optimize=True)
+    RNG = kept
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     # Дерево: волокна, годовые полосы, редкие трещины.
@@ -96,6 +108,7 @@ def main():
     # Земля, трава, листва: зернистые пятна.
     clumps, blades = noise(5, 50), noise(40, 256)
     save("ground", 1 + 0.13 * clumps + 0.12 * blades, 0.9 * clumps + 0.5 * blades, 0.22)
+    save_world_noise()
     for f in sorted(OUT.glob("*.png")):
         print(f"{f.name:16} {f.stat().st_size // 1024:5} КБ")
 

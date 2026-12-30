@@ -58,6 +58,7 @@ func _ready() -> void:
 	_test_quenching()
 	await _test_full_cycle(player, stations)
 	_test_shop(player, stations)
+	_test_sky(world)
 	_test_village(world, player)
 	await _test_story(world, player)
 	await _test_legend(player, stations)
@@ -401,6 +402,23 @@ func _test_shop(player: Player, stations: Node) -> void:
 
 
 ## Распорядок, укрытие от непогоды, покупатель, зрители, приход и уход гостя.
+## У каждого настроения свой вид неба, и все его параметры объявлены в проекте.
+func _test_sky(world: Node) -> void:
+	var atmosphere: AtmosphereManager = world.get_node("AtmosphereManager")
+	var before := atmosphere.current_preset
+	for file: String in ["day", "alarm_evening", "night", "siege", "sortie", "starfall"]:
+		var preset: AtmospherePreset = load("res://data/atmosphere/%s.tres" % file)
+		# Предыдущая смена настроения могла не закончиться: начинаем заново.
+		atmosphere.current_preset = null
+		atmosphere.apply_preset(preset, 0.0)
+		_check(atmosphere._look["wetness"] == (1.0 if preset.rain else 0.0), "%s: дождь мочит землю" % file)
+		_check(atmosphere._look["moon"] == preset.moon, "%s: солнце или луна" % file)
+	for parameter: String in atmosphere._look:
+		if parameter != "cloud_speed":
+			_check(ProjectSettings.has_setting("shader_globals/" + parameter), "%s объявлен" % parameter)
+	atmosphere.apply_preset(before, 0.0)
+
+
 func _test_village(world: Node, player: Player) -> void:
 	var village: Village = world.get_node("Village")
 	var atmosphere: AtmosphereManager = world.get_node("AtmosphereManager")

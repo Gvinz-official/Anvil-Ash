@@ -1,16 +1,14 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="shader"]
 [ext_resource type="Texture2D" path="res://assets/textures/stone.png" id="tone"]
 [ext_resource type="Texture2D" path="res://assets/textures/stone_n.png" id="bump"]
 
 [resource]
-albedo_color = Color(0.5752, 0.3023, 0.2244, 1)
-roughness = 0.9
-metallic = 0
-vertex_color_use_as_albedo = true
-albedo_texture = ExtResource("tone")
-normal_enabled = true
-normal_scale = 1.0
-normal_texture = ExtResource("bump")
-uv1_scale = Vector3(2.4, 2.4, 1)
-texture_filter = 5
+shader = ExtResource("shader")
+shader_parameter/albedo = Color(0.5752, 0.3023, 0.2244, 1)
+shader_parameter/tone = ExtResource("tone")
+shader_parameter/tiles = 2.4
+shader_parameter/bump = ExtResource("bump")
+shader_parameter/bump_scale = 1.0
+shader_parameter/roughness = 0.9

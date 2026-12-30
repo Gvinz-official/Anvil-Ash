@@ -145,3 +145,11 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Дальний гром: раскат из нескольких глухих ударов. Своё зерно, чтобы не сдвинуть остальные звуки.
+rng = np.random.default_rng(23)
+length = 5.5
+rumble = band(noise(length), 25, 170)
+envelope = sum(k * np.exp(-np.maximum(t(length) - at, 0) * 1.5) * (t(length) > at) * np.minimum((t(length) - at) * 14, 1).clip(0)
+               for at, k in ((0.05, 0.7), (0.45, 1.0), (1.2, 0.6), (2.1, 0.45)))
+save("thunder", rumble * envelope * np.minimum((length - t(length)) * 2, 1), 0.8)
