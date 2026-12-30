@@ -59,6 +59,7 @@ func _ready() -> void:
 	await _test_full_cycle(player, stations)
 	_test_shop(player, stations)
 	_test_sky(world)
+	_test_menus(world)
 	_test_village(world, player)
 	await _test_story(world, player)
 	await _test_legend(player, stations)
@@ -402,6 +403,43 @@ func _test_shop(player: Player, stations: Node) -> void:
 
 
 ## Распорядок, укрытие от непогоды, покупатель, зрители, приход и уход гостя.
+## Меню: пункты, страницы, вопрос перед потерей прогресса, настройки.
+func _test_menus(world: Node) -> void:
+	var menu: MainMenu = world.get_node("MainMenu")
+	var items := menu.get_node("Column/Items")
+	var pages: MenuPages = menu.get_node("Pages")
+	var requests: Array[String] = []
+	menu.new_game_requested.connect(func() -> void: requests.append("new"))
+	GameState.day = 4
+	menu.open()
+	_check(menu.visible and not get_tree().paused, "главное меню не останавливает мир")
+	_check(items.get_node("Continue").visible, "с прогрессом можно продолжить")
+	items.get_node("NewGame").pressed.emit()
+	_check(pages.is_open() and requests.is_empty(), "новая игра сначала спрашивает")
+	pages.close()
+	_check(requests.is_empty(), "отмена ничего не стирает")
+	items.get_node("NewGame").pressed.emit()
+	pages.get_node("Margin/Rows/Footer/Yes").pressed.emit()
+	_check(requests == (["new"] as Array[String]), "подтверждение начинает новую игру")
+	menu.hide_modal()
+	GameState.day = 1
+
+	var pause: PauseMenu = world.get_node("PauseMenu")
+	pause.open()
+	_check(pause.visible and get_tree().paused, "пауза останавливает игру")
+	pause.get_node("Column/Items/Settings").pressed.emit()
+	_check(pause.get_node("Pages").is_open(), "настройки открываются из паузы")
+	pause.close()
+	_check(not pause.visible and not get_tree().paused, "пауза закрыта")
+
+	GameState.invert_mouse = true
+	_check(GameState.scale_look(Vector2.ONE).y < 0.0, "мышь переворачивается")
+	GameState.invert_mouse = false
+	GameState.fov = 90.0
+	_check((world.get_node("Player/Camera") as Camera3D).fov == 90.0, "угол обзора меняет камеру")
+	GameState.fov = 75.0
+
+
 ## У каждого настроения свой вид неба, и все его параметры объявлены в проекте.
 func _test_sky(world: Node) -> void:
 	var atmosphere: AtmosphereManager = world.get_node("AtmosphereManager")

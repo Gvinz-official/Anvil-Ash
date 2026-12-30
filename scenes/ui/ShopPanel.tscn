@@ -38,12 +38,13 @@ theme_override_constants/separation = 12
 
 [node name="Header" type="Label" parent="Center/Panel/Margin/Rows"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.75, 0.68, 0.58, 1)
 text = ""
 
 [node name="OrdersTitle" type="Label" parent="Center/Panel/Margin/Rows"]
 layout_mode = 2
+theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 24
 theme_override_colors/font_color = Color(1, 0.68, 0.3, 1)
 text = "Доска заказов"
@@ -54,13 +55,14 @@ theme_override_constants/separation = 12
 
 [node name="BatchesTitle" type="Label" parent="Center/Panel/Margin/Rows"]
 layout_mode = 2
+theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 24
 theme_override_colors/font_color = Color(1, 0.68, 0.3, 1)
 text = "Партии на витрину"
 
 [node name="BatchesHint" type="Label" parent="Center/Panel/Margin/Rows"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 17
 theme_override_colors/font_color = Color(0.75, 0.68, 0.58, 1)
 text = "Испытайте изделие с качеством от 60% — по нему можно будет заказать партию. Оружию и доспеху нужна ещё боевая проверка у тест-стенда.\nПартии продаются сами, пока лавка открыта."
 

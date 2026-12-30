@@ -1,11 +1,13 @@
 extends Node3D
-## Корень игры: загружает сохранение, показывает титульный экран и первую сцену.
-
+## Корень игры: загружает сохранение, показывает главное меню и первую сцену.
 
 const SORTIE := preload("res://scenes/sortie/Sortie.tscn")
 const SORTIE_MOOD := preload("res://data/atmosphere/sortie.tres")
 ## Поле боя стоит далеко от кузницы и делит с ней небо и свет.
 const SORTIE_ORIGIN := Vector3(1000, 0, 0)
+
+const MENU_STAGE := preload("res://scenes/menu/MenuStage.tscn")
+const MENU_MOOD := preload("res://data/atmosphere/dusk.tres")
 
 const BOUT := preload("res://scenes/sortie/Bout.tscn")
 ## Круг для учебных боёв во дворе, перед воротами.
@@ -13,6 +15,7 @@ const BOUT_ORIGIN := Vector3(-1.5, 0, 12)
 
 var _sortie: Sortie
 var _bout: Bout
+var _menu_stage: MenuStage
 
 @onready var _village: Village = $Village
 
@@ -28,12 +31,63 @@ func _ready() -> void:
 		return
 	GameState.load_game()
 	GameState.saving_enabled = true
-	var menu: PauseMenu = $PauseMenu
-	menu.open(true)
-	menu.closed.connect(_on_started, CONNECT_ONE_SHOT)
+	Curtain.drop()
+	($PauseMenu as PauseMenu).title_requested.connect(_return_to_menu)
+	($MainMenu as MainMenu).continue_requested.connect(_leave_menu)
+	($MainMenu as MainMenu).new_game_requested.connect(_start_new_game)
+	if GameState.skip_menu:
+		GameState.skip_menu = false
+		_start_game()
+	else:
+		_open_menu()
+	# Первые кадры собирают шейдеры: занавес прячет рывок.
+	for i in 3:
+		await get_tree().process_frame
+	Curtain.reveal()
 
 
-func _on_started() -> void:
+## Мир за меню живёт на закате, а в осаду и звездопад показывает их.
+func _open_menu() -> void:
+	_set_player_active(false)
+	_menu_stage = MENU_STAGE.instantiate()
+	add_child(_menu_stage)
+	($AtmosphereManager as AtmosphereManager).set_override_now(Story.get_mood() if Story.get_mood() else MENU_MOOD)
+	Music.play(MENU_MOOD.music)
+	($MainMenu as MainMenu).open()
+
+
+func _leave_menu() -> void:
+	await Curtain.cover()
+	_menu_stage.queue_free()
+	_menu_stage = null
+	var atmosphere: AtmosphereManager = $AtmosphereManager
+	atmosphere.set_override_now(null)
+	Music.play(atmosphere.current_preset.music)
+	_set_player_active(true)
+	($MainMenu as MainMenu).hide_modal()
+	_start_game()
+	Curtain.reveal()
+
+
+## Мир собирается заново, чтобы от прошлой игры ничего не осталось.
+func _start_new_game() -> void:
+	await Curtain.cover()
+	GameState.reset_progress()
+	GameState.skip_menu = true
+	get_tree().reload_current_scene()
+
+
+func _return_to_menu() -> void:
+	await Curtain.cover()
+	GameState.save_game()
+	GameState.active_order = null
+	GameState.shop_open = false
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+func _start_game() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var story_panel: StoryPanel = $StoryPanel
 	if Story.is_sortie_pending():
 		story_panel.show_pages(Story.get_chapter().before_sortie)

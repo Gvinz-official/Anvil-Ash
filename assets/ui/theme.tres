@@ -1,4 +1,67 @@
-[gd_resource type="Theme" load_steps=9 format=3]
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://assets/ui/fonts/AlegreyaSans-Medium.ttf" id="body_file"]
+[ext_resource type="FontFile" path="res://assets/ui/fonts/Philosopher-Bold.ttf" id="title_file"]
+
+[sub_resource type="FontVariation" id="body"]
+base_font = ExtResource("body_file")
+opentype_features = { 1819178349: 1 }
+
+[sub_resource type="StyleBoxEmpty" id="item"]
+content_margin_left = 20.0
+content_margin_right = 20.0
+content_margin_top = 5.0
+content_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxFlat" id="item_hot"]
+bg_color = Color(1, 0.5, 0.15, 0.16)
+border_color = Color(1, 0.62, 0.22, 1)
+border_width_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+content_margin_left = 20.0
+content_margin_right = 20.0
+content_margin_top = 5.0
+content_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxFlat" id="groove"]
+bg_color = Color(0.06, 0.045, 0.035, 1)
+border_color = Color(0.4, 0.28, 0.17, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="groove_fill"]
+bg_color = Color(0.85, 0.42, 0.13, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxFlat" id="key"]
+bg_color = Color(0.27, 0.2, 0.14, 1)
+border_color = Color(0.62, 0.45, 0.28, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 3
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+content_margin_left = 10.0
+content_margin_right = 10.0
+content_margin_top = 2.0
+content_margin_bottom = 2.0
 
 [sub_resource type="StyleBoxFlat" id="panel"]
 bg_color = Color(0.12, 0.085, 0.065, 0.96)
@@ -129,7 +192,8 @@ content_margin_top = 0.0
 content_margin_bottom = 0.0
 
 [resource]
-default_font_size = 16
+default_font = SubResource("body")
+default_font_size = 18
 Button/colors/font_color = Color(0.96, 0.91, 0.82, 1)
 Button/colors/font_disabled_color = Color(0.55, 0.48, 0.4, 1)
 Button/colors/font_hover_color = Color(1, 1, 1, 1)
@@ -144,3 +208,22 @@ Label/colors/font_color = Color(0.96, 0.91, 0.82, 1)
 PanelContainer/styles/panel = SubResource("panel")
 ProgressBar/styles/background = SubResource("bar_bg")
 ProgressBar/styles/fill = SubResource("bar_fill")
+HSlider/styles/slider = SubResource("groove")
+HSlider/styles/grabber_area = SubResource("groove_fill")
+HSlider/styles/grabber_area_highlight = SubResource("groove_fill")
+Heading/base_type = &"Label"
+Heading/fonts/font = ExtResource("title_file")
+Key/base_type = &"Label"
+Key/styles/normal = SubResource("key")
+MenuItem/base_type = &"Button"
+MenuItem/colors/font_color = Color(0.86, 0.79, 0.69, 1)
+MenuItem/colors/font_focus_color = Color(1, 0.86, 0.6, 1)
+MenuItem/colors/font_hover_color = Color(1, 0.86, 0.6, 1)
+MenuItem/colors/font_outline_color = Color(0, 0, 0, 0.5)
+MenuItem/constants/outline_size = 4
+MenuItem/font_sizes/font_size = 28
+MenuItem/fonts/font = ExtResource("title_file")
+MenuItem/styles/normal = SubResource("item")
+MenuItem/styles/hover = SubResource("item")
+MenuItem/styles/focus = SubResource("item_hot")
+MenuItem/styles/pressed = SubResource("item_hot")

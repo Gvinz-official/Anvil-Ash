@@ -153,3 +153,8 @@ rumble = band(noise(length), 25, 170)
 envelope = sum(k * np.exp(-np.maximum(t(length) - at, 0) * 1.5) * (t(length) > at) * np.minimum((t(length) - at) * 14, 1).clip(0)
                for at, k in ((0.05, 0.7), (0.45, 1.0), (1.2, 0.6), (2.1, 0.45)))
 save("thunder", rumble * envelope * np.minimum((length - t(length)) * 2, 1), 0.8)
+
+# Меню: касание металла и лёгкий удар молоточка.
+rng = np.random.default_rng(31)
+save("ui_hover", metal([2100, 3900], [70, 95], 0.09, 0.25, 200), 0.35)
+save("ui_select", metal([880, 2180, 4050], [16, 24, 38], 0.35, 0.5, 90) + 0.5 * thump(150, 30, 0.35), 0.6)

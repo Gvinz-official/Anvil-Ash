@@ -6,7 +6,6 @@ extends CharacterBody3D
 @export var mouse_sensitivity: float = 0.0025
 
 const EYE_HEIGHT := 1.65
-const FOV := 75.0
 const STEP_LENGTH := 1.5
 const STEPS: Array[AudioStream] = [
 	preload("res://assets/audio/step_1.wav"),
@@ -36,6 +35,13 @@ var _was_captured := false
 
 func _ready() -> void:
 	_tongs.visible = false
+	_camera.fov = GameState.fov
+	GameState.fov_changed.connect(_on_fov_changed)
+
+
+func _on_fov_changed(fov: float) -> void:
+	if _focused_station == null:
+		_camera.fov = fov
 
 
 func _notification(what: int) -> void:
@@ -51,7 +57,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		if _focused_station or _is_camera_moving() or not captured:
 			return
-		var turn: Vector2 = event.relative * mouse_sensitivity * GameState.mouse_sensitivity
+		var turn: Vector2 = GameState.scale_look(event.relative) * mouse_sensitivity
 		rotate_y(-turn.x)
 		_camera.rotation.x = clampf(_camera.rotation.x - turn.y, -PI * 0.49, PI * 0.49)
 	elif event.is_action_pressed("ui_cancel"):
@@ -89,7 +95,7 @@ func get_target_station() -> Station:
 
 
 ## Закрепляет камеру над рабочей зоной станции.
-func enter_focus(station: Station, view: Transform3D, fov: float = FOV) -> void:
+func enter_focus(station: Station, view: Transform3D, fov: float) -> void:
 	if not _is_camera_moving():
 		_camera_rest = _camera.transform
 		_camera_rest.origin = Vector3.UP * EYE_HEIGHT
@@ -99,7 +105,7 @@ func enter_focus(station: Station, view: Transform3D, fov: float = FOV) -> void:
 
 
 ## Переводит закреплённую камеру к другой точке той же станции.
-func move_focus(view: Transform3D, fov: float = FOV) -> void:
+func move_focus(view: Transform3D, fov: float) -> void:
 	_kill_camera_tween()
 	_camera_tween = create_tween().set_trans(Tween.TRANS_SINE)
 	_camera_tween.tween_property(_camera, "global_transform", view, 0.3)
@@ -123,7 +129,7 @@ func exit_focus() -> void:
 	_hud.set_crosshair_visible(true)
 	_camera_tween = create_tween().set_trans(Tween.TRANS_SINE)
 	_camera_tween.tween_property(_camera, "transform", _camera_rest, 0.2)
-	_camera_tween.parallel().tween_property(_camera, "fov", FOV, 0.2)
+	_camera_tween.parallel().tween_property(_camera, "fov", GameState.fov, 0.2)
 
 
 func shake(strength: float) -> void:

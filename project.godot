@@ -3,8 +3,12 @@ config_version=5
 [application]
 
 config/name="Anvil & Ash"
+config/version="0.9"
 run/main_scene="res://scenes/ForgeWorld.tscn"
 config/features=PackedStringArray("4.3", "Forward Plus")
+boot_splash/bg_color=Color(0.02, 0.013, 0.01, 1)
+boot_splash/show_image=false
+config/icon="res://assets/ui/icon.png"
 
 [autoload]
 
@@ -12,6 +16,7 @@ Story="*res://autoload/story.gd"
 Graphics="*res://autoload/graphics.gd"
 Music="*res://autoload/music.gd"
 GameState="*res://autoload/game_state.gd"
+Curtain="*res://autoload/curtain.gd"
 
 [display]
 
@@ -19,6 +24,10 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[gui]
+
+theme/custom="res://assets/ui/theme.tres"
 
 [editor]
 

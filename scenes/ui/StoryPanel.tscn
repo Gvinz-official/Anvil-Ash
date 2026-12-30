@@ -36,12 +36,13 @@ theme_override_constants/separation = 8
 
 [node name="Speaker" type="Label" parent="Box/Margin/Rows"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 21
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 23
 theme_override_colors/font_color = Color(1, 0.68, 0.3, 1)
 
 [node name="Text" type="Label" parent="Box/Margin/Rows"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 21
 theme_override_colors/font_color = Color(0.96, 0.91, 0.82, 1)
 size_flags_vertical = 3
 autowrap_mode = 3
@@ -53,7 +54,7 @@ theme_override_constants/separation = 12
 
 [node name="Hint" type="Label" parent="Box/Margin/Rows"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.7, 0.62, 0.52, 1)
 horizontal_alignment = 2
 text = "[E] Дальше   [Esc] Пропустить"
@@ -81,19 +82,21 @@ alignment = 1
 
 [node name="Day" type="Label" parent="Card/Rows"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 24
 theme_override_colors/font_color = Color(0.75, 0.68, 0.58, 1)
 horizontal_alignment = 1
 
 [node name="Title" type="Label" parent="Card/Rows"]
 layout_mode = 2
+theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 38
 theme_override_colors/font_color = Color(1, 0.68, 0.3, 1)
 horizontal_alignment = 1
 
 [node name="Note" type="Label" parent="Card/Rows"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.75, 0.68, 0.58, 1)
 horizontal_alignment = 1
 

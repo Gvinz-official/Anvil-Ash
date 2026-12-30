@@ -105,6 +105,14 @@ mkdir -p build/web && godot --headless --path . --export-release Web build/web/i
 - **Лавка:** раз в 12 секунд к прилавку отправляется покупатель, вещь продаётся, когда он дойдёт.
 - **Гость главы** приходит утром и уходит домой, получив заказ; тот же человек на улице не двоится.
 
+## Меню
+
+- **Главное меню** (`scenes/menu/MainMenu.tscn`) открывается поверх живого мира. Камеру водит `MenuStage`: планы записаны в `SHOTS`. Небо закатное (`data/atmosphere/dusk.tres`), а в главах со своим настроением — их.
+- **Пауза** (`scenes/ui/PauseMenu.tscn`) и главное меню наследуют `MenuScreen.tscn`: столбик пунктов и страницы `MenuPages`.
+- **Настройки** добавляются одной строкой в `scripts/menu/menu_settings.gd`; сохраняет их `GameState`.
+- **Переходы** прячет автозагрузка `Curtain`.
+- **Шрифты** Philosopher и Alegreya Sans (лицензия OFL, тексты рядом в `assets/ui/fonts/`) заданы в `assets/ui/theme.tres`.
+
 ## Небо и шейдеры
 
 - **Небо** целиком рисует `assets/shaders/sky.gdshader`: солнце и луна, облака, звёзды, метеоры, сияние, зарево осады, молнии.
@@ -126,7 +134,7 @@ mkdir -p build/web && godot --headless --path . --export-release Web build/web/i
 ## Графика и сборка
 
 Игра рассчитана на настольный компьютер (Forward+). Качество («Низкая», «Средняя», «Высокая») и
-полный экран выбираются в меню паузы, что входит в каждый уровень — в `autoload/graphics.gd`.
+полный экран выбираются в настройках, что входит в каждый уровень — в `autoload/graphics.gd`.
 
 ```bash
 godot --headless --path . --export-release Windows build/windows/AnvilAsh.exe

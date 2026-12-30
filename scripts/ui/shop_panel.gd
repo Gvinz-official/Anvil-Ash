@@ -44,7 +44,7 @@ func _refresh() -> void:
 	for order in GameState.board:
 		_orders.add_child(_make_order_card(order))
 	if GameState.board.is_empty():
-		_orders.add_child(UIKit.label("Все заказы на сегодня выполнены.", 18, UIKit.GOOD))
+		_orders.add_child(UIKit.label("Все заказы на сегодня выполнены.", 20, UIKit.GOOD))
 
 	UIKit.clear(_batches)
 	for recipe in GameState.RECIPES:
@@ -71,21 +71,21 @@ func _make_order_card(order: OrderData) -> Control:
 	card.custom_minimum_size = Vector2(250, 0)
 	var rows := VBoxContainer.new()
 	card.add_child(rows)
-	rows.add_child(UIKit.label(order.recipe.item_name, 22, UIKit.ACCENT))
+	rows.add_child(UIKit.label(order.recipe.item_name, 24, UIKit.ACCENT))
 	var customer := order.customer_name
 	if order == Story.get_order():
 		customer += ", сюжет"
-	rows.add_child(UIKit.label(customer, 15, UIKit.ACCENT if order == Story.get_order() else UIKit.MUTED))
-	var note := UIKit.label("«%s»" % order.note, 15)
+	rows.add_child(UIKit.label(customer, 17, UIKit.ACCENT if order == Story.get_order() else UIKit.MUTED))
+	var note := UIKit.label("«%s»" % order.note, 17)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.y = 68
 	rows.add_child(note)
-	rows.add_child(UIKit.label("Материал: %s" % order.recipe.metal_type.display_name.to_lower(), 15))
-	rows.add_child(UIKit.label("Качество от %d%%" % order.required_quality, 15))
+	rows.add_child(UIKit.label("Материал: %s" % order.recipe.metal_type.display_name.to_lower(), 17))
+	rows.add_child(UIKit.label("Качество от %d%%" % order.required_quality, 17))
 	var reward := "Награда %d" % order.reward
 	if order.recipe.is_unique_unsellable:
 		reward = "Не продаётся"
-	rows.add_child(UIKit.label(reward, 18, UIKit.GOOD))
+	rows.add_child(UIKit.label(reward, 20, UIKit.GOOD))
 	var take := UIKit.button("В работе" if is_active else "Взяться", _on_take.bind(order))
 	take.disabled = is_active
 	rows.add_child(take)
@@ -93,11 +93,11 @@ func _make_order_card(order: OrderData) -> Control:
 
 
 func _add_batch_row(recipe: CraftRecipe) -> void:
-	_batches.add_child(UIKit.label(recipe.item_name, 16))
-	_batches.add_child(UIKit.label("образец %d%%" % GameState.certified[recipe.id], 15, UIKit.MUTED))
-	_batches.add_child(UIKit.label("по %d монет" % GameState.get_shelf_price(recipe), 15))
+	_batches.add_child(UIKit.label(recipe.item_name, 18))
+	_batches.add_child(UIKit.label("образец %d%%" % GameState.certified[recipe.id], 17, UIKit.MUTED))
+	_batches.add_child(UIKit.label("по %d монет" % GameState.get_shelf_price(recipe), 17))
 	if GameState.stock.has(recipe.id):
-		_batches.add_child(UIKit.label("на витрине: %d" % GameState.stock[recipe.id], 15, UIKit.GOOD))
+		_batches.add_child(UIKit.label("на витрине: %d" % GameState.stock[recipe.id], 17, UIKit.GOOD))
 		return
 	var buy := UIKit.button(
 		"Партия ×%d за %d" % [GameState.BATCH_SIZE, GameState.get_batch_cost(recipe)],

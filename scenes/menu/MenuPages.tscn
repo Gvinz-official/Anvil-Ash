@@ -1,0 +1,137 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/menu/menu_pages.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/menu/menu_settings.gd" id="settings"]
+[ext_resource type="Theme" path="res://assets/ui/theme.tres" id="theme"]
+
+[node name="MenuPages" type="PanelContainer"]
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -72.0
+offset_right = -72.0
+grow_horizontal = 0
+grow_vertical = 2
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 14
+
+[node name="Rows" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Margin/Rows"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 32
+
+[node name="Body" type="VBoxContainer" parent="Margin/Rows"]
+layout_mode = 2
+
+[node name="Settings" type="GridContainer" parent="Margin/Rows/Body"]
+layout_mode = 2
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 6
+script = ExtResource("settings")
+
+[node name="Controls" type="GridContainer" parent="Margin/Rows/Body"]
+layout_mode = 2
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 12
+columns = 2
+
+[node name="Key0" type="Label" parent="Margin/Rows/Body/Controls"]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"Key"
+text = "W A S D"
+
+[node name="Text0" type="Label" parent="Margin/Rows/Body/Controls"]
+layout_mode = 2
+text = "ходить"
+
+[node name="Key1" type="Label" parent="Margin/Rows/Body/Controls"]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"Key"
+text = "Мышь"
+
+[node name="Text1" type="Label" parent="Margin/Rows/Body/Controls"]
+layout_mode = 2
+text = "смотреть по сторонам"
+
+[node name="Key2" type="Label" parent="Margin/Rows/Body/Controls"]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"Key"
+text = "E"
+
+[node name="Text2" type="Label" parent="Margin/Rows/Body/Controls"]
+layout_mode = 2
+text = "взять, положить, поговорить, открыть доску"
+
+[node name="Key3" type="Label" parent="Margin/Rows/Body/Controls"]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"Key"
+text = "ЛКМ"
+
+[node name="Text3" type="Label" parent="Margin/Rows/Body/Controls"]
+layout_mode = 2
+text = "держать — замах, отпустить — удар; поставить деталь"
+
+[node name="Key4" type="Label" parent="Margin/Rows/Body/Controls"]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"Key"
+text = "Пробел"
+
+[node name="Text4" type="Label" parent="Margin/Rows/Body/Controls"]
+layout_mode = 2
+text = "качать меха, разобрать сборку, поднять щит"
+
+[node name="Key5" type="Label" parent="Margin/Rows/Body/Controls"]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"Key"
+text = "ПКМ"
+
+[node name="Text5" type="Label" parent="Margin/Rows/Body/Controls"]
+layout_mode = 2
+text = "поднять щит в бою"
+
+[node name="Key6" type="Label" parent="Margin/Rows/Body/Controls"]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"Key"
+text = "Esc"
+
+[node name="Text6" type="Label" parent="Margin/Rows/Body/Controls"]
+layout_mode = 2
+text = "пауза, назад"
+
+[node name="Question" type="Label" parent="Margin/Rows/Body"]
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="Footer" type="HBoxContainer" parent="Margin/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Yes" type="Button" parent="Margin/Rows/Footer"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+
+[node name="Back" type="Button" parent="Margin/Rows/Footer"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "Назад"

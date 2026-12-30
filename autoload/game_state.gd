@@ -8,6 +8,7 @@ signal board_changed
 signal stock_changed
 signal legend_changed
 signal day_changed(day: int)
+signal fov_changed(fov: float)
 ## Короткое всплывающее сообщение для HUD.
 signal notified(text: String)
 
@@ -69,6 +70,12 @@ var day_orders: int = 0
 var day_sales: int = 0
 
 var mouse_sensitivity: float = 1.0
+var invert_mouse := false
+## Угол обзора при ходьбе; у станций свой.
+var fov: float = 75.0:
+	set(value):
+		fov = value
+		fov_changed.emit(fov)
 var volume: float = 0.8:
 	set(value):
 		volume = value
@@ -76,6 +83,8 @@ var volume: float = 0.8:
 
 ## true только в настоящей игре; тесты сохранение не трогают.
 var saving_enabled := false
+## Следующая загрузка мира начнёт игру сразу, минуя главное меню.
+var skip_menu := false
 
 ## Деревня отправляет покупателя к прилавку, и вещь продаётся, когда он дойдёт.
 ## Возвращает false, если идти некому.
@@ -102,6 +111,15 @@ func advance_shop(delta: float) -> void:
 		_sell_timer = 0.0
 		if not (send_buyer.is_valid() and send_buyer.call()):
 			sell_one()
+
+
+## Взгляд мышью: сдвиг курсора с учётом настроек.
+func scale_look(relative: Vector2) -> Vector2:
+	return relative * mouse_sensitivity * Vector2(1.0, -1.0 if invert_mouse else 1.0)
+
+
+func has_progress() -> bool:
+	return day > 1 or reputation > 0 or money > 0 or Story.intro_seen
 
 
 func get_recipe(id: StringName) -> CraftRecipe:
@@ -222,10 +240,14 @@ func save_game() -> void:
 		file.set_value("progress", key, get(key))
 	Story.write_save(file)
 	file.set_value("settings", "mouse_sensitivity", mouse_sensitivity)
+	file.set_value("settings", "invert_mouse", invert_mouse)
+	file.set_value("settings", "fov", fov)
 	file.set_value("settings", "volume", volume)
 	file.set_value("settings", "music_volume", Music.volume)
 	file.set_value("settings", "graphics", Graphics.quality)
 	file.set_value("settings", "fullscreen", Graphics.fullscreen)
+	file.set_value("settings", "render_scale", Graphics.render_scale)
+	file.set_value("settings", "vsync", Graphics.vsync)
 	file.save(SAVE_PATH)
 
 
@@ -234,10 +256,14 @@ func load_game() -> void:
 	if file.load(SAVE_PATH) != OK:
 		return
 	mouse_sensitivity = file.get_value("settings", "mouse_sensitivity", mouse_sensitivity)
+	invert_mouse = file.get_value("settings", "invert_mouse", invert_mouse)
+	fov = file.get_value("settings", "fov", fov)
 	volume = file.get_value("settings", "volume", volume)
 	Music.volume = file.get_value("settings", "music_volume", Music.volume)
 	Graphics.quality = file.get_value("settings", "graphics", Graphics.quality)
 	Graphics.fullscreen = file.get_value("settings", "fullscreen", Graphics.fullscreen)
+	Graphics.render_scale = file.get_value("settings", "render_scale", Graphics.render_scale)
+	Graphics.vsync = file.get_value("settings", "vsync", Graphics.vsync)
 	for key: String in SAVED_KEYS:
 		set(key, file.get_value("progress", key, get(key)))
 	Story.read_save(file)

@@ -429,7 +429,30 @@ def star():
     t.render("star", 3.8, 0.075)
 
 
-TRACKS = {f.__name__: f for f in (forge_day, forge_work, evening, night, siege, battle, star)}
+def menu():
+    """Главное меню: тема не спеша, от одинокой лютни к струнным и рогу. Петля."""
+    t = Track(76, 32 * 3, 8, loop=True)
+    for at, names in ((0, CHORDS_A), (24, CHORDS_A), (48, CHORDS_B), (72, CHORDS_A)):
+        arpeggio(t, names, at, 0.3)
+        bass(t, names, at, v=0.36)
+        t.pad(names, at, v=0.13 if at == 0 else 0.2, bright=1.7)
+    t.melody(lute, THEME_A, 0, 12, 0.5, pan=0.2, send=0.5, human=0.02)
+    t.melody(flute, THEME_A, 24, 0, 0.42, 0.95, pan=0.2, send=0.7)
+    t.melody(strings, THEME_B, 48, 0, 0.55, 0.98, pan=0.15, send=0.6, attack=0.14, bright=3.6)
+    t.melody(horn, THEME_B, 48, -12, 0.36, 0.95, pan=-0.3, send=0.8)
+    t.melody(strings, THEME_A, 72, 0, 0.42, 0.98, pan=-0.15, send=0.6, attack=0.16, bright=3.0)
+    t.melody(lute, THEME_A, 72, 12, 0.4, pan=0.25, send=0.5, human=0.02)
+    for bar in range(16, 32, 2):
+        t.play(low_drum(56), bar * 3, 1, 60, 0.3, send=0.7)
+    for bar in range(1, 32, 4):
+        t.play(anvil, bar * 3 + 1, 1, 1174.7, 0.07, pan=0.6, send=1.3)
+        t.play(anvil, bar * 3 + 2, 1, 1174.7, 0.045, pan=0.6, send=1.3)
+    for beat, note in ((22, "A5"), (46, "D6"), (70, "A5"), (94, "D6")):
+        t.play(bell, beat, 3, midi(note), 0.1, pan=-0.4, send=1.0)
+    t.render("menu", 2.8, 0.08)
+
+
+TRACKS = {f.__name__: f for f in (forge_day, forge_work, evening, night, siege, battle, star, menu)}
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)

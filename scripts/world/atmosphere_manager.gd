@@ -165,6 +165,16 @@ func apply_preset(preset: AtmospherePreset, duration: float = transition_time) -
 	preset_applied.emit(preset)
 
 
+## Задаёт override_preset без плавного перехода: для смены под занавесом.
+func set_override_now(preset: AtmospherePreset) -> void:
+	var time := transition_time
+	transition_time = 0.0
+	# Начатый переход к этому же настроению тоже завершаем сразу.
+	current_preset = null
+	override_preset = preset
+	transition_time = time
+
+
 ## Событие главы важнее активного заказа, а без них обычный день.
 func _update_preset() -> void:
 	var order := GameState.active_order

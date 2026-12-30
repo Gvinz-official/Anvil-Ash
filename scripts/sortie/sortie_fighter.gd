@@ -83,6 +83,8 @@ func _ready() -> void:
 	_pose(_sword, SWORD_REST, 1.0)
 	_reach_from_shoulder()
 	_shield.position = SHIELD_REST
+	_camera.fov = GameState.fov
+	GameState.fov_changed.connect(_camera.set_fov)
 
 
 func _notification(what: int) -> void:
@@ -93,7 +95,7 @@ func _notification(what: int) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	if event is InputEventMouseMotion and captured:
-		var turn: Vector2 = event.relative * MOUSE_SENSITIVITY * GameState.mouse_sensitivity
+		var turn: Vector2 = GameState.scale_look(event.relative) * MOUSE_SENSITIVITY
 		rotate_y(-turn.x)
 		_camera.rotation.x = clampf(_camera.rotation.x - turn.y, -1.2, 1.2)
 	elif event.is_action_pressed("ui_cancel"):

@@ -1,150 +1,51 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/menu/MenuScreen.tscn" id="base"]
 [ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="script"]
-[ext_resource type="Theme" path="res://assets/ui/theme.tres" id="theme"]
 
-[node name="PauseMenu" type="CanvasLayer" groups=["pause_menu"]]
-process_mode = 3
-layer = 10
+[node name="PauseMenu" groups=["pause_menu"] instance=ExtResource("base")]
 script = ExtResource("script")
 
-[node name="Dim" type="ColorRect" parent="."]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-color = Color(0.03, 0.02, 0.015, 0.6)
+[node name="Dim" parent="." index="0"]
+color = Color(0.03, 0.02, 0.015, 0.4)
 
-[node name="Center" type="CenterContainer" parent="."]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-theme = ExtResource("theme")
+[node name="Heading" parent="Column" index="0"]
+text = "Пауза"
 
-[node name="Panel" type="PanelContainer" parent="Center"]
+[node name="Resume" type="Button" parent="Column/Items"]
 layout_mode = 2
+theme_type_variation = &"MenuItem"
+text = "Продолжить"
+alignment = 0
 
-[node name="Margin" type="MarginContainer" parent="Center/Panel"]
-layout_mode = 2
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 14
-theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 14
-
-[node name="Rows" type="VBoxContainer" parent="Center/Panel/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="Title" type="Label" parent="Center/Panel/Margin/Rows"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 44
-theme_override_colors/font_color = Color(1, 0.68, 0.3, 1)
-horizontal_alignment = 1
-text = "Anvil & Ash"
-
-[node name="Subtitle" type="Label" parent="Center/Panel/Margin/Rows"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 17
-theme_override_colors/font_color = Color(0.75, 0.68, 0.58, 1)
-horizontal_alignment = 1
-text = "Куй, пока горячо"
-
-[node name="Play" type="Button" parent="Center/Panel/Margin/Rows"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "Начать"
-
-[node name="Controls" type="Label" parent="Center/Panel/Margin/Rows"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "WASD — ходьба, мышь — обзор\nE — взять, положить, открыть доску\nПробел — качать меха у горна, разобрать на верстаке\nЛКМ — замах и удар, поставить деталь\nEsc — пауза"
-
-[node name="Settings" type="GridContainer" parent="Center/Panel/Margin/Rows"]
-layout_mode = 2
-theme_override_constants/h_separation = 18
-theme_override_constants/v_separation = 8
-columns = 2
-
-[node name="SensitivityLabel" type="Label" parent="Center/Panel/Margin/Rows/Settings"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "Чувствительность мыши"
-
-[node name="Sensitivity" type="HSlider" parent="Center/Panel/Margin/Rows/Settings"]
-custom_minimum_size = Vector2(240, 0)
-layout_mode = 2
-size_flags_vertical = 4
-min_value = 0.2
-max_value = 3.0
-step = 0.05
-value = 1.0
-
-[node name="VolumeLabel" type="Label" parent="Center/Panel/Margin/Rows/Settings"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "Общая громкость"
-
-[node name="Volume" type="HSlider" parent="Center/Panel/Margin/Rows/Settings"]
-custom_minimum_size = Vector2(240, 0)
-layout_mode = 2
-size_flags_vertical = 4
-min_value = 0.0
-max_value = 1.0
-step = 0.05
-value = 1.0
-
-[node name="MusicLabel" type="Label" parent="Center/Panel/Margin/Rows/Settings"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "Музыка"
-
-[node name="Music" type="HSlider" parent="Center/Panel/Margin/Rows/Settings"]
-custom_minimum_size = Vector2(240, 0)
-layout_mode = 2
-size_flags_vertical = 4
-min_value = 0.0
-max_value = 1.0
-step = 0.05
-value = 1.0
-
-[node name="GraphicsLabel" type="Label" parent="Center/Panel/Margin/Rows/Settings"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "Графика"
-
-[node name="Graphics" type="OptionButton" parent="Center/Panel/Margin/Rows/Settings"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 15
-item_count = 3
-popup/item_0/text = "Низкая"
-popup/item_0/id = 0
-popup/item_1/text = "Средняя"
-popup/item_1/id = 1
-popup/item_2/text = "Высокая"
-popup/item_2/id = 2
-
-[node name="FullscreenLabel" type="Label" parent="Center/Panel/Margin/Rows/Settings"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "Полный экран"
-
-[node name="Fullscreen" type="CheckButton" parent="Center/Panel/Margin/Rows/Settings"]
-layout_mode = 2
-size_flags_horizontal = 0
-
-[node name="Buttons" type="HBoxContainer" parent="Center/Panel/Margin/Rows"]
-layout_mode = 2
-theme_override_constants/separation = 10
-alignment = 1
-
-[node name="SkipSortie" type="Button" parent="Center/Panel/Margin/Rows/Buttons"]
-layout_mode = 2
-text = "Пропустить бой"
+[node name="SkipSortie" type="Button" parent="Column/Items"]
 visible = false
-
-[node name="Reset" type="Button" parent="Center/Panel/Margin/Rows/Buttons"]
 layout_mode = 2
-text = "Новая игра"
+theme_type_variation = &"MenuItem"
+text = "Пропустить бой"
+alignment = 0
 
-[node name="Quit" type="Button" parent="Center/Panel/Margin/Rows/Buttons"]
+[node name="Settings" type="Button" parent="Column/Items"]
 layout_mode = 2
-text = "Выйти"
+theme_type_variation = &"MenuItem"
+text = "Настройки"
+alignment = 0
+
+[node name="Controls" type="Button" parent="Column/Items"]
+layout_mode = 2
+theme_type_variation = &"MenuItem"
+text = "Управление"
+alignment = 0
+
+[node name="Title" type="Button" parent="Column/Items"]
+layout_mode = 2
+theme_type_variation = &"MenuItem"
+text = "Главное меню"
+alignment = 0
+
+[node name="Quit" type="Button" parent="Column/Items"]
+layout_mode = 2
+theme_type_variation = &"MenuItem"
+text = "Выйти из игры"
+alignment = 0
+

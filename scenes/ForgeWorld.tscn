@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://scripts/world/forge_world.gd" id="world"]
 [ext_resource type="PackedScene" path="res://scenes/ui/ShopPanel.tscn" id="shop_panel"]
 [ext_resource type="PackedScene" path="res://scenes/ui/PauseMenu.tscn" id="pause_menu"]
+[ext_resource type="PackedScene" path="res://scenes/menu/MainMenu.tscn" id="main_menu"]
 [ext_resource type="PackedScene" path="res://scenes/models/Building.tscn" id="Building"]
 [ext_resource type="PackedScene" path="res://scenes/models/Yard.tscn" id="Yard"]
 [ext_resource type="Resource" path="res://data/atmosphere/day.tres" id="day"]
@@ -162,6 +163,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0, 3.2)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.5)
 
 [node name="ShopPanel" parent="." instance=ExtResource("shop_panel")]
+
+[node name="MainMenu" parent="." instance=ExtResource("main_menu")]
 
 [node name="PauseMenu" parent="." instance=ExtResource("pause_menu")]
 

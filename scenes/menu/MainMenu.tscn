@@ -1,0 +1,111 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/menu/MenuScreen.tscn" id="base"]
+[ext_resource type="Script" path="res://scripts/menu/main_menu.gd" id="script"]
+[ext_resource type="Shader" path="res://assets/shaders/title.gdshader" id="title"]
+[ext_resource type="Texture2D" path="res://assets/textures/world_noise.png" id="noise"]
+[ext_resource type="Theme" path="res://assets/ui/theme.tres" id="theme"]
+
+[sub_resource type="ShaderMaterial" id="title_mat"]
+shader = ExtResource("title")
+shader_parameter/noise = ExtResource("noise")
+shader_parameter/top = 22.0
+shader_parameter/bottom = 82.0
+
+[sub_resource type="Gradient" id="spark"]
+offsets = PackedFloat32Array(0, 0.15, 0.7, 1)
+colors = PackedColorArray(1, 0.8, 0.4, 0, 1, 0.65, 0.25, 0.9, 1, 0.35, 0.1, 0.6, 0.6, 0.15, 0.05, 0)
+
+[sub_resource type="Gradient" id="dot"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="dot_tex"]
+gradient = SubResource("dot")
+width = 16
+height = 16
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="MainMenu" instance=ExtResource("base")]
+script = ExtResource("script")
+
+[node name="Embers" type="CPUParticles2D" parent="." index="2"]
+position = Vector2(560, 760)
+amount = 46
+lifetime = 9.0
+preprocess = 9.0
+randomness = 1.0
+texture = SubResource("dot_tex")
+emission_shape = 3
+emission_rect_extents = Vector2(760, 10)
+direction = Vector2(0.25, -1)
+spread = 18.0
+gravity = Vector2(4, -6)
+initial_velocity_min = 35.0
+initial_velocity_max = 90.0
+scale_amount_min = 0.15
+scale_amount_max = 0.55
+color_ramp = SubResource("spark")
+
+[node name="Heading" parent="Column" index="0"]
+material = SubResource("title_mat")
+theme_override_font_sizes/font_size = 84
+text = "Anvil & Ash"
+
+[node name="Motto" type="Label" parent="Column" index="1"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.86, 0.72, 0.55, 1)
+theme_override_font_sizes/font_size = 22
+text = "Куй, пока горячо"
+
+[node name="Gap2" type="Control" parent="Column" index="2"]
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Continue" type="Button" parent="Column/Items"]
+layout_mode = 2
+theme_type_variation = &"MenuItem"
+text = "Продолжить"
+alignment = 0
+
+[node name="NewGame" type="Button" parent="Column/Items"]
+layout_mode = 2
+theme_type_variation = &"MenuItem"
+text = "Новая игра"
+alignment = 0
+
+[node name="Settings" type="Button" parent="Column/Items"]
+layout_mode = 2
+theme_type_variation = &"MenuItem"
+text = "Настройки"
+alignment = 0
+
+[node name="Controls" type="Button" parent="Column/Items"]
+layout_mode = 2
+theme_type_variation = &"MenuItem"
+text = "Управление"
+alignment = 0
+
+[node name="Quit" type="Button" parent="Column/Items"]
+layout_mode = 2
+theme_type_variation = &"MenuItem"
+text = "Выйти"
+alignment = 0
+
+[node name="Version" type="Label" parent="."]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -200.0
+offset_top = -40.0
+offset_right = -20.0
+offset_bottom = -14.0
+theme = ExtResource("theme")
+theme_override_colors/font_color = Color(0.9, 0.85, 0.78, 0.55)
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 2

@@ -17,6 +17,19 @@ var fullscreen := false:
 		if DisplayServer.get_name() != "headless":
 			get_window().mode = Window.MODE_FULLSCREEN if value else Window.MODE_WINDOWED
 
+## Доля разрешения, в которой рисуется мир; интерфейс остаётся чётким.
+var render_scale := 1.0:
+	set(value):
+		render_scale = clampf(value, 0.5, 1.0)
+		get_viewport().scaling_3d_scale = render_scale
+
+var vsync := true:
+	set(value):
+		vsync = value
+		DisplayServer.window_set_vsync_mode(
+			DisplayServer.VSYNC_ENABLED if value else DisplayServer.VSYNC_DISABLED
+		)
+
 
 func _ready() -> void:
 	_apply_viewport()

@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://assets/ui/theme.tres" id="theme"]
+[ext_resource type="Script" path="res://scripts/menu/menu_screen.gd" id="script"]
+[ext_resource type="PackedScene" path="res://scenes/menu/MenuPages.tscn" id="pages"]
+[ext_resource type="AudioStream" path="res://assets/audio/ui_hover.wav" id="hover"]
+[ext_resource type="AudioStream" path="res://assets/audio/ui_select.wav" id="select"]
+
+[sub_resource type="Gradient" id="dark"]
+offsets = PackedFloat32Array(0, 0.32, 0.72)
+colors = PackedColorArray(0.03, 0.018, 0.012, 0.93, 0.03, 0.018, 0.012, 0.72, 0.03, 0.018, 0.012, 0)
+
+[sub_resource type="GradientTexture2D" id="dark_tex"]
+gradient = SubResource("dark")
+width = 256
+height = 4
+
+[node name="MenuScreen" type="CanvasLayer"]
+process_mode = 3
+layer = 10
+script = ExtResource("script")
+
+[node name="Dim" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.03, 0.02, 0.015, 0)
+
+[node name="Side" type="TextureRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("dark_tex")
+expand_mode = 1
+
+[node name="Column" type="VBoxContainer" parent="."]
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_left = 72.0
+offset_top = 56.0
+offset_right = 480.0
+offset_bottom = -56.0
+theme = ExtResource("theme")
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Heading" type="Label" parent="Column"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(1, 0.72, 0.36, 1)
+theme_override_font_sizes/font_size = 56
+
+[node name="Note" type="Label" parent="Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.7, 0.6, 1)
+theme_override_font_sizes/font_size = 18
+
+[node name="Gap" type="Control" parent="Column"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Items" type="VBoxContainer" parent="Column"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Pages" parent="." instance=ExtResource("pages")]
+
+[node name="Hover" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("hover")
+volume_db = -14.0
+
+[node name="Select" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("select")
+volume_db = -8.0
