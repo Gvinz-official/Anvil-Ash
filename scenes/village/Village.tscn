@@ -17,6 +17,8 @@
 [ext_resource type="Resource" path="res://data/village/zoya.tres" id="zoya"]
 [ext_resource type="Resource" path="res://data/village/zhdan.tres" id="zhdan"]
 [ext_resource type="Script" path="res://scripts/village/villager_data.gd" id="villager_data"]
+[ext_resource type="Script" path="res://scripts/village/errand_items.gd" id="errand_items"]
+[ext_resource type="PackedScene" path="res://scenes/village/ErrandItem.tscn" id="errand_item"]
 [ext_resource type="AudioStream" path="res://assets/audio/wood_knock.wav" id="knock"]
 
 [ext_resource type="Shader" path="res://assets/shaders/smoke.gdshader" id="smoke"]
@@ -96,6 +98,10 @@ count = 15000
 clearings = PackedVector3Array(-7.00, 27.00, 2.50, 5.00, 30.00, 2.50, 14.00, 27.00, 2.50, -16.50, 26.50, 2.50, 21.00, 26.50, 2.50, -1.20, 26.40, 1.50, 1.20, 27.20, 0.90, 7.00, 18.60, 1.90, 5.70, 19.20, 1.20, 8.30, 19.20, 1.20, 7.40, 20.90, 0.80, -0.60, 18.50, 0.50, -0.60, 19.30, 0.50, -0.60, 20.40, 0.50, -0.60, 21.10, 0.50, -0.60, 21.70, 0.50)
 
 [node name="People" type="Node3D" parent="."]
+
+[node name="ErrandItems" type="Node3D" parent="."]
+script = ExtResource("errand_items")
+item_scene = ExtResource("errand_item")
 
 [node name="Knock" type="AudioStreamPlayer3D" parent="."]
 stream = ExtResource("knock")

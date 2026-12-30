@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ErrandData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/errand_data.gd" id="script"]
+[ext_resource type="PackedScene" path="res://assets/models/errand_nail.glb" id="model"]
+
+[resource]
+script = ExtResource("script")
+id = &"nail"
+kind = 1
+giver = "Мишка"
+first_chapter = 0
+item_name = "Счастливый гвоздь"
+item_model = ExtResource("model")
+spots = PackedVector3Array(4.45, 0.02, 10.75)
+reward = 3
+reputation = 1
+offer = PackedStringArray("Беда! Я гвоздь потерял. Счастливый, кованый, мне его ещё Бран подарил!", "Мы с Зоей играли у колодца, во дворе кузницы. Там куры. Вдруг склевали?")
+goal = "найдите гвоздь у колодца во дворе"
+goal_ready = "отдайте находку Мишке"
+waiting = "У колодца поищи. И на кур посмотри построже."
+thanks = PackedStringArray("Он! Точно он, вот царапина! Держи три монеты, я копил на леденец. Нет, бери, я же почти кузнец.")
+later = "Гвоздь теперь на верёвочке ношу. Не потеряю. Если верёвочку не потеряю."

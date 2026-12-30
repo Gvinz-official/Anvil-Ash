@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ErrandData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/errand_data.gd" id="script"]
+[ext_resource type="Resource" path="res://data/recipes/simple_helmet.tres" id="recipe"]
+
+[resource]
+script = ExtResource("script")
+id = &"helmet"
+kind = 0
+giver = "Ждан"
+first_chapter = 2
+recipe = ExtResource("recipe")
+required_quality = 70.0
+reward = 75
+reputation = 2
+offer = PackedStringArray("Можно не по уставу? Шлем у меня ещё дедов. Вчера чихнул, и с него отвалилась заклёпка.", "Казённого не дождёшься, я откладывал. Сделайте крепкий, а? Мне в нём на воротах стоять.")
+goal = "выкуйте шлем от 70%, испытайте и отдайте Ждану"
+waiting = "Стою, жду шлем. Чихать стараюсь пореже. Хорошо бы от 70%, голова-то одна."
+thanks = PackedStringArray("Тяжёлый. Надёжный. И сидит, будто с меня мерку снимали.", "Старый отдам Мишке, пусть хранит. Спасибо вам. Это уже по уставу, от сердца.")
+later = "Шлем проверил. Случайно, о притолоку. Притолоку чинит Гордей."

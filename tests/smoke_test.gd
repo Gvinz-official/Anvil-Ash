@@ -61,6 +61,7 @@ func _ready() -> void:
 	_test_sky(world)
 	_test_menus(world)
 	_test_village(world, player)
+	_test_errands(world, player, stations)
 	await _test_story(world, player)
 	await _test_legend(player, stations)
 	_check(Story.get_chapter() == null and Story.get_order() == null, "кампания пройдена")
@@ -89,6 +90,27 @@ func _ready() -> void:
 		await get_tree().physics_frame
 	Input.action_release("move_back")
 	_check(player.global_position.z > 1.5, "игрок ходит")
+	# Подобранная вещь исчезает прямо под прицелом, и следующий взгляд не должен о неё споткнуться.
+	var nail := Errands.get_offer("Мишка")
+	if nail == null:
+		nail = load("res://data/errands/nail.tres")
+	Errands.accept(nail)
+	player.global_position = nail.spots[0] + Vector3(0, 0.08, 1.2)
+	player.get_node("Camera").rotation.x = -0.92
+	for i in 4:
+		await get_tree().physics_frame
+	_check(player.get_target_station() is ErrandItem, "взгляд находит потерянную вещь")
+	if player.get_target_station() is ErrandItem:
+		player.get_target_station().interact(player)
+	player.get_node("Camera").rotation.x = 0.6
+	for i in 4:
+		await get_tree().physics_frame
+	player.global_position = Vector3(0.0, 0.1, 0.8)
+	player.get_node("Camera").rotation.x = -0.6
+	for i in 4:
+		await get_tree().physics_frame
+	_check(player.get_target_station() is AnvilStation, "после находки игра идёт дальше")
+	Errands.reset()
 	# Через ворота можно выйти на улицу.
 	player.rotation.y = PI
 	player.global_position = Vector3(0.3, 0.1, 15.5)
@@ -512,6 +534,90 @@ func _test_village(world: Node, player: Player) -> void:
 	Story.changed.emit()
 	_check(visitor.visible and visitor.global_position == post, "гость на месте")
 	player.global_position = rest
+
+
+## Все поручения от просьбы до благодарности, отказ, доска, сохранение.
+func _test_errands(world: Node, player: Player, stations: Node) -> void:
+	var village: Village = world.get_node("Village")
+	var panel: StoryPanel = world.get_node("StoryPanel")
+	var items := village.get_node("ErrandItems")
+	var chapter := Story.index
+	GameState.active_order = null
+	_check(Errands.get_offer("Гордей") == null, "в первой главе Гордей ещё не просит")
+	Story.index = 2
+	for errand in Errands.ALL:
+		var giver := _find_villager(village, errand.giver)
+		var receiver := _find_villager(village, errand.get_receiver())
+		_check(giver != null and receiver != null, "%s: есть кому просить и брать" % errand.id)
+		giver.interact(player)
+		_finish_talk(panel, false)
+		_check(not Errands.active.has(errand.id), "%s: можно отказаться" % errand.id)
+		giver.interact(player)
+		_finish_talk(panel, true)
+		_check(Errands.active.has(errand.id), "%s: поручение взято" % errand.id)
+		_check(Errands.get_summary().begins_with(errand.giver), "%s: дело записано" % errand.id)
+		match errand.kind:
+			ErrandData.Kind.FIND:
+				var lying := items.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+				_check(lying.size() == errand.spots.size(), "%s: вещи лежат" % errand.id)
+				var file := ConfigFile.new()
+				Errands.pick_up(errand, 0)
+				Errands.write_save(file)
+				var copy := ConfigFile.new()
+				copy.parse(file.encode_to_text())
+				Errands.read_save(copy)
+				_check(Errands.get_found(errand) == [0], "%s: находка пережила сохранение" % errand.id)
+				for item: ErrandItem in items.get_children():
+					if not item.is_queued_for_deletion():
+						item.interact(player)
+			ErrandData.Kind.FORGE:
+				var order := Errands.get_order(errand)
+				_check(GameState.active_order == order and order in GameState.board, "%s: на доске" % errand.id)
+				GameState.start_next_day()
+				_check(GameState.board.size() == GameState.BOARD_SIZE + 1 and GameState.board.count(order) == 1, "поручение остаётся наутро")
+				stations.get_node("MaterialRack").interact(player)
+				var item := player.carried
+				receiver.interact(player)
+				_finish_talk(panel, true)
+				_check(player.carried == item and Errands.active.has(errand.id), "непроверенное не берут")
+				item.is_tested = true
+				for stage: String in Workpiece.STAGE_WEIGHTS:
+					item.stage_scores[stage] = 95.0
+				stations.get_node("ShopCounter").interact(player)
+				_check(player.carried == item, "поручение не сдать на прилавке")
+		_check(receiver.get_prompt(player).begins_with("[E] Отдать"), "%s: можно отдать" % errand.id)
+		var money := GameState.money
+		var reputation := GameState.reputation
+		receiver.interact(player)
+		_check(panel.visible, "%s: благодарят" % errand.id)
+		_finish_talk(panel, true)
+		_check(Errands.is_done(errand.id) and not Errands.active.has(errand.id), "%s: сделано" % errand.id)
+		_check(player.carried == null and GameState.active_order == null, "%s: руки свободны" % errand.id)
+		_check(GameState.money == money + errand.reward and GameState.reputation == reputation + errand.reputation, "%s: награда" % errand.id)
+		_check(Errands.get_offer(errand.giver) != errand, "%s: второй раз не просят" % errand.id)
+	_check(_find_villager(village, "Ждан")._has_new_headwear, "Ждан в новом шлеме")
+	Errands.reset()
+	_check(not _find_villager(village, "Ждан")._has_new_headwear, "новая игра — старый шлем")
+	Story.index = chapter
+	Story.order_done = false
+	GameState._fill_board()
+
+
+func _find_villager(village: Village, person: String) -> Villager:
+	for villager in village.villagers:
+		if villager.data.name == person:
+			return villager
+	return null
+
+
+func _finish_talk(panel: StoryPanel, accepted: bool) -> void:
+	for i in 12:
+		if not panel.visible:
+			return
+		if panel._choices.visible:
+			panel.choose(accepted)
+		else:
+			panel.next()
 
 
 func _live_village(village: Village, seconds: float) -> void:

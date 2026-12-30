@@ -13,6 +13,9 @@ extends Resource
 @export var is_customer := true
 ## Остаётся на улице ночью и в осаду, с фонарём и копьём.
 @export var is_watchman := false
+## После этого поручения человек носит новый головной убор.
+@export var headwear_errand: StringName
+@export var new_headwear := PersonLook.Headwear.GUARD_NEW
 ## Носит с собой корзину.
 @export var has_basket := false
 

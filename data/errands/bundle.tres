@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ErrandData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/errand_data.gd" id="script"]
+[ext_resource type="PackedScene" path="res://assets/models/errand_bundle.glb" id="model"]
+
+[resource]
+script = ExtResource("script")
+id = &"bundle"
+kind = 2
+giver = "Лада"
+receiver = "Ждан"
+first_chapter = 2
+last_chapter = 4
+item_name = "Узелок Лады"
+item_model = ExtResource("model")
+reward = 6
+reputation = 1
+offer = PackedStringArray("Брат у меня на заставе. Говорит, всё хорошо, а сам похудел так, что ремень на новую дырку застегнул.", "Передай ему узелок через Ждана? Там носки и сыр. Если вместе пахнут, так это сыр.")
+goal = "передайте узелок Ждану для брата Лады"
+waiting = "Ждану отдай, он на заставе каждый вечер. И скажи, чтоб сам не съел."
+thanks = PackedStringArray("Для Ладиного брата? Передам. Он всем рассказывает, какая у него сестра.", "Пахнет подозрительно. Проверю, что сыр. Нет, шучу. Немного.")
+later = "Брат записку прислал: носки впору, сыр кончился. Значит, жив и нахален."

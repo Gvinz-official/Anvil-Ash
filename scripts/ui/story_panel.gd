@@ -9,7 +9,11 @@ const CHARS_PER_SECOND := 45.0
 
 var _pages: Array[StoryPage] = []
 var _page := 0
-var _choice: StoryChapter
+## Вопрос после реплик: текст, ответы и кому сообщить выбор.
+var _question := ""
+var _yes := ""
+var _no := ""
+var _on_choice: Callable
 var _typing: Tween
 var _card_tween: Tween
 
@@ -51,8 +55,20 @@ func show_morning(note: String = "") -> void:
 
 ## Показывает реплики; choice — глава, чей вопрос задать в конце.
 func show_pages(pages: Array[StoryPage], choice: StoryChapter = null) -> void:
+	if choice:
+		ask(pages, choice.choice_question, choice.choice_yes, choice.choice_no,
+			func(accepted: bool) -> void: Story.choose(choice, accepted))
+	else:
+		ask(pages, "", "", "", Callable())
+
+
+## Показывает реплики, затем вопрос; on_choice получает true, если выбран первый ответ.
+func ask(pages: Array[StoryPage], question: String, yes: String, no: String, on_choice: Callable) -> void:
 	_pages = pages
-	_choice = choice
+	_question = question
+	_yes = yes
+	_no = no
+	_on_choice = on_choice
 	_page = -1
 	_card.visible = false
 	show_modal()
@@ -72,8 +88,8 @@ func next() -> void:
 	_page += 1
 	if _page < _pages.size():
 		_show_text(_pages[_page].speaker, _pages[_page].text)
-	elif _choice:
-		_ask()
+	elif _question:
+		_show_question()
 	else:
 		_finish()
 
@@ -88,8 +104,8 @@ func is_typing() -> bool:
 
 
 func choose(accepted: bool) -> void:
-	Story.choose(_choice, accepted)
-	_choice = null
+	_question = ""
+	_on_choice.call(accepted)
 	_finish()
 
 
@@ -130,15 +146,15 @@ func _show_text(speaker: String, text: String) -> void:
 	_typing.tween_property(_text, "visible_ratio", 1.0, text.length() / CHARS_PER_SECOND)
 
 
-func _ask() -> void:
-	_show_text("", _choice.choice_question)
+func _show_question() -> void:
+	_show_text("", _question)
 	_typing.kill()
 	_text.visible_ratio = 1.0
 	_hint.visible = false
 	_choices.visible = true
 	UIKit.clear(_choices)
-	_choices.add_child(UIKit.button(_choice.choice_yes, choose.bind(true)))
-	_choices.add_child(UIKit.button(_choice.choice_no, choose.bind(false)))
+	_choices.add_child(UIKit.button(_yes, choose.bind(true)))
+	_choices.add_child(UIKit.button(_no, choose.bind(false)))
 
 
 func _finish() -> void:

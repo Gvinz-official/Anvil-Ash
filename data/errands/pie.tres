@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ErrandData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/errand_data.gd" id="script"]
+[ext_resource type="PackedScene" path="res://assets/models/errand_pie.glb" id="model"]
+
+[resource]
+script = ExtResource("script")
+id = &"pie"
+kind = 2
+giver = "Марта"
+receiver = "Ждан"
+first_chapter = 0
+last_chapter = 5
+item_name = "Пирог Марты"
+item_model = ExtResource("model")
+reward = 8
+reputation = 1
+offer = PackedStringArray("Ждан с рассвета на ногах и, спорим, не ел. А я от прилавка отойти не могу, растащат.", "Отнесёшь ему пирог? Он по улице ходит, от ворот до ворот. С капустой, как он любит. Он ещё не знает, что любит.")
+goal = "отнесите пирог Ждану, он обходит улицу"
+waiting = "Ждан где-то на улице, в шлеме и с копьём. Неси, пока не остыло!"
+thanks = PackedStringArray("На посту есть не положено.", "С капустой? Тогда это не еда, а донесение. Приму лично. Передайте Марте: содержание одобрено.")
+later = "Ждан тарелку вернул. Чистую! То ли помыл, то ли вылизал, спрашивать не стала."

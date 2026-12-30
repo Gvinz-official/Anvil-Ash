@@ -9,6 +9,9 @@ const OBSTACLE_DISTANCE := 1.2
 const RING_CENTER := Vector3(-1.5, 0, 12)
 const DOOR_TIME := 1.9
 const DOOR_ANGLE := -1.75
+## У Гордея дверь висит набок, пока ему не выкуют петлю.
+const SAGGING_HOUSE := 3
+const SAG := 0.07
 ## Темнее этого солнца зажигают фонари.
 const LAMP_SUN := 0.8
 
@@ -64,6 +67,7 @@ func _process(delta: float) -> void:
 		var goal := DOOR_ANGLE if _door_left[i] > 0.0 else 0.0
 		var rest := deg_to_rad(VillageMap.HOUSES[i].y)
 		var angle := angle_difference(rest, _doors[i].rotation.y)
+		_doors[i].rotation.z = SAG if i == SAGGING_HOUSE and not Errands.is_done(&"hinge") else 0.0
 		_doors[i].rotation.y = rest + lerpf(angle, goal, 1.0 - exp(-7.0 * delta))
 
 
@@ -75,6 +79,7 @@ func apply_preset(preset: AtmospherePreset) -> void:
 	if preset.street_life == _life:
 		return
 	_life = preset.street_life
+	Errands.is_street_busy = _life != AtmospherePreset.StreetLife.INDOORS
 	for villager in villagers:
 		# Покупатель сначала закончит с покупкой.
 		if villager.duty not in [Villager.Duty.SHOP, Villager.Duty.RING]:

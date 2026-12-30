@@ -212,8 +212,15 @@ func _gesticulate(delta: float, idle: VillagerPoses.Idle) -> void:
 
 
 func _say(text: String) -> void:
-	var page := StoryPage.new()
-	page.speaker = station_name
-	page.text = text
-	var pages: Array[StoryPage] = [page]
-	get_tree().call_group("story_panel", "show_pages", pages)
+	get_tree().call_group("story_panel", "show_pages", _make_pages([text]))
+
+
+## Реплики этого человека для StoryPanel.
+func _make_pages(lines: PackedStringArray) -> Array[StoryPage]:
+	var pages: Array[StoryPage] = []
+	for line in lines:
+		var page := StoryPage.new()
+		page.speaker = station_name
+		page.text = line
+		pages.append(page)
+	return pages

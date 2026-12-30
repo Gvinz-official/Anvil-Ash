@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ErrandData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/errand_data.gd" id="script"]
+[ext_resource type="PackedScene" path="res://assets/models/errand_bell.glb" id="model"]
+
+[resource]
+script = ExtResource("script")
+id = &"bell"
+kind = 1
+giver = "Тихон"
+first_chapter = 1
+item_name = "Колокольчик"
+item_model = ExtResource("model")
+spots = PackedVector3Array(-19.8, 0.02, 25.25)
+reward = 20
+reputation = 1
+offer = PackedStringArray("Кобыла колокольчик обронила. Без него она подкрадывается. Оборачиваюсь, а она уже капусту жуёт.", "Паслась у западных ворот, на краю деревни. Глаза у меня не те, а ты и искру в горне видишь.")
+goal = "найдите колокольчик у западных ворот деревни"
+goal_ready = "отнесите колокольчик Тихону"
+waiting = "У западных ворот она паслась, за домом Гордея. Блестит он, медный."
+thanks = PackedStringArray("Динь-динь! Вот теперь порядок, капуста предупреждена.", "Возьми, это честные деньги, капустные.")
+later = "Звенит моя красавица. Капуста спит спокойно, и я тоже."

@@ -1,6 +1,7 @@
 [gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/player/errand_hand.gd" id="errand_hand"]
 [ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="hud"]
 [ext_resource type="PackedScene" path="res://scenes/models/Tongs.tscn" id="tongs"]
 
@@ -27,6 +28,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, -0.3, -0.8)
 
 [node name="Tongs" parent="Camera/CarrySlot" instance=ExtResource("tongs")]
 visible = false
+
+[node name="ErrandHand" type="Node3D" parent="Camera"]
+transform = Transform3D(1, 0, 0, 0, 0.94, -0.342, 0, 0.342, 0.94, -0.36, -0.42, -0.75)
+script = ExtResource("errand_hand")
 
 [node name="Steps" type="AudioStreamPlayer" parent="."]
 volume_db = -8.0

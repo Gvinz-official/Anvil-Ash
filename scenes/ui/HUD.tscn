@@ -53,6 +53,11 @@ bbcode_enabled = true
 fit_content = true
 scroll_active = false
 
+[node name="Errands" type="Label" parent="Order/Margin/Rows"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.74, 0.64, 1)
+theme_override_font_sizes/font_size = 16
+
 [node name="Bottom" type="VBoxContainer" parent="." groups=["hud_hints"]]
 anchors_preset = 7
 anchor_left = 0.5

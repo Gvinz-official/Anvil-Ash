@@ -13,6 +13,7 @@ const PROPS := {
 	Prop.BASKET: preload("res://assets/models/prop_basket.glb"),
 	Prop.SPEAR: preload("res://assets/models/prop_spear.glb"),
 }
+const MARKER_FONT := preload("res://assets/ui/fonts/Philosopher-Bold.ttf")
 const LANTERN := preload("res://assets/models/prop_lantern.glb")
 const TOOLS := {
 	VillagerStop.Activity.HOE: Prop.HOE,
@@ -42,6 +43,9 @@ var _prop: Node3D
 var _lantern: Node3D
 var _light: OmniLight3D
 var _is_dark := false
+var _marker := Label3D.new()
+var _marker_left := 0.0
+var _has_new_headwear := false
 
 
 func setup(new_data: VillagerData, new_village: Village) -> void:
@@ -53,6 +57,9 @@ func _ready() -> void:
 	super()
 	station_name = data.name
 	dress(data.look)
+	_make_marker()
+	Errands.changed.connect(_on_errands_changed)
+	_on_errands_changed()
 	if data.look.is_child:
 		var shape: CylinderShape3D = _collision.shape.duplicate()
 		shape.height = 1.2
@@ -69,12 +76,50 @@ func _ready() -> void:
 		_figure.add_child(_lantern)
 
 
-func interact(_carrier: Player) -> void:
+func get_prompt(player: Player) -> String:
+	var errand := Errands.get_delivery(data.name, player.carried)
+	if errand == null:
+		return super(player)
+	return "[E] Отдать: %s" % errand.get_item_label()
+
+
+func interact(player: Player) -> void:
+	var ready := Errands.get_delivery(data.name, player.carried)
+	if ready:
+		_accept_item(ready, player)
+		return
+	var asked := Errands.get_active_from(data.name)
+	if asked:
+		var item := player.carried
+		var is_wrong := item != null and asked.recipe == item.recipe
+		_say(Errands.get_refusal(asked, item) if is_wrong else asked.waiting)
+		return
+	var offer := Errands.get_offer(data.name)
+	if offer:
+		get_tree().call_group(
+			"story_panel", "ask", _make_pages(offer.offer), "Взяться за поручение?", "Помогу", "Не сейчас",
+			func(accepted: bool) -> void:
+				if accepted:
+					Errands.accept(offer)
+		)
+		return
+	_chatter()
+
+
+func _accept_item(errand: ErrandData, player: Player) -> void:
+	if errand.kind == ErrandData.Kind.FORGE:
+		player.release().queue_free()
+	Errands.complete(errand)
+	get_tree().call_group("story_panel", "show_pages", _make_pages(errand.thanks))
+
+
+func _chatter() -> void:
 	var lines := data.calm
 	if Story.get_chapter() == null or Story.index >= 6:
 		lines = data.peaceful
 	elif Story.index >= 2:
 		lines = data.alarmed
+	lines = lines + Errands.get_later_lines(data.name)
 	_say(lines[_line % lines.size()])
 	_line += 1
 
@@ -387,7 +432,50 @@ func _dress_hands() -> void:
 		VillagerPoses.hold_lantern(_figure.goal)
 
 
+func _make_marker() -> void:
+	_marker.font = MARKER_FONT
+	_marker.font_size = 120
+	_marker.pixel_size = 0.0026
+	_marker.outline_size = 26
+	_marker.modulate = Color(1.0, 0.76, 0.32)
+	_marker.outline_modulate = Color(0.16, 0.08, 0.03)
+	_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_marker.visibility_range_end = 26.0
+	_marker.visible = false
+	add_child(_marker)
+
+
+## «!» — есть просьба, «?» — ждёт то, что у игрока уже с собой.
+func _update_marker(delta: float) -> void:
+	_marker.position.y = (2.12 + 0.04 * sin(_time * 2.4)) * data_scale() + 0.08
+	_marker_left -= delta
+	if _marker_left > 0.0:
+		return
+	_marker_left = 0.25
+	var sign := ""
+	if Errands.get_delivery(data.name, _player.carried):
+		sign = "?"
+	elif Errands.get_active_from(data.name) == null and Errands.get_offer(data.name):
+		sign = "!"
+	_marker.text = sign
+	# За главным меню и в чужих сценах игрока нет, и знаки ни к чему.
+	_marker.visible = not sign.is_empty() and _player.is_visible_in_tree() and duty != Duty.RING
+
+
+func _on_errands_changed() -> void:
+	_marker_left = 0.0
+	var is_new := data.headwear_errand != &"" and Errands.is_done(data.headwear_errand)
+	if is_new == _has_new_headwear:
+		return
+	_has_new_headwear = is_new
+	var look: PersonLook = data.look.duplicate()
+	if is_new:
+		look.headwear = data.new_headwear
+	dress(look)
+
+
 func _after_advance() -> void:
+	_update_marker(get_process_delta_time())
 	if _lantern and _is_dark:
 		_lantern.transform = Transform3D(Basis.IDENTITY, _get_grip(PersonPose.LEFT))
 	if _prop == null:

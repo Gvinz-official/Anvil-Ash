@@ -10,6 +10,7 @@ var _toast_tween: Tween
 @onready var _summary: Label = $Order/Margin/Rows/Summary
 @onready var _order: Label = $Order/Margin/Rows/Order
 @onready var _stages: RichTextLabel = $Order/Margin/Rows/Stages
+@onready var _errands: Label = $Order/Margin/Rows/Errands
 @onready var _status: Label = $Bottom/Status
 @onready var _gauge: HeatGauge = $Bottom/Gauge
 @onready var _power: ProgressBar = $Bottom/Power
@@ -24,6 +25,7 @@ func _ready() -> void:
 	GameState.shop_open_changed.connect(_refresh.unbind(1))
 	GameState.stock_changed.connect(_refresh)
 	GameState.notified.connect(show_toast)
+	Errands.changed.connect(_refresh)
 	_toast.modulate.a = 0.0
 	_refresh()
 
@@ -79,6 +81,8 @@ func _refresh() -> void:
 	_summary.text = "День %d   Монеты: %d   Репутация: %d   %s" % [
 		GameState.day, GameState.money, GameState.reputation, shop
 	]
+	_errands.text = Errands.get_summary()
+	_errands.visible = not _errands.text.is_empty()
 	var order := GameState.active_order
 	_order.visible = order != null
 	if order:

@@ -28,6 +28,7 @@ var _was_captured := false
 @onready var _camera: Camera3D = $Camera
 @onready var _ray: RayCast3D = $Camera/InteractRay
 @onready var _carry_slot: Marker3D = $Camera/CarrySlot
+@onready var _errand_hand: ErrandHand = $Camera/ErrandHand
 @onready var _tongs: Node3D = $Camera/CarrySlot/Tongs
 @onready var _steps: AudioStreamPlayer = $Steps
 @onready var _hud: HUD = $HUD
@@ -173,9 +174,11 @@ func release() -> Workpiece:
 
 
 func _update_target(delta: float) -> void:
+	_errand_hand.visible = carried == null and _focused_station == null
 	var station := get_target_station()
 	if station != _target:
-		if _target:
+		# Подобранная вещь к этому времени уже удалена.
+		if is_instance_valid(_target):
 			_target.on_target_lost()
 		_target = station
 	if station:

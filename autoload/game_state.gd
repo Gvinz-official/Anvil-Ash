@@ -29,6 +29,7 @@ const RECIPES: Array[CraftRecipe] = [
 	preload("res://data/recipes/horseshoe.tres"),
 	preload("res://data/recipes/simple_helmet.tres"),
 	preload("res://data/recipes/dagger.tres"),
+	preload("res://data/recipes/hinge.tres"),
 	preload("res://data/recipes/kitchen_knife.tres"),
 	preload("res://data/recipes/sickle.tres"),
 	preload("res://data/recipes/round_shield.tres"),
@@ -141,10 +142,7 @@ func complete_order(quality: float) -> int:
 	if quality >= BONUS_QUALITY:
 		payment += roundi(order.reward * BONUS_RATE)
 		gained = 2
-	var known := get_unlocked_recipes().size()
-	reputation += gained
-	money += payment
-	day_income += payment
+	earn(payment, gained)
 	day_orders += 1
 	var is_story := order == Story.get_order()
 	var chapter := Story.get_chapter()
@@ -155,10 +153,18 @@ func complete_order(quality: float) -> int:
 		get_tree().call_group(
 			"story_panel", "show_pages", Story.complete(quality), chapter if chapter.choice_flag else null
 		)
-	if get_unlocked_recipes().size() > known:
-		notified.emit("Репутация растёт: новые изделия появятся в заказах завтра")
 	save_game()
 	return payment
+
+
+## Плата за работу: монеты и доброе имя.
+func earn(coins: int, gained: int) -> void:
+	var known := get_unlocked_recipes().size()
+	reputation += gained
+	money += coins
+	day_income += coins
+	if get_unlocked_recipes().size() > known:
+		notified.emit("Репутация растёт: новые изделия появятся в заказах завтра")
 
 
 func complete_legend(quality: float) -> void:
@@ -239,6 +245,7 @@ func save_game() -> void:
 	for key: String in SAVED_KEYS:
 		file.set_value("progress", key, get(key))
 	Story.write_save(file)
+	Errands.write_save(file)
 	file.set_value("settings", "mouse_sensitivity", mouse_sensitivity)
 	file.set_value("settings", "invert_mouse", invert_mouse)
 	file.set_value("settings", "fov", fov)
@@ -267,6 +274,7 @@ func load_game() -> void:
 	for key: String in SAVED_KEYS:
 		set(key, file.get_value("progress", key, get(key)))
 	Story.read_save(file)
+	Errands.read_save(file)
 	_fill_board()
 	board_changed.emit()
 	stock_changed.emit()
@@ -286,6 +294,7 @@ func reset_progress() -> void:
 	day_orders = 0
 	day_sales = 0
 	Story.reset()
+	Errands.reset()
 	active_order = null
 	_fill_board()
 	money = 0
@@ -295,15 +304,16 @@ func reset_progress() -> void:
 	save_game()
 
 
-## Сюжетный заказ, начатый обычный и новые, всего BOARD_SIZE.
+## Сюжетный заказ, начатый обычный и новые, всего BOARD_SIZE, и сверх них поручение жителя.
 func _fill_board() -> void:
 	board.clear()
 	if Story.get_order():
 		board.append(Story.get_order())
-	if active_order and active_order not in board:
+	if active_order and active_order not in board and not Errands.is_errand_order(active_order):
 		board.append(active_order)
 	while board.size() < BOARD_SIZE:
 		board.append(_generator.generate(get_unlocked_recipes(), reputation, board))
+	board.append_array(Errands.get_active_orders())
 
 
 ## Продаёт вещь с витрины; false — лавка закрыта или витрина пуста.

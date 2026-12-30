@@ -285,8 +285,18 @@ def hat_cap(name):
 
 @builder
 def hat_guard(name):
+    """Ждан в дедовом шлеме: без бармицы и навершия."""
     m = Model(name, 347)
-    helmet_shape(m, 1.71)
+    helmet_shape(m, 1.71, spike=False, mail=False)
+    head(m, "wood", 1.0, moustache=True, stubble=True, covered=True, brow=1.1)
+    return m
+
+
+@builder
+def hat_guard_new(name):
+    """Он же в шлеме, который выковал игрок."""
+    m = Model(name, 347)
+    helmet_shape(m, 1.71, "gold")
     head(m, "wood", 1.0, moustache=True, stubble=True, covered=True, brow=1.1)
     return m
 
@@ -428,3 +438,72 @@ def hen_white(name):
 @builder
 def hen_brown(name):
     return _hen(Model(name, 409), "brick")
+
+
+# --- Вещи из поручений ----------------------------------------------------
+
+@builder
+def errand_nail(name):
+    """Кованый гвоздь лежит на боку."""
+    m = Model(name, 431)
+    with m.at((0, 0.016, 0), (0, 25, 86)):
+        m.loft([ellipse(r, r, y, 4, phase=math.pi / 4) for r, y in ((0.001, -0.1), (0.008, -0.07), (0.0115, 0.07))], "iron", vary=0.08)
+        m.lathe([(0.012, 0.068), (0.027, 0.072), (0.024, 0.084), (0.0, 0.092)], 7, mat="iron", wobble=0.05)
+    return m
+
+
+@builder
+def errand_pie(name):
+    m = Model(name, 433)
+    planks(m, (0.3, 0.016, 0.26), (0, 0.008, 0), 3, "x", ("wood_light", "wood"))
+    m.loft([[(x, 0.02 + 0.006 * math.sin(x * 40) * math.cos(z * 35), z) for x in np.linspace(-0.13, 0.13, 9)] for z in np.linspace(-0.12, 0.12, 9)], "paper", wrap=False, both=True)
+    pie(m, (0, 0.024, 0), 0.105)
+    return m
+
+
+@builder
+def errand_bell(name):
+    """Колокольчик на ремешке, лежит на боку."""
+    m = Model(name, 439)
+    with m.at((0, 0.06, 0), (0, 30, 100)):
+        m.lathe([(0.012, 0.075), (0.036, 0.066), (0.044, 0.03), (0.05, -0.02), (0.064, -0.05), (0.06, -0.052), (0.044, -0.02), (0.03, 0.055)], 18, mat="gold")
+        m.tube([(0, 0.05, 0), (0.008, -0.045, 0)], 0.005, "iron", 6)
+        m.ball(0.013, (0.009, -0.05, 0), "iron", 8, 5)
+        m.tube([(math.cos(a) * 0.02, 0.083 + math.sin(a) * 0.016, 0) for a in np.linspace(0, TAU, 11)], 0.005, "iron", 6)
+    m.tube([(-0.09, 0.03, 0.02), (-0.16, 0.012, 0.07), (-0.13, 0.01, 0.15), (-0.03, 0.012, 0.17), (0.04, 0.01, 0.13)], 0.014, "leather", 6, flat=0.35)
+    return m
+
+
+@builder
+def errand_herb(name):
+    """Тысячелистник: перистые стебли с белыми щитками."""
+    m = Model(name, 443)
+    for i in range(6):
+        a = i / 6 * TAU + m.rand(0.4)
+        h, lean = 0.3 + m.rand(0.06), 0.09 + m.rand(0.03)
+        top = (math.cos(a) * lean, h, math.sin(a) * lean)
+        m.tube([(math.cos(a) * 0.012, 0, math.sin(a) * 0.012), (top[0] * 0.4, h * 0.55, top[2] * 0.4), top], 0.0045, "leaf_light", 5)
+        for k in range(9):
+            b, r = k * 2.4, 0.013 * math.sqrt(k)
+            m.ball(0.0115, (top[0] + math.cos(b) * r, h + 0.008 - r * 0.15, top[2] + math.sin(b) * r), "paper", 6, 4, (1, 0.6, 1), tint=1.15)
+        for t in (0.25, 0.45, 0.65):
+            for side in (-1, 1):
+                c = a + side * 1.2
+                p = np.array(top) * (t * 0.75, t, t * 0.75)
+                m.tube([p, p + (math.cos(c) * 0.035, 0.022, math.sin(c) * 0.035), p + (math.cos(c) * 0.065, 0.018, math.sin(c) * 0.065)], [0.008, 0.007, 0.001], "leaf", 4, flat=0.3)
+    return m
+
+
+@builder
+def errand_bundle(name):
+    """Узелок с гостинцем: ткань, завязанная рожками."""
+    m = Model(name, 449)
+    rings = []
+    for r, y in ((0.05, 0), (0.1, 0.012), (0.118, 0.055), (0.105, 0.1), (0.06, 0.135), (0.026, 0.15), (0.034, 0.165)):
+        rings.append([(math.cos(a) * r * (1 + 0.05 * math.sin(a * 7 + y * 20)), y, math.sin(a) * r * (1 + 0.05 * math.sin(a * 7 + y * 20))) for a in np.arange(28) / 28 * TAU])
+    m.loft(rings, "cloth_blue", vary=0.05)
+    for a in (0.5, 2.2, 3.6, 5.2):
+        c, s = math.cos(a), math.sin(a)
+        m.tube([(0, 0.152, 0), (c * 0.045, 0.185, s * 0.045), (c * 0.085, 0.172, s * 0.085)], [0.02, 0.017, 0.002], "cloth_blue", 6, flat=0.5)
+    m.tube([(math.cos(a) * 0.03, 0.151, math.sin(a) * 0.03) for a in np.linspace(0, TAU, 13)], 0.006, "straw", 6)
+    return m

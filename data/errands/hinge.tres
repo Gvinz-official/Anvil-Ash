@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ErrandData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/errand_data.gd" id="script"]
+[ext_resource type="Resource" path="res://data/recipes/hinge.tres" id="recipe"]
+
+[resource]
+script = ExtResource("script")
+id = &"hinge"
+kind = 0
+giver = "Гордей"
+first_chapter = 1
+recipe = ExtResource("recipe")
+required_quality = 55.0
+reward = 35
+reputation = 1
+offer = PackedStringArray("Смех один: плотник, а у самого дверь набок. Верхняя петля лопнула, висит на честном слове.", "Дерево-то я любое поправлю, а железо не моё. Выкуешь дверную петлю?")
+goal = "выкуйте дверную петлю, испытайте и отнесите Гордею"
+waiting = "Дверь висит и на меня смотрит. С укором. Жду петлю, хоть бы от 55%."
+thanks = PackedStringArray("Во, это петля! С листком на конце, красота.", "Сейчас же и навешу. Слышишь? Не скрипит. Даже непривычно.")
+later = "Дверь закрывается с одного раза. Жена говорит, теперь не знает, на что ругаться."

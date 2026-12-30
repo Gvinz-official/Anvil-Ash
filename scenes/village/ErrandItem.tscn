@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/village/errand_item.gd" id="script"]
+
+[sub_resource type="SphereShape3D" id="shape"]
+radius = 0.28
+
+[sub_resource type="Gradient" id="fade"]
+offsets = PackedFloat32Array(0, 0.12, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 0.85, 0.5, 0.45, 1, 0.7, 0.3, 0)
+
+[sub_resource type="GradientTexture2D" id="glow"]
+gradient = SubResource("fade")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="glint"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+albedo_texture = SubResource("glow")
+billboard_mode = 1
+billboard_keep_scale = true
+
+[sub_resource type="QuadMesh" id="quad"]
+material = SubResource("glint")
+size = Vector2(0.55, 0.55)
+
+[node name="ErrandItem" type="StaticBody3D"]
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("script")
+
+[node name="WorkpieceSlot" type="Marker3D" parent="."]
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.12, 0)
+shape = SubResource("shape")
+
+[node name="Glint" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.16, 0)
+cast_shadow = 0
+mesh = SubResource("quad")

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ErrandData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/errand_data.gd" id="script"]
+[ext_resource type="PackedScene" path="res://assets/models/errand_herb.glb" id="model"]
+
+[resource]
+script = ExtResource("script")
+id = &"herbs"
+kind = 1
+giver = "Осип"
+first_chapter = 1
+item_name = "Тысячелистник"
+item_model = ExtResource("model")
+spots = PackedVector3Array(-14.6, 0, 19.7, 14.4, 0, 20.1, -12.3, 0, 26.6)
+reward = 25
+reputation = 1
+offer = PackedStringArray("Тысячелистник кончился. Кровь останавливает, раны чистит, пахнет аптекой. Незаменимая трава.", "Растёт у заборов по краям улицы, белый такой. Мне три пучка. Сам бы пошёл, но спина прописала мне лавку.")
+goal = "соберите тысячелистник у заборов вдоль улицы"
+goal_ready = "отнесите травы Осипу"
+waiting = "Три пучка, белые щитки. С болиголовом не путай. Хотя если спутаешь, сразу поймём."
+thanks = PackedStringArray("Свежий, и ни одного болиголова. Приятно работать с внимательным человеком.", "Держи. И если обожжёшься, первая перевязка за мой счёт.")
+later = "Твоим тысячелистником уже двоих перевязал. Оба ругались, значит, жить будут."

@@ -15,6 +15,7 @@ config/icon="res://assets/ui/icon.png"
 Story="*res://autoload/story.gd"
 Graphics="*res://autoload/graphics.gd"
 Music="*res://autoload/music.gd"
+Errands="*res://autoload/errands.gd"
 GameState="*res://autoload/game_state.gd"
 Curtain="*res://autoload/curtain.gd"
 

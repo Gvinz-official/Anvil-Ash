@@ -75,6 +75,8 @@ func _make_order_card(order: OrderData) -> Control:
 	var customer := order.customer_name
 	if order == Story.get_order():
 		customer += ", сюжет"
+	elif Errands.is_errand_order(order):
+		customer += ", поручение"
 	rows.add_child(UIKit.label(customer, 17, UIKit.ACCENT if order == Story.get_order() else UIKit.MUTED))
 	var note := UIKit.label("«%s»" % order.note, 17)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
