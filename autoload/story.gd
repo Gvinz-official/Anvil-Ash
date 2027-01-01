@@ -14,7 +14,7 @@ const CHAPTERS: Array[StoryChapter] = [
 	preload("res://data/story/chapter_7.tres"),
 	preload("res://data/story/chapter_8.tres"),
 ]
-const SAVED_KEYS: Array[String] = ["index", "order_done", "intro_seen", "flags", "qualities", "sortie_sword"]
+const SAVED_KEYS: Array[String] = ["index", "order_done", "intro_seen", "flags", "qualities", "sortie_sword", "start_day"]
 ## Сколько бойцов вернулось с вылазки, словами.
 const COUNTS: Array[String] = [
 	"никто", "один", "двое", "трое", "четверо", "пятеро", "шестеро", "семеро", "восемь", "все девять",
@@ -24,6 +24,8 @@ var index: int = 0
 ## Заказ главы сдан; следующая глава начнётся утром.
 var order_done: bool = false
 var intro_seen: bool = false
+## День, когда началась глава: от него считается срок её заказа.
+var start_day: int = 1
 var flags: Dictionary = {}
 var qualities: Array = []
 ## Качество меча, с которым ждёт вылазка; меньше нуля — вылазки нет.
@@ -40,12 +42,24 @@ func get_order() -> OrderData:
 	return chapter.order if chapter and not order_done else null
 
 
-## Атмосфера события, которая важнее атмосферы активного заказа, или null.
+## Атмосфера главы, которая остановила часы, или null.
 func get_mood() -> AtmospherePreset:
 	var chapter := get_chapter()
-	if chapter and chapter.sets_mood and not order_done:
-		return chapter.order.atmosphere
-	return null
+	return chapter.order.atmosphere if chapter and chapter.holds_time and not order_done else null
+
+
+## Погода главы на утро, день, вечер и ночь; пусто — обычная.
+func get_sky() -> Array[AtmospherePreset]:
+	var chapter := get_chapter()
+	if chapter and not order_done:
+		return chapter.sky
+	return []
+
+
+## Чем глава запоминается: этот вид стоит за главным меню. null — ничем особенным.
+func get_portrait() -> AtmospherePreset:
+	var order := get_order()
+	return order.atmosphere if order else null
 
 
 ## Вызывается утром, до обновления доски.
@@ -53,6 +67,7 @@ func advance() -> void:
 	if get_chapter() == null or not order_done:
 		return
 	index += 1
+	start_day = GameState.day
 	order_done = false
 	intro_seen = false
 	changed.emit()
@@ -155,6 +170,7 @@ func get_epilogue() -> String:
 
 func reset() -> void:
 	index = 0
+	start_day = 1
 	order_done = false
 	intro_seen = false
 	flags = {}
@@ -171,6 +187,8 @@ func write_save(file: ConfigFile) -> void:
 func read_save(file: ConfigFile) -> void:
 	for key in SAVED_KEYS:
 		set(key, file.get_value("story", key, get(key)))
+	if not file.has_section_key("story", "start_day"):
+		start_day = GameState.day
 	# Сохранение без кампании, но с готовым клинком: история уже рассказана.
 	if not file.has_section("story") and GameState.legend_quality > 0.0:
 		index = CHAPTERS.size()

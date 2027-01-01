@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/stations/Bed.tscn" id="Bed"]
+[ext_resource type="PackedScene" path="res://scenes/stations/GoodsShelf.tscn" id="GoodsShelf"]
 [ext_resource type="PackedScene" path="res://scenes/effects/LooseBucket.tscn" id="loose_bucket"]
 [ext_resource type="Script" path="res://scripts/world/landscape.gd" id="landscape"]
 [ext_resource type="Resource" path="res://data/landscape/landscape.res" id="relief"]
@@ -263,6 +265,12 @@ position = Vector3(5.1, 0.14, 8.3)
 
 [node name="LegendStand" parent="Stations" instance=ExtResource("LegendStand")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.7, 0, 0.9)
+
+[node name="Bed" parent="Stations" instance=ExtResource("Bed")]
+position = Vector3(-4.42, 0, 2.87)
+
+[node name="GoodsShelf" parent="Stations" instance=ExtResource("GoodsShelf")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.68, 0, -0.3)
 
 [node name="Visitor" parent="Stations" instance=ExtResource("Visitor")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0, 3.2)

@@ -32,6 +32,8 @@ var _follows_clock := false
 var _clock_left := 0.0
 var _shown_hour := -1.0
 var _probed_hour := 0
+## Погода главы, по которой сейчас идут сутки.
+var _sky: Array[AtmospherePreset] = []
 var _tween: Tween
 ## Параметры шейдеров мира, которые показаны сейчас: имя -> значение.
 var _look := {}
@@ -59,6 +61,7 @@ func _ready() -> void:
 		_environment.glow_enabled = false
 	Graphics.changed.connect(_apply_quality)
 	_apply_quality()
+	_sky = Story.get_sky()
 	_follow_clock(0.0)
 
 
@@ -200,11 +203,15 @@ func _track_clock() -> void:
 		_refresh_probe()
 
 
-## Вечером каждого четвёртого дня гроза.
+## Утро, день, вечер, ночь. Вечером каждого четвёртого дня гроза, у главы может быть своя погода.
 func _get_timeline() -> Array[Array]:
+	var sky: Array[AtmospherePreset] = [MORNING, DAY, STORM if GameState.day % 4 == 0 else DUSK, NIGHT]
+	for i in _sky.size():
+		if _sky[i]:
+			sky[i] = _sky[i]
 	return [
-		[7.0, MORNING], [10.5, DAY], [16.0, DAY],
-		[18.5, STORM if GameState.day % 4 == 0 else DUSK], [21.0, NIGHT],
+		[0.0, sky[3]], [4.8, sky[3]], [7.0, sky[0]], [10.5, sky[1]], [16.0, sky[1]],
+		[18.5, sky[2]], [21.0, sky[3]],
 	]
 
 
@@ -304,10 +311,13 @@ func set_override_now(preset: AtmospherePreset) -> void:
 	transition_time = time
 
 
-## Событие главы важнее часов.
+## Остановленные главой часы важнее идущих.
 func _update_preset() -> void:
+	var sky := Story.get_sky()
+	var is_sky_new := sky != _sky
+	_sky = sky
 	var preset := override_preset if override_preset else Story.get_mood()
 	if preset:
 		apply_preset(preset)
-	elif not _follows_clock or current_preset == null:
+	elif not _follows_clock or current_preset == null or is_sky_new:
 		_follow_clock(transition_time)

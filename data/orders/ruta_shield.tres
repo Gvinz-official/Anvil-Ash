@@ -13,3 +13,5 @@ recipe = ExtResource("recipe")
 required_quality = 70.0
 reward = 170
 atmosphere = ExtResource("atmosphere")
+days = 1
+late_note = "Второй день держим ворота столами. Нужен щит."

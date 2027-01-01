@@ -13,3 +13,5 @@ recipe = ExtResource("recipe")
 required_quality = 60.0
 reward = 100
 atmosphere = ExtResource("atmosphere")
+days = 2
+late_note = "Шестеро в шлемах, одному не везёт. Поторопитесь."

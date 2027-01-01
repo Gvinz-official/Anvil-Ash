@@ -12,7 +12,9 @@ const DOOR := Vector3(0.0, 0.0, 1.735)
 
 ## x, z и поворот в градусах, куда смотрит стоящий здесь.
 const PLACES := {
-	"counter": Vector3(3.35, 2.3, 90), "inside": Vector3(1.1, 2.9, 90), "door": Vector3(0.3, 4.7, 180),
+	"counter": Vector3(3.35, 2.3, 90), "pickup": Vector3(3.35, 0.95, 90),
+	"to_work": Vector3(2.3, 6.9, 90), "work": Vector3(3.4, 6.72, 0),
+	"inside": Vector3(1.1, 2.9, 90), "door": Vector3(0.3, 4.7, 180),
 	"yard1": Vector3(-0.1, 7.8, 180), "yard2": Vector3(-0.9, 11.6, 180), "gate": Vector3(0.0, 16.9, 180),
 	"out": Vector3(-0.5, 20.2, 180), "cross": Vector3(-0.4, 23.5, 180),
 	"sign": Vector3(1.3, 6.3, 190), "well": Vector3(5.35, 9.3, 90), "post": Vector3(1.8, 18.5, 0),
@@ -41,7 +43,7 @@ const PLACES := {
 	"ring_9": Vector3(4.2, 17.8, 222), "ring_10": Vector3(-7.3, 17.8, 144),
 }
 const EDGES: Array[String] = [
-	"counter-inside", "inside-door", "door-yard1", "yard1-yard2", "yard2-gate", "gate-out", "out-cross",
+	"counter-inside", "pickup-inside", "yard1-to_work", "to_work-work", "inside-door", "door-yard1", "yard1-yard2", "yard2-gate", "gate-out", "out-cross",
 	"yard1-sign", "sign-door", "yard1-well", "yard2-well", "out-post", "gate-post",
 	"cross-w1", "w1-w2", "w2-w3", "w3-w4", "cross-e1", "e1-e2", "e2-e3", "e3-e4", "e4-e5",
 	"w1-chat_a", "w2-chat_a", "w1-chat_b", "e2-chat_c", "e3-chat_c", "e3-chat_d",

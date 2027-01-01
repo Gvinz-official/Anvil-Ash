@@ -11,3 +11,5 @@ note = "Кобыла захромала, а завтра на ярмарку."
 recipe = ExtResource("recipe")
 required_quality = 50.0
 reward = 25
+days = 1
+late_note = "На ярмарку я не успел. Ничего, через неделю другая."

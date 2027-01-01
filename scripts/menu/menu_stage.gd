@@ -27,6 +27,7 @@ var _blade: Workpiece
 
 
 func _ready() -> void:
+	add_to_group("menu_stage")
 	_blade = WORKPIECE.instantiate()
 	_blade.setup(BLADE)
 	_blade.finish()

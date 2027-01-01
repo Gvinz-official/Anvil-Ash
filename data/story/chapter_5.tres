@@ -1,5 +1,9 @@
 [gd_resource type="Resource" script_class="StoryChapter" load_steps=10 format=3]
 
+[ext_resource type="Script" path="res://scripts/resources/atmosphere_preset.gd" id="mood"]
+[ext_resource type="Resource" path="res://data/atmosphere/siege_morning.tres" id="sky_siege_morning"]
+[ext_resource type="Resource" path="res://data/atmosphere/siege_day.tres" id="sky_siege_day"]
+[ext_resource type="Resource" path="res://data/atmosphere/siege.tres" id="sky_siege"]
 [ext_resource type="Script" path="res://scripts/resources/story_chapter.gd" id="script"]
 [ext_resource type="Script" path="res://scripts/resources/story_page.gd" id="page"]
 [ext_resource type="Resource" path="res://data/orders/ruta_shield.tres" id="order"]
@@ -30,17 +34,21 @@ text = "Щиты кончаются быстрее, чем стрелы у ни�
 script = ExtResource("page")
 speaker = "Рута"
 text = "Не красавец, но дерево за ним уже не дрожит. Ворота стоят."
+hour = 18.5
+only_later = true
 
 [sub_resource type="Resource" id="p6"]
 script = ExtResource("page")
 speaker = "Рута"
 text = "В него попал камень с телеги. Щит цел, боец ругается, значит, тоже цел. Ворота стоят."
+hour = 18.5
+only_later = true
 
 [resource]
 script = ExtResource("script")
 title = "Щит у ворот"
 order = ExtResource("order")
-sets_mood = true
+sky = Array[ExtResource("mood")]([ExtResource("sky_siege_morning"), ExtResource("sky_siege_day"), ExtResource("sky_siege"), ExtResource("sky_siege")])
 intro = Array[ExtResource("page")]([SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4")])
 success = Array[ExtResource("page")]([SubResource("p5")])
 great = Array[ExtResource("page")]([SubResource("p6")])
@@ -51,3 +59,4 @@ visitor_color = Color(0.36, 0.12, 0.1, 1)
 visitor_headwear = 2
 visitor_waiting = "Слышите барабаны? Когда замолчат, будет хуже. Куйте."
 visitor_done = "Сегодня мы их удержали. Завтра надо бить самим."
+visitor_late = "Ночь простояли. Ворота подпёрли столами из трактира, и трактирщик плачет. Щит, прошу вас."

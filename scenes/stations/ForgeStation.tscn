@@ -3,6 +3,7 @@
 [ext_resource type="Shader" path="res://assets/shaders/spark.gdshader" id="spark"]
 [ext_resource type="Script" path="res://scripts/stations/forge_station.gd" id="script"]
 [ext_resource type="AudioStream" path="res://assets/audio/bellows.wav" id="bellows"]
+[ext_resource type="AudioStream" path="res://assets/audio/whoosh.wav" id="whoosh"]
 [ext_resource type="AudioStream" path="res://assets/audio/loop_fire.wav" id="fire"]
 [ext_resource type="PackedScene" path="res://scenes/models/ForgeModel.tscn" id="model"]
 
@@ -142,6 +143,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 stream = ExtResource("fire")
 volume_db = -6.0
 autoplay = true
+
+[node name="KindleSound" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 1, 0)
+stream = ExtResource("whoosh")
+pitch_scale = 0.55
 
 [node name="ReachCollision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, -0.5)

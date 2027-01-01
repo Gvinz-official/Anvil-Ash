@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/people/crowd_agent.gd" id="crowd"]
+[ext_resource type="Script" path="res://scripts/village/traveler.gd" id="script"]
+[ext_resource type="Script" path="res://scripts/people/person_rig.gd" id="rig"]
+[ext_resource type="PackedScene" path="res://assets/models/visitor_body.glb" id="body"]
+
+[sub_resource type="CylinderShape3D" id="shape"]
+height = 1.75
+radius = 0.32
+
+[node name="Traveler" type="StaticBody3D"]
+collision_layer = 3
+script = ExtResource("script")
+
+[node name="WorkpieceSlot" type="Marker3D" parent="."]
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.875, 0)
+shape = SubResource("shape")
+
+[node name="Agent" type="Node" parent="."]
+script = ExtResource("crowd")
+radius = 0.32
+
+[node name="Figure" type="Node3D" parent="." node_paths=PackedStringArray("body")]
+script = ExtResource("rig")
+body = NodePath("Body")
+
+[node name="Body" parent="Figure" instance=ExtResource("body")]

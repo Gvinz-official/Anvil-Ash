@@ -1,5 +1,7 @@
 [gd_resource type="Resource" script_class="StoryChapter" load_steps=7 format=3]
 
+[ext_resource type="Script" path="res://scripts/resources/atmosphere_preset.gd" id="mood"]
+[ext_resource type="Resource" path="res://data/atmosphere/starfall.tres" id="sky_starfall"]
 [ext_resource type="Script" path="res://scripts/resources/story_chapter.gd" id="script"]
 [ext_resource type="Script" path="res://scripts/resources/story_page.gd" id="page"]
 [ext_resource type="Resource" path="res://data/orders/star_blade.tres" id="order"]
@@ -8,11 +10,13 @@
 script = ExtResource("page")
 speaker = ""
 text = "Она упала за холмом беззвучно, и ночь на миг стала днём. К утру в воронке остыл слиток, синий, как лёд на реке."
+hour = 2.0
 
 [sub_resource type="Resource" id="p2"]
 script = ExtResource("page")
 speaker = "Веда"
 text = "Вся деревня смотрела. Никто не тронул, хотя мальчишки, конечно, пытались. Это твоё. Все так решили."
+hour = 7.0
 
 [sub_resource type="Resource" id="p3"]
 script = ExtResource("page")
@@ -23,7 +27,7 @@ text = "Металла хватит на один клинок. Ошибку м�
 script = ExtResource("script")
 title = "Звезда"
 order = ExtResource("order")
-sets_mood = true
+sky = Array[ExtResource("mood")]([null, null, null, ExtResource("sky_starfall")])
 intro = Array[ExtResource("page")]([SubResource("p1"), SubResource("p2"), SubResource("p3")])
 success = Array[ExtResource("page")]([])
 great = Array[ExtResource("page")]([])

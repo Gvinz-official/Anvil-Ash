@@ -23,9 +23,11 @@ func _ready() -> void:
 	var atmosphere: AtmosphereManager = world.get_node("AtmosphereManager")
 	var rack: MaterialRack = stations.get_node("MaterialRack")
 
+	Curtain.is_instant = true
 	_check(atmosphere.current_preset.id == &"morning", "игра начинается утром")
+	_test_kindling(player, stations)
 	_test_metal(player, rack)
-	GameState.metal = {&"iron": 99, &"steel": 99}
+	GameState.metal = {&"iron": 99, &"mild": 99, &"steel": 99}
 	rack.interact(player)
 	_check(player.carried == null, "без заказа стеллаж ничего не выдаёт")
 
@@ -60,6 +62,9 @@ func _ready() -> void:
 	await _test_full_cycle(player, stations)
 	_test_shop(player, stations)
 	_test_clock(atmosphere)
+	_test_deadlines()
+	_test_customers(world, player, stations)
+	await _test_rest(world, player, stations)
 	_test_upgrades()
 	_test_sky(world)
 	await _test_destruction(world, player)
@@ -126,6 +131,129 @@ func _ready() -> void:
 
 	print("SMOKE TEST: %s" % ("OK" if _failures == 0 else "ошибок: %d" % _failures))
 	get_tree().quit(1 if _failures else 0)
+
+
+## Утром горн холодный: греть в нём нельзя, меха молчат, E разжигает угли.
+func _test_kindling(player: Player, stations: Node) -> void:
+	var forge: ForgeStation = stations.get_node("ForgeStation")
+	GameState.fire_day = 0
+	_check(not forge.is_lit() and forge.get_prompt(player).contains("Разжечь"), "утром горн холодный")
+	forge.set_pumping(true)
+	forge.advance(5.0)
+	_check(forge.fire_temperature < 50.0 and not forge._pumping, "холодные угли мехами не раздуть")
+	forge.interact(player)
+	_check(forge.is_lit() and forge.workpiece == null, "горн разожжён")
+	for i in 120:
+		forge.advance(0.05)
+	_check(is_equal_approx(forge.fire_temperature, ForgeStation.IDLE_TEMPERATURE), "угли занялись за шесть секунд")
+	_check(forge.get_prompt(player).contains("меха"), "можно работать")
+
+
+## Срок: доплата вовремя, без штрафа потом; сюжетный считается от начала главы.
+func _test_deadlines() -> void:
+	var order := OrderData.new()
+	order.recipe = GameState.RECIPES[0]
+	order.reward = 100
+	order.days = 2
+	order.posted_day = GameState.day
+	order.note = "а"
+	order.late_note = "б"
+	_check(order.is_on_time() and order.get_deadline_text() == "до завтра" and order.get_note() == "а", "срок идёт")
+	_check(GameState.get_payment(order, 70.0) == 120 and GameState.get_payment(order, 95.0) == 145, "доплата за срок")
+	order.posted_day -= 2
+	_check(not order.is_on_time() and order.get_deadline_text() == "срок вышел" and order.get_note() == "б", "срок вышел")
+	_check(GameState.get_payment(order, 70.0) == 100, "за опоздание не штрафуют")
+	for chapter in Story.CHAPTERS:
+		if chapter.order.days > 0:
+			_check(not chapter.order.late_note.is_empty() and not chapter.visitor_late.is_empty(), "%s: слова об опоздании" % chapter.order.id)
+
+
+## Заказчики приходят за готовым сами: сосед и проезжий. Ночью ждут утра.
+func _test_customers(world: Node, player: Player, stations: Node) -> void:
+	var village: Village = world.get_node("Village")
+	var shop: ShopCounter = stations.get_node("ShopCounter")
+	var rest := player.global_position
+	player.global_position = Vector3(-3, 0.1, 0)
+	GameState.active_order = null
+	GameState.pickups.clear()
+	for id: StringName in OrderGenerator.NEIGHBORS:
+		for line: Array in OrderGenerator.NEIGHBORS[id]:
+			_check(_find_villager(village, line[0]) != null, "%s живёт в деревне" % line[0])
+	for category: int in OrderGenerator.TRAVELERS:
+		for customer: String in OrderGenerator.TRAVELERS[category]:
+			_check(Traveler.LOOKS.has(customer), "%s: есть облик" % customer)
+	Clock.set_hour(12.0)
+	for customer: String in ["Агафья", "Наёмник"]:
+		var order := OrderGenerator.new().generate([GameState.RECIPES[0]], 0, [])
+		order.customer_name = customer
+		GameState.active_order = order
+		var item := _forged(order.recipe)
+		item.is_tested = true
+		item.temperature = 20.0
+		remove_child(item)
+		player.carry(item)
+		var money := GameState.money
+		shop.interact(player)
+		_check(player.carried == null and GameState.pickups.size() == 1, "%s: вещь ждёт на прилавке" % customer)
+		_check(GameState.money == money and shop._spots[0].get_child_count() == 1, "%s: деньги потом" % customer)
+		Clock.set_hour(22.0)
+		_live_village(village, 5.0)
+		_check(GameState.pickups.size() == 1 and village._courier == null, "%s: ночью не ходят" % customer)
+		Clock.set_hour(12.0)
+		var seen := false
+		for i in 30:
+			_live_village(village, 4.0)
+			seen = seen or village._courier != null
+		_check(seen and GameState.pickups.is_empty(), "%s: пришёл и забрал" % customer)
+		_check(GameState.money > money and village._courier == null, "%s: заплатил" % customer)
+	_check(not village._traveler.visible, "проезжий ушёл")
+	player.global_position = rest
+
+
+## Сон, дрёма, ночной бой, гость ночует дома.
+func _test_rest(world: Node, player: Player, stations: Node) -> void:
+	var bed: Bed = stations.get_node("Bed")
+	var visitor: Visitor = stations.get_node("Visitor")
+	var stand: TestStand = stations.get_node("TestStand")
+	Clock.set_hour(12.0)
+	_check(stand._get_bout_blocker().is_empty(), "днём стража готова к бою")
+	_check(bed.get_prompt(player).contains("до вечера"), "днём можно прилечь")
+	var day := GameState.day
+	await bed.interact(player)
+	_check(Clock.hour == Clock.BEDTIME and GameState.day == day, "дрёма до вечера")
+	_check(player.global_position.distance_to(bed.global_position) < 2.0, "игрок встаёт у лежанки")
+	_check(visitor.visible, "вечером гость ещё здесь")
+	Clock.set_hour(22.0)
+	_check(not visitor.visible, "ночью гостя нет")
+	_check(not stand._get_bout_blocker().is_empty(), "ночью стража спит")
+	_check(bed.get_prompt(player).contains("до утра"), "вечером ложатся спать")
+	GameState.light_forge()
+	await bed.interact(player)
+	_check(GameState.day == day + 1 and Clock.hour == Clock.MORNING, "наступило утро")
+	_check(not GameState.is_forge_lit(), "горн за ночь остыл")
+	_check(visitor.visible, "утром гость снова входит")
+	var panel: StoryPanel = world.get_node("StoryPanel")
+	_check(panel.visible, "утренняя заставка")
+	_click_through(panel)
+	var held := _forged(GameState.RECIPES[0])
+	remove_child(held)
+	player.carry(held)
+	_check(not bed.get_blocker(player).is_empty(), "с вещью в руках не ложатся")
+	player.release().free()
+	# Вечером гость сам собирается домой и наутро приходит.
+	Clock.set_hour(19.9)
+	visitor.put("yard1")
+	visitor.global_position = visitor._post
+	visitor._set_present(true)
+	visitor._is_home = false
+	Clock.advance(30.0)
+	_check(visitor._is_home and visitor.is_leaving(), "в восемь вечера гость уходит домой")
+	Clock.set_hour(Clock.MORNING)
+	_check(visitor.is_here(), "и возвращается")
+	visitor.put("yard1")
+	visitor.global_position = visitor._post
+	Story.intro_seen = false
+	GameState.light_forge()
 
 
 ## Металл: расход, возврат, лом, покупка и долг.
@@ -198,8 +326,13 @@ func _test_clock(atmosphere: AtmosphereManager) -> void:
 	Story.index = 3
 	Story.changed.emit()
 	Clock.advance(0.0)
-	_check(Clock.hour == 23.0 and atmosphere.current_preset.id == &"night", "ночная глава держит ночь")
-	_check(GameState.has_buyers(), "глава торговле не мешает")
+	_check(Clock.hour == 0.5 and atmosphere.current_preset.id == &"night", "ночная глава держит ночь")
+	_check(Clock.is_night() and not GameState.has_buyers(), "за полночь не торгуют")
+	for stop: Array in [[4, 8.0, &"siege_morning"], [4, 13.0, &"siege_day"], [4, 22.0, &"siege"], [2, 12.0, &"gloom"], [7, 23.0, &"starfall"]]:
+		Story.index = stop[0]
+		Story.changed.emit()
+		Clock.set_hour(stop[1])
+		_check(atmosphere.current_preset.id == stop[2], "глава %d, %d часов: %s" % [stop[0] + 1, stop[1], stop[2]])
 	Story.index = index
 	Story.changed.emit()
 	Clock.set_hour(Clock.MORNING)
@@ -307,22 +440,31 @@ func _test_quenching() -> void:
 	var water := MetalData.QuenchMedium.WATER
 	var oil := MetalData.QuenchMedium.OIL
 	var horseshoe := orders[0].recipe
+	var sickle: CraftRecipe = load("res://data/recipes/sickle.tres")
 	var dagger := orders[2].recipe
 
 	var item := _forged(horseshoe)
+	_check(not _quench(item, 850.0, water) and not item.is_cracked, "мягкое железо не калится")
+	_check(item.get_test_blocker() == "" and item.get_quality() > 95.0, "и без закалки готово")
+	_check(not item.get_stage_summary().contains("Закалка"), "лишнего этапа не видно")
+	item.free()
+
+	item = _forged(sickle)
 	item.temperature = 20.0
 	_check(item.get_test_blocker() != "", "незакалённое не испытывают")
 	_check(_quench(item, 850.0, water) and item.stage_scores["quenching"] > 99.0, "верная закалка")
+	for part in sickle.assembly_parts:
+		item.place_part(part.target)
 	_check(item.test_hit() and item.test_hit() and item.test_hit(), "изделие держит три удара")
 	_check(item.is_tested and item.get_quality() > 95.0, "проверено, качество высокое")
 	item.temperature = 700.0
 	item.advance(0.01)
 	_check(not item.is_quenched and not item.is_tested, "нагрев снимает закалку")
 	_check(not _quench(item, 500.0, water), "холодный металл не закаливается")
-	_check(_quench(item, 850.0, oil) and item.stage_scores["quenching"] < 65.0, "железо в масле хуже")
+	_check(_quench(item, 850.0, oil) and item.stage_scores["quenching"] < 65.0, "уклад в масле хуже")
 	item.free()
 
-	item = _forged(horseshoe)
+	item = _forged(sickle)
 	item.temperature = 850.0
 	item.begin_quench(water)
 	item.advance(1.2)
@@ -386,7 +528,8 @@ func _test_full_cycle(player: Player, stations: Node) -> void:
 		barrel.interact(player)
 		item.advance(10.0)
 		barrel.interact(player)
-		_check(player.carried == item and item.is_quenched, "%s: закалка в бочке" % order.id)
+		_check(player.carried == item and not item.needs_quench(), "%s: закалка в бочке" % order.id)
+		_check(item.is_quenched == metal.is_hardenable, "%s: калят только то, что калится" % order.id)
 		if item.recipe.needs_tempering:
 			forge.interact(player)
 			forge.advance(0.0)
@@ -427,7 +570,9 @@ func _test_full_cycle(player: Player, stations: Node) -> void:
 		item.stage_scores = scores
 		shop.interact(player)
 		_check(player.carried == null, "%s: заказ сдан" % order.id)
-		_check(GameState.money == money + roundi(order.reward * 1.25), "оплата с доплатой за качество")
+		_check(GameState.pickups.size() == 1 and GameState.money == money, "%s: ждёт заказчика" % order.id)
+		GameState.collect(GameState.pickups[0])
+		_check(GameState.money == money + roundi(order.reward * 1.25) + roundi(order.reward * 0.2), "оплата с доплатой за качество и срок")
 		_check(GameState.active_order == null, "заказ закрыт")
 
 
@@ -502,8 +647,13 @@ func _test_shop(player: Player, stations: Node) -> void:
 	_check(GameState.certified.has(recipe.id), "испытанное изделие стало образцом")
 	GameState.money = 1000
 	GameState.buy_batch(recipe)
-	_check(GameState.stock[recipe.id] == GameState.BATCH_SIZE, "партия на витрине")
+	_check(not GameState.stock.has(recipe.id) and GameState.jobs.has(recipe.id), "партию ещё куют")
+	_check(not GameState.can_buy_batch(recipe), "вторую такую же не заказать")
 	_check(GameState.money == 1000 - GameState.get_batch_cost(recipe), "партия оплачена")
+	GameState.start_next_day()
+	_check(GameState.stock[recipe.id] == GameState.BATCH_SIZE and GameState.jobs.is_empty(), "утром партия на полке")
+	var shelf: GoodsShelf = stations.get_node("GoodsShelf")
+	_check(shelf._goods[recipe.id].size() == GameState.BATCH_SIZE, "все пять видны")
 	GameState.advance_shop(60.0)
 	_check(GameState.stock[recipe.id] == GameState.BATCH_SIZE, "закрытая лавка не торгует")
 	GameState.shop_open = true
@@ -511,6 +661,7 @@ func _test_shop(player: Player, stations: Node) -> void:
 	GameState.send_buyer = Callable()
 	for i in GameState.BATCH_SIZE:
 		GameState.advance_shop(GameState.SELL_INTERVAL)
+	_check(shelf._goods.is_empty(), "полка опустела")
 	_check(GameState.stock.is_empty() and GameState.money > 1000, "партия распродана с прибылью")
 	GameState.send_buyer = send_buyer
 
@@ -686,6 +837,15 @@ func _test_village(world: Node, player: Player) -> void:
 	_check(GameState.money == money, "покупатель ещё идёт")
 	_live_village(village, 45.0)
 	_check(GameState.stock.is_empty() and GameState.money > money, "покупатель дошёл и заплатил")
+	GameState.money = 1000
+	GameState.buy_batch(GameState.RECIPES[0])
+	_live_village(village, 40.0)
+	var savva := _find_villager(village, "Савва")
+	_check(savva.is_hammering() and village._workshop.is_hot, "Савва куёт партию во дворе")
+	GameState.jobs = {}
+	GameState.stock_changed.emit()
+	_live_village(village, 1.0)
+	_check(savva.duty == Villager.Duty.ROUTINE and not village._workshop.is_hot, "докует и идёт по делам")
 
 	atmosphere.override_preset = load("res://data/atmosphere/siege.tres")
 	_live_village(village, 45.0)
@@ -841,6 +1001,7 @@ func _live_village(village: Village, seconds: float) -> void:
 		village._process(0.05)
 		for villager in village.villagers:
 			villager._process(0.05)
+		village._traveler._process(0.05)
 
 
 ## Семь глав до звезды: сцены, выбор, настроение, переход по утрам.
@@ -856,8 +1017,10 @@ func _test_story(world: Node, player: Player) -> void:
 		_check(GameState.board[0] == chapter.order, "сюжетный заказ первый на доске")
 		var intro := Story.take_intro()
 		_check(not intro.is_empty() and Story.take_intro().is_empty(), "сцена показывается один раз")
-		if chapter.sets_mood:
+		if chapter.holds_time:
 			_check(atmosphere.current_preset == chapter.order.atmosphere, "настроение главы")
+		elif not chapter.sky.is_empty():
+			_check(atmosphere.current_preset == chapter.sky[0], "утро главы")
 		visitor.interact(player)
 		_check(panel.visible and visitor.visible, "гость разговаривает")
 		if i == 0:
@@ -867,9 +1030,13 @@ func _test_story(world: Node, player: Player) -> void:
 		_check(Story.index == i, "без сданного заказа глава не меняется")
 
 		GameState.active_order = chapter.order
+		var night := Clock.hour
 		GameState.complete_order(95.0)
 		_check(panel.visible and Story.order_done, "развязка")
 		_click_through(panel)
+		if chapter.holds_time:
+			_check(night == 0.5 and Clock.hour == Clock.MORNING, "ночь кончилась к приходу Руты")
+			_check(not visitor.visible, "ночной гость ушёл до рассвета")
 		if chapter.has_sortie:
 			_test_sortie(world, player, panel)
 		_check(not panel.visible and not get_tree().paused, "сцена закрыта")

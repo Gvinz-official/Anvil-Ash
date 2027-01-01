@@ -71,11 +71,11 @@ func _get_goal(item: Workpiece) -> String:
 	if GameState.active_order:
 		return ""
 	if Story.order_done and Story.get_chapter():
-		return "Глава завершена. Закончите день у прилавка или возьмите ещё заказ"
+		return "Глава завершена, продолжение утром. Можно взять ещё заказ или лечь спать"
 	if Clock.hour >= Clock.LAST_HOUR and Story.get_mood() == null:
-		return "Уже поздно — закончите день у прилавка"
+		return "Уже поздно. Лежанка в углу, у окна"
 	if GameState.board.is_empty():
-		return "Заказы на сегодня кончились — завершите день у прилавка"
+		return "Заказы на сегодня кончились. Можно отдохнуть на лежанке"
 	return "Выберите заказ у прилавка"
 
 
@@ -95,3 +95,5 @@ func _refresh() -> void:
 		_order.text = "%s: %s, от %d%%, %d монет" % [
 			order.customer_name, order.recipe.item_name.to_lower(), order.required_quality, order.reward
 		]
+		if order.days > 0:
+			_order.text += "\nСрок: %s" % order.get_deadline_text()

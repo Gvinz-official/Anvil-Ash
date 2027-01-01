@@ -9,6 +9,9 @@ const SORTIE_ORIGIN := Vector3(1000, 0, 0)
 const MENU_STAGE := preload("res://scenes/menu/MenuStage.tscn")
 const MENU_MOOD := preload("res://data/atmosphere/dusk.tres")
 
+## Обоз горел до полудня, потом Рута вернулась.
+const SORTIE_RETURN := 13.0
+
 const BOUT := preload("res://scenes/sortie/Bout.tscn")
 ## Круг для учебных боёв во дворе, перед воротами.
 const BOUT_ORIGIN := Vector3(-1.5, 0, 12)
@@ -51,7 +54,7 @@ func _open_menu() -> void:
 	_set_player_active(false)
 	_menu_stage = MENU_STAGE.instantiate()
 	add_child(_menu_stage)
-	($AtmosphereManager as AtmosphereManager).set_override_now(Story.get_mood() if Story.get_mood() else MENU_MOOD)
+	($AtmosphereManager as AtmosphereManager).set_override_now(Story.get_portrait() if Story.get_portrait() else MENU_MOOD)
 	Music.play(MENU_MOOD.music)
 	($MainMenu as MainMenu).open()
 
@@ -96,6 +99,31 @@ func _start_game() -> void:
 		story_panel.show_morning()
 
 
+## Сон на лежанке: ночь под занавесом и утренняя заставка.
+func sleep_till_morning(bedside: Transform3D) -> void:
+	var summary := "День %d окончен: заказов %d, продаж %d, заработано %d" % [
+		GameState.day, GameState.day_orders, GameState.day_sales, GameState.day_income
+	]
+	await _rest(bedside, GameState.start_next_day)
+	($StoryPanel as StoryPanel).show_morning(summary)
+	Curtain.reveal()
+
+
+func nap_till_evening(bedside: Transform3D) -> void:
+	await _rest(bedside, Clock.set_hour.bind(Clock.BEDTIME))
+	Curtain.reveal()
+
+
+func _rest(bedside: Transform3D, pass_time: Callable) -> void:
+	_set_player_active(false)
+	await Curtain.cover()
+	pass_time.call()
+	var player: Player = $Player
+	player.global_transform = bedside
+	player.velocity = Vector3.ZERO
+	_set_player_active(true)
+
+
 ## Реплики перед вылазкой закончились — пора в бой.
 func _on_scene_finished() -> void:
 	if Story.is_sortie_pending() and _sortie == null:
@@ -117,6 +145,7 @@ func _on_sortie_finished(fallen: int) -> void:
 	_sortie = null
 	_set_forge_active(true)
 	($AtmosphereManager as AtmosphereManager).override_preset = null
+	GameState.skip_night(SORTIE_RETURN)
 	($StoryPanel as StoryPanel).show_pages(Story.finish_sortie(fallen))
 
 

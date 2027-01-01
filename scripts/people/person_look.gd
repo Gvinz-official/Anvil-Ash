@@ -2,7 +2,7 @@ class_name PersonLook
 extends Resource
 ## Как человек выглядит: лицо с убором, одежда, рост.
 
-enum Headwear { STRAW_HAT, SCARF, HELMET, HOOD, CAP, GUARD, BEARDED, BRAID, SHORT_HAIR, GUARD_NEW, KERCHIEF, SHAWL, PIGTAILS, TOUSLED }
+enum Headwear { STRAW_HAT, SCARF, HELMET, HOOD, CAP, GUARD, BEARDED, BRAID, SHORT_HAIR, GUARD_NEW, KERCHIEF, SHAWL, PIGTAILS, TOUSLED, SAVVA }
 enum Outfit { ROBE, TUNIC }
 
 const HEADS: Array[PackedScene] = [
@@ -13,6 +13,7 @@ const HEADS: Array[PackedScene] = [
 	preload("res://assets/models/hair_short.glb"), preload("res://assets/models/hat_guard_new.glb"),
 	preload("res://assets/models/hat_kerchief.glb"), preload("res://assets/models/hat_shawl.glb"),
 	preload("res://assets/models/hair_pigtails.glb"), preload("res://assets/models/hair_tousled.glb"),
+	preload("res://assets/models/hair_savva.glb"),
 ]
 const OUTFITS: Array[PackedScene] = [
 	preload("res://assets/models/visitor_robe.glb"), preload("res://assets/models/villager_tunic.glb"),

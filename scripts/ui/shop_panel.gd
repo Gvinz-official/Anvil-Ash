@@ -1,6 +1,6 @@
 class_name ShopPanel
 extends ModalPanel
-## Окно прилавка: деревянная доска, на ней бумаги с заказами, витрина, металл и улучшения, конец дня. Игра на паузе.
+## Окно прилавка: деревянная доска, на ней бумаги с заказами, витрина, металл и улучшения. Игра на паузе.
 
 const TABS: Array[String] = ["Заказы", "Витрина", "Металл и мастерская"]
 
@@ -83,10 +83,6 @@ func _refresh() -> void:
 	_footer.add_child(_make_sign(
 		"Закрыть лавку" if GameState.shop_open else "Открыть лавку", _on_toggle_shop
 	))
-	var end_day := _make_sign("Закончить день", _on_end_day)
-	end_day.disabled = GameState.shop_open
-	end_day.tooltip_text = "Сначала закройте лавку" if GameState.shop_open else ""
-	_footer.add_child(end_day)
 	_footer.add_child(_make_sign("К работе", close))
 
 
@@ -128,7 +124,13 @@ func _add_batch_row(recipe: CraftRecipe) -> void:
 	_batches.add_child(UIKit.label("образец %d%%" % GameState.certified[recipe.id], 17, UIKit.INK_MUTED))
 	_batches.add_child(UIKit.label("по %d монет" % GameState.get_shelf_price(recipe), 17, UIKit.INK))
 	if GameState.stock.has(recipe.id):
-		_batches.add_child(UIKit.label("на витрине: %d" % GameState.stock[recipe.id], 17, UIKit.INK_GREEN))
+		_batches.add_child(UIKit.label("на полке: %d" % GameState.stock[recipe.id], 17, UIKit.INK_GREEN))
+		return
+	if GameState.jobs.has(recipe.id):
+		_batches.add_child(UIKit.label("Савва куёт, будет утром", 17, UIKit.INK_MUTED))
+		return
+	if GameState.jobs.size() >= GameState.MAX_JOBS:
+		_batches.add_child(UIKit.label("у Саввы полны руки", 17, UIKit.INK_MUTED))
 		return
 	var buy := _make_ink_button(
 		"Партия ×%d за %d" % [GameState.BATCH_SIZE, GameState.get_batch_cost(recipe)],
@@ -140,10 +142,11 @@ func _add_batch_row(recipe: CraftRecipe) -> void:
 
 func _add_metal_row(metal: MetalData) -> void:
 	_metals.add_child(UIKit.label(metal.display_name, 18, UIKit.INK))
-	_metals.add_child(UIKit.label("на стеллаже: %d" % GameState.metal.get(metal.id, 0), 17, UIKit.INK_MUTED))
+	_metals.add_child(UIKit.label(metal.note, 17, UIKit.INK_MUTED))
+	_metals.add_child(UIKit.label("есть: %d" % GameState.metal.get(metal.id, 0), 17, UIKit.INK))
 	for count: int in [1, GameState.METAL_PACK]:
 		var buy := _make_ink_button(
-			"Купить %d за %d" % [count, GameState.get_metal_cost(metal, count)], _on_buy_metal.bind(metal, count)
+			"%d шт. за %d" % [count, GameState.get_metal_cost(metal, count)], _on_buy_metal.bind(metal, count)
 		)
 		buy.disabled = not GameState.can_buy_metal(metal, count)
 		_metals.add_child(buy)
@@ -198,11 +201,3 @@ func _on_toggle_shop() -> void:
 		GameState.notified.emit("Лавка открыта, но ночью покупателей не будет")
 	_refresh()
 
-
-func _on_end_day() -> void:
-	var summary := "День %d окончен: заказов %d, продаж %d, заработано %d" % [
-		GameState.day, GameState.day_orders, GameState.day_sales, GameState.day_income
-	]
-	GameState.start_next_day()
-	close()
-	get_tree().call_group("story_panel", "show_morning", summary)

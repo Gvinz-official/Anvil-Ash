@@ -121,6 +121,34 @@ static func sweep(t: float) -> PersonPose:
 	return hold_stick(pose, Vector3(-0.1, 1.16, 0.27), Vector3(0.1 + swing * 0.45, 0.0, 0.95))
 
 
+## Один удар молотом за столько секунд; удар приходится на FORGE_HIT периода.
+const FORGE_PERIOD := 1.15
+const FORGE_HIT := 0.62
+
+
+## Насколько поднят молот, 0..1.
+static func get_forge_lift(t: float) -> float:
+	var k := fposmod(t / FORGE_PERIOD, 1.0)
+	return smoothstep(0.0, 0.45, k) * (1.0 - smoothstep(0.5, FORGE_HIT, k))
+
+
+## Куёт: правая рука поднимает и роняет молот, левая держит вещь на наковальне.
+static func forge(t: float) -> PersonPose:
+	var lift := get_forge_lift(t)
+	var pose := PersonPose.new()
+	pose.set_body(Vector3(0, -0.03, 0.0), Vector3(0.24 - lift * 0.16, 0.12 - lift * 0.2, 0), Vector3(0.3, 0, 0))
+	pose.set_feet(Vector3(-0.13, 0, -0.1), Vector3(0.14, 0, 0.1))
+	pose.set_hand(
+		PersonPose.RIGHT, Vector3(-0.16 - lift * 0.12, 0.93 + lift * 0.58, 0.36 - lift * 0.14),
+		PersonPose.point(Vector3(0.3, 0.1 + lift * 0.9, 0.9 - lift * 0.5), Vector3(0, 1, -0.3)), 0.95, Vector3(-0.9, -0.5, -0.3)
+	)
+	pose.set_hand(
+		PersonPose.LEFT, Vector3(0.17, 0.86, 0.38),
+		PersonPose.point(Vector3(-0.3, -0.1, 1), Vector3(0, 1, 0)), 0.95, Vector3(0.9, -0.6, 0)
+	)
+	return pose
+
+
 ## Тянет верёвку из колодца, руки по очереди.
 static func draw_water(t: float) -> PersonPose:
 	var pose := PersonPose.new()

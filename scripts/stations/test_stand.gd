@@ -20,7 +20,9 @@ func interact(player: Player) -> void:
 	if _is_busy():
 		return
 	if _is_ready_for_bout(player):
-		_feedback = ""
+		_feedback = _get_bout_blocker()
+		if _feedback:
+			return
 		get_tree().call_group("forge_world", "start_bout", player.carried)
 		return
 	if _holds_weapon(player):
@@ -33,7 +35,7 @@ func interact(player: Player) -> void:
 
 func get_prompt(player: Player) -> String:
 	if _is_ready_for_bout(player):
-		return "[E] Боевая проверка: откроет партию"
+		return _get_bout_blocker() if _get_bout_blocker() else "[E] Боевая проверка: откроет партию"
 	if _holds_weapon(player):
 		return "[ЛКМ] Ударить по манекену"
 	if workpiece:
@@ -112,6 +114,15 @@ func _is_ready_for_bout(player: Player) -> bool:
 		item != null and workpiece == null and item.is_tested
 		and GameState.needs_bout(item.recipe, item.get_quality())
 	)
+
+
+## Стража и зрители приходят, только когда деревня на улице.
+func _get_bout_blocker() -> String:
+	if Clock.is_night():
+		return "Боевая проверка только днём: стража спит"
+	if not Errands.is_street_busy:
+		return "Сейчас страже не до учебных боёв"
+	return ""
 
 
 func _holds_weapon(player: Player) -> bool:

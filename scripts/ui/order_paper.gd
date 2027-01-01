@@ -51,7 +51,7 @@ func _add_text(order: OrderData) -> void:
 	elif Errands.is_errand_order(order):
 		customer += ", поручение"
 	rows.add_child(_wrapped(customer, 18, UIKit.INK_RED if is_story else UIKit.INK_MUTED))
-	var note := _wrapped("«%s»" % order.note, 20 if size.x > 240.0 else 17, UIKit.INK)
+	var note := _wrapped("«%s»" % order.get_note(), 20 if size.x > 240.0 else 17, UIKit.INK)
 	note.size_flags_vertical = SIZE_EXPAND_FILL
 	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	rows.add_child(note)
@@ -61,7 +61,11 @@ func _add_text(order: OrderData) -> void:
 		material += " ×%d" % order.recipe.ingots
 	rows.add_child(UIKit.label(material, 18, UIKit.INK_MUTED))
 	rows.add_child(UIKit.label("Качество от %d%%" % order.required_quality, 18, UIKit.INK_MUTED))
+	if order.days > 0:
+		rows.add_child(UIKit.label("Срок: %s" % order.get_deadline_text(), 18, UIKit.INK_MUTED))
 	var reward := "%d монет" % order.reward
+	if order.is_on_time():
+		reward += ", в срок +%d" % roundi(order.reward * GameState.RUSH_RATE)
 	if order.recipe.is_unique_unsellable:
 		reward = "Не продаётся"
 	rows.add_child(UIKit.label(reward, 22, UIKit.INK_GREEN))

@@ -185,9 +185,9 @@ text = "Слитки на стеллаж"
 
 [node name="Metals" type="GridContainer" parent="Center/Panel/Rows/Pages/Supplies/Rows"]
 layout_mode = 2
-theme_override_constants/h_separation = 36
+theme_override_constants/h_separation = 26
 theme_override_constants/v_separation = 5
-columns = 4
+columns = 5
 
 [node name="UpgradesTitle" type="Label" parent="Center/Panel/Rows/Pages/Supplies/Rows"]
 layout_mode = 2

@@ -3,6 +3,9 @@ extends CanvasLayer
 
 const FADE_TIME := 0.6
 
+## Без затемнения: так тесты листают сцены, не дожидаясь занавеса.
+var is_instant := false
+
 var _tween: Tween
 var _shade := ColorRect.new()
 
@@ -25,6 +28,8 @@ func drop() -> void:
 
 ## Плавно закрывает экран; клики в это время не проходят.
 func cover() -> void:
+	if is_instant:
+		return
 	_kill()
 	if not _shade.visible:
 		_shade.modulate.a = 0.0

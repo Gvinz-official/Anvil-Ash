@@ -1,5 +1,8 @@
 [gd_scene format=3]
 
+[ext_resource type="Resource" path="res://data/village/savva.tres" id="savva"]
+[ext_resource type="PackedScene" path="res://scenes/village/Traveler.tscn" id="traveler"]
+[ext_resource type="PackedScene" path="res://scenes/village/Workshop.tscn" id="workshop"]
 [ext_resource type="Script" path="res://scripts/village/village.gd" id="script"]
 [ext_resource type="PackedScene" path="res://assets/models/village.glb" id="model"]
 [ext_resource type="PackedScene" path="res://scenes/models/Grass.tscn" id="grass"]
@@ -95,7 +98,7 @@ color_ramp = SubResource("smoke_ramp")
 [node name="Village" type="Node3D"]
 script = ExtResource("script")
 villager_scene = ExtResource("villager")
-residents = Array[ExtResource("villager_data")]([ExtResource("tikhon"), ExtResource("veda"), ExtResource("marta"), ExtResource("osip"), ExtResource("gordey"), ExtResource("lada"), ExtResource("agafya"), ExtResource("mishka"), ExtResource("zoya"), ExtResource("zhdan"), ExtResource("radim")])
+residents = Array[ExtResource("villager_data")]([ExtResource("tikhon"), ExtResource("veda"), ExtResource("marta"), ExtResource("osip"), ExtResource("gordey"), ExtResource("lada"), ExtResource("agafya"), ExtResource("mishka"), ExtResource("zoya"), ExtResource("zhdan"), ExtResource("radim"), ExtResource("savva")])
 
 [node name="Model" parent="." instance=ExtResource("model")]
 
@@ -116,7 +119,12 @@ position = Vector3(0, 0.45, 0)
 shape = SubResource("chest")
 disabled = true
 
+[node name="Workshop" parent="." instance=ExtResource("workshop")]
+position = Vector3(3.4, 0, 7.38)
+
 [node name="People" type="Node3D" parent="."]
+
+[node name="Traveler" parent="." instance=ExtResource("traveler")]
 
 [node name="ErrandItems" type="Node3D" parent="."]
 script = ExtResource("errand_items")

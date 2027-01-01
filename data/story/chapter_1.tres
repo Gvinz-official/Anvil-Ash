@@ -17,7 +17,7 @@ text = "Кузница теперь твоя. Начинай с подков: л
 [sub_resource type="Resource" id="p3"]
 script = ExtResource("page")
 speaker = "Тихон"
-text = "Дым из трубы! Я уж думал, показалось. Кобыла у меня захромала, а завтра на ярмарку. Возьмёшься за подкову?"
+text = "Дверь настежь! Я уж думал, показалось. Кобыла у меня захромала, а завтра на ярмарку. Возьмёшься за подкову?"
 
 [sub_resource type="Resource" id="p4"]
 script = ExtResource("page")
@@ -33,7 +33,6 @@ text = "Как влитая! Бран такие ковал разве что п
 script = ExtResource("script")
 title = "Холодный горн"
 order = ExtResource("order")
-sets_mood = false
 intro = Array[ExtResource("page")]([SubResource("p1"), SubResource("p2"), SubResource("p3")])
 success = Array[ExtResource("page")]([SubResource("p4")])
 great = Array[ExtResource("page")]([SubResource("p5")])
@@ -42,5 +41,6 @@ great_bonus = 0
 visitor_name = "Тихон"
 visitor_color = Color(0.42, 0.36, 0.2, 1)
 visitor_headwear = 0
-visitor_waiting = "Заказ на доске у прилавка. Железо на стеллаже, а дальше горн тебе подскажет цветом: оранжевое куётся, вишнёвое крошится."
+visitor_waiting = "Заказ на доске у прилавка, железо на стеллаже. Горн сперва разожги. А дальше он сам подскажет цветом: оранжевое куётся, вишнёвое крошится."
 visitor_done = "Кобыла уже бодрее меня. Отдыхай, завтра народу прибавится."
+visitor_late = "Ярмарка уехала без нас. Кобыла не в обиде, я почти тоже. Куй спокойно, горн только разожги с утра."

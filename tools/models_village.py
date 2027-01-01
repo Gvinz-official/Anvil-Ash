@@ -382,6 +382,14 @@ def hair_short(name):
     return m
 
 
+@builder
+def hair_savva(name):
+    """Савва, подмастерье: молодое лицо, русые вихры, первый пух на губе."""
+    m = Model(name, 373)
+    head(m, "straw", 0.82, age=0.0, look=dict(nose=1.02, jaw=1.0, chin=1.02, cheek=0.35), brow=0.85)
+    return m
+
+
 def _radim_hair(m, field):
     """Короткие растрёпанные волосы, седина на висках, щетина с проседью."""
     def messy(p):

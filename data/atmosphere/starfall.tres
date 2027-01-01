@@ -8,7 +8,6 @@
 script = ExtResource("script")
 id = &"starfall"
 display_name = "Звездопад"
-hour = 23.0
 sky_color = Color(0.025, 0.02, 0.1, 1)
 horizon_color = Color(0.13, 0.1, 0.28, 1)
 cloud_cover = 0.16

@@ -38,8 +38,12 @@ var _doors: Array[Node3D] = []
 var _door_left: Array[float] = []
 var _absent := ""
 var _has_bout := false
+## Кто сейчас идёт за готовым заказом или null.
+var _courier: Person
 
 @onready var _people: Node3D = $People
+@onready var _workshop: Workshop = $Workshop
+@onready var _traveler: Traveler = $Traveler
 @onready var _lamps: Node3D = $Lamps
 @onready var _camp: Node3D = $RadimCamp
 @onready var _camp_shape: CollisionShape3D = $RadimCamp/Body/Shape
@@ -64,10 +68,12 @@ func _ready() -> void:
 		villager.setup(resident, self)
 		_people.add_child(villager)
 		villagers.append(villager)
+	_traveler.village = self
 	_absent = _get_absent()
 	_settle()
 	GameState.day_changed.connect(_settle.unbind(1))
 	GameState.send_buyer = send_buyer
+	GameState.stock_changed.connect(_update_apprentice)
 	Story.changed.connect(_on_story_changed)
 	Errands.changed.connect(_update_camp)
 	_update_camp()
@@ -106,6 +112,8 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	time += delta
+	_call_customer()
+	_workshop.is_hot = villagers.any(func(v: Villager) -> bool: return v.is_hammering())
 	for i in _doors.size():
 		_door_left[i] -= delta
 		var goal := DOOR_ANGLE if _door_left[i] > 0.0 else 0.0
@@ -125,8 +133,8 @@ func apply_preset(preset: AtmospherePreset) -> void:
 	_life = preset.street_life
 	Errands.is_street_busy = _life != AtmospherePreset.StreetLife.INDOORS
 	for villager in villagers:
-		# Покупатель сначала закончит с покупкой.
-		if villager.duty not in [Villager.Duty.SHOP, Villager.Duty.RING]:
+		# Покупатель и заказчик сначала закончат своё.
+		if villager.duty not in [Villager.Duty.SHOP, Villager.Duty.RING, Villager.Duty.PICKUP]:
 			villager.assign(get_duty(villager))
 
 
@@ -141,6 +149,8 @@ func get_duty(villager: Villager) -> Villager.Duty:
 			return Villager.Duty.INDOORS
 		AtmospherePreset.StreetLife.GATHERED:
 			return Villager.Duty.SKY
+	if villager.data.is_apprentice and not GameState.jobs.is_empty():
+		return Villager.Duty.WORK
 	return Villager.Duty.ROUTINE
 
 
@@ -209,7 +219,7 @@ func find_neighbor(villager: Villager, distance: float) -> Villager:
 
 
 ## Отправляет к прилавку ближайшего свободного покупателя.
-## false — идти некому, и товар продаётся сразу.
+## false — идти некому, и товар ждёт.
 func send_buyer() -> bool:
 	if _has_bout or not is_visible_in_tree():
 		return false
@@ -219,7 +229,7 @@ func send_buyer() -> bool:
 	var best: Villager = null
 	var distance := INF
 	for villager in villagers:
-		if not villager.data.is_customer or villager.duty in [Villager.Duty.SHOP, Villager.Duty.AWAY]:
+		if not villager.data.is_customer or villager.duty in [Villager.Duty.SHOP, Villager.Duty.AWAY, Villager.Duty.PICKUP]:
 			continue
 		var gap := villager.global_position.distance_to(VillageMap.get_point("counter"))
 		if gap < distance:
@@ -231,6 +241,46 @@ func send_buyer() -> bool:
 	return true
 
 
+## Зовёт хозяина первой готовой вещи на прилавке: соседа или проезжего.
+func _call_customer() -> void:
+	if GameState.pickups.is_empty() or _courier or _has_bout or Clock.is_night() or not is_visible_in_tree():
+		return
+	var pickup := GameState.pickups[0]
+	for villager in villagers:
+		if villager.data.name != pickup.order.customer_name:
+			continue
+		if villager.duty == Villager.Duty.AWAY:
+			# Он сейчас гость главы и стоит тут же.
+			GameState.collect(pickup)
+		elif villager.duty != Villager.Duty.SHOP:
+			_courier = villager
+			villager.assign(Villager.Duty.PICKUP)
+		return
+	# Прежний проезжий ещё не ушёл с улицы.
+	if not _traveler.visible:
+		_courier = _traveler
+		_traveler.come(pickup.order.customer_name)
+
+
+func finish_pickup(person: Person) -> void:
+	if _courier != person:
+		return
+	_courier = null
+	if not GameState.pickups.is_empty():
+		GameState.collect(GameState.pickups[0])
+
+
+func strike_sparks() -> void:
+	_workshop.strike()
+
+
+## Заказали партию — подмастерье идёт к наковальне, докуёт — к своим делам.
+func _update_apprentice() -> void:
+	for villager in villagers:
+		if villager.data.is_apprentice and villager.duty in [Villager.Duty.ROUTINE, Villager.Duty.WORK]:
+			villager.assign(get_duty(villager))
+
+
 func on_sold(_villager: Villager) -> void:
 	get_tree().call_group("shop_counter", "ring_coins")
 
@@ -238,6 +288,7 @@ func on_sold(_villager: Villager) -> void:
 ## Жители встают у забора и смотрят бой; двор на это время пустеет.
 func start_bout() -> void:
 	_has_bout = true
+	_dismiss_customer()
 	get_tree().call_group("visitor", "finish_leaving")
 	for villager in villagers:
 		if villager.duty != Villager.Duty.AWAY:
@@ -251,7 +302,14 @@ func finish_bout() -> void:
 			villager.assign(get_duty(villager))
 
 
+## Заказчик придёт заново: бой или ночь застали его в пути.
+func _dismiss_customer() -> void:
+	_courier = null
+	_traveler.vanish()
+
+
 func _settle() -> void:
+	_dismiss_customer()
 	_claims.clear()
 	for i in villagers.size():
 		villagers[i].settle(get_duty(villagers[i]), i)

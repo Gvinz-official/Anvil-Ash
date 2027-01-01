@@ -1,6 +1,7 @@
 class_name Visitor
 extends Person
-## Гость текущей главы: утром приходит в кузницу, ждёт заказ у входа, потом уходит домой.
+## Гость текущей главы: утром приходит в кузницу и ждёт заказ у входа.
+## На ночь уходит домой, а получив заказ — насовсем.
 
 const GREET_DISTANCE := 3.6
 const WAVE_TIME := 1.9
@@ -26,6 +27,8 @@ var _turning := false
 var _glance := Vector3.INF
 var _linger := LINGER
 var _is_leaving := false
+## Ушёл домой до утра, заказ ещё не готов.
+var _is_home := false
 
 ## Место у входа, где гость ждёт.
 @onready var _post := global_position
@@ -35,20 +38,27 @@ func _ready() -> void:
 	super()
 	add_to_group("visitor")
 	Story.changed.connect(_refresh)
+	Clock.ticked.connect(_follow_clock)
+	Clock.jumped.connect(_on_clock_jumped)
 	_refresh()
 
 
 func interact(_carrier: Player) -> void:
 	var chapter := Story.get_chapter()
-	_say(chapter.visitor_done if Story.order_done else chapter.visitor_waiting)
+	var is_late := chapter.order.days > 0 and not chapter.order.is_on_time()
+	var waiting := chapter.visitor_late if is_late and chapter.visitor_late else chapter.visitor_waiting
+	_say(chapter.visitor_done if Story.order_done else waiting)
 	if Story.order_done:
 		_linger = 0.0
 
 
 ## Заходит с улицы; зовёт StoryPanel, показывая утро новой главы.
 func arrive() -> void:
-	if Story.get_chapter() == null:
+	if Story.get_chapter() == null or _is_sleeping_hour():
 		return
+	_is_home = false
+	_is_leaving = false
+	_set_present(true)
 	put("yard1")
 	_route = ["door", "inside"]
 	_points = [VillageMap.get_point("door"), _post]
@@ -58,6 +68,40 @@ func arrive() -> void:
 
 func is_leaving() -> bool:
 	return _is_leaving
+
+
+## Отдать заказ можно, только пока гость в кузнице.
+func is_here() -> bool:
+	return visible and not _is_leaving
+
+
+## Ночью ждут дома. Если глава остановила часы, гость ждёт здесь.
+func _is_sleeping_hour() -> bool:
+	return Clock.is_night() and Story.get_mood() == null
+
+
+func _follow_clock() -> void:
+	if _is_sleeping_hour() and is_here() and not Story.order_done and not is_walking():
+		_is_home = true
+		_leave()
+
+
+## Время прыгнуло: ночью гостя нет, утром он снова входит во двор.
+func _on_clock_jumped() -> void:
+	if Story.get_chapter() == null or Story.order_done:
+		return
+	if _is_sleeping_hour():
+		_is_home = true
+		_set_present(false)
+	elif _is_home or not visible:
+		arrive()
+
+
+## Ночной гость исчезает до рассвета: к утру его здесь не было.
+func slip_away() -> void:
+	if Story.order_done and Story.get_chapter().holds_time:
+		_is_leaving = true
+		_set_present(false)
 
 
 ## Боевая проверка занимает двор: уходящий гость уже скрылся.
@@ -169,9 +213,10 @@ func _refresh() -> void:
 		look.headwear = chapter.visitor_headwear
 		dress(look)
 	_is_leaving = false
+	_is_home = _is_sleeping_hour()
 	_linger = LINGER
 	_route.clear()
 	_points.clear()
 	_figure.velocity = Vector3.ZERO
 	global_position = _post
-	_set_present(true)
+	_set_present(not _is_home)

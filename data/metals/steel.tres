@@ -7,6 +7,7 @@ script = ExtResource("script")
 id = &"steel"
 display_name = "Сталь"
 price = 15
+note = "для оружия и шлемов, закаляется в масле"
 base_color = Color(0.5, 0.52, 0.56, 1)
 optimal_temp_min = 850.0
 optimal_temp_max = 1150.0

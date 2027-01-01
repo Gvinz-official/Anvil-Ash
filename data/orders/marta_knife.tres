@@ -11,3 +11,5 @@ note = "Пир на всю деревню, а нож один и тупой."
 recipe = ExtResource("recipe")
 required_quality = 75.0
 reward = 70
+days = 1
+late_note = "Пир отложили. Тесто я пока уговариваю."

@@ -1,5 +1,8 @@
 [gd_resource type="Resource" script_class="StoryChapter" load_steps=8 format=3]
 
+[ext_resource type="Script" path="res://scripts/resources/atmosphere_preset.gd" id="mood"]
+[ext_resource type="Resource" path="res://data/atmosphere/gloom.tres" id="sky_gloom"]
+[ext_resource type="Resource" path="res://data/atmosphere/alarm_evening.tres" id="sky_alarm_evening"]
 [ext_resource type="Script" path="res://scripts/resources/story_chapter.gd" id="script"]
 [ext_resource type="Script" path="res://scripts/resources/story_page.gd" id="page"]
 [ext_resource type="Resource" path="res://data/orders/guard_helmet.tres" id="order"]
@@ -28,7 +31,7 @@ text = "Вот это вещь. Надену сама. Не из жадност�
 script = ExtResource("script")
 title = "Огни на холмах"
 order = ExtResource("order")
-sets_mood = true
+sky = Array[ExtResource("mood")]([ExtResource("sky_gloom"), ExtResource("sky_gloom"), ExtResource("sky_alarm_evening"), null])
 intro = Array[ExtResource("page")]([SubResource("p1"), SubResource("p2")])
 success = Array[ExtResource("page")]([SubResource("p3")])
 great = Array[ExtResource("page")]([SubResource("p4")])
@@ -39,3 +42,4 @@ visitor_color = Color(0.36, 0.12, 0.1, 1)
 visitor_headwear = 2
 visitor_waiting = "Купол тяните ровно, по всем зонам. Кривой шлем хуже никакого: в нём верят, что защищены."
 visitor_done = "Закрывайте на ночь ставни. И никому чужому не открывайте."
+visitor_late = "Шлема всё нет, а костров больше. Я не тороплю. Я просто стою и громко молчу."

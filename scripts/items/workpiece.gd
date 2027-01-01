@@ -128,7 +128,7 @@ func begin_quench(medium: MetalData.QuenchMedium) -> void:
 	_in_liquid = true
 	_liquid_rate = QUENCH_RATES[medium] * (1.0 + BARREL_SPEED * GameState.get_upgrade(&"barrels"))
 	_pending_quench_score = -1.0
-	if not is_forged() or is_scrap() or temperature < HARDENING_TEMP:
+	if not recipe.metal_type.is_hardenable or not is_forged() or is_scrap() or temperature < HARDENING_TEMP:
 		return
 	var metal := recipe.metal_type
 	var window := get_quench_window()
@@ -227,6 +227,14 @@ func get_bounds() -> AABB:
 	return _mesh.get_aabb()
 
 
+## Габариты вместе с деталями сборки.
+func get_full_bounds() -> AABB:
+	var box := get_bounds()
+	for part in _parts:
+		box = box.merge(part.transform * part.get_aabb())
+	return box
+
+
 ## Ближайшая зона под точкой удара или -1, если это промах.
 func find_zone(local_point: Vector3) -> int:
 	var best := -1
@@ -308,11 +316,18 @@ func get_status() -> String:
 	return "%s — %s" % [state, hint]
 
 
+## Вещь ещё предстоит закалить.
+func needs_quench() -> bool:
+	return recipe.metal_type.is_hardenable and not is_quenched
+
+
 ## Итоговое качество, 0..100. Пропущенный обязательный этап считается за 0.
 func get_quality() -> float:
 	var total := 0.0
 	var weights := 0.0
 	for stage: String in STAGE_WEIGHTS:
+		if stage == "quenching" and not recipe.metal_type.is_hardenable:
+			continue
 		if stage == "tempering" and not recipe.needs_tempering:
 			continue
 		if stage == "assembly" and recipe.assembly_parts.is_empty():
@@ -336,7 +351,7 @@ func get_target_window() -> Vector2:
 		return Vector2.ZERO
 	if not is_forged():
 		return Vector2(recipe.get_optimal_temp_min(), recipe.get_optimal_temp_max())
-	if not is_quenched:
+	if needs_quench():
 		return get_quench_window()
 	if recipe.needs_tempering and not is_tempered:
 		return Vector2(recipe.metal_type.temper_temp_min, recipe.metal_type.temper_temp_max)
@@ -351,7 +366,9 @@ func get_quench_window() -> Vector2:
 
 ## Этапы изделия с оценками в BBCode: сделанные, текущий, будущие.
 func get_stage_summary() -> String:
-	var stages := [["forging", "Ковка"], ["quenching", "Закалка"]]
+	var stages := [["forging", "Ковка"]]
+	if recipe.metal_type.is_hardenable:
+		stages.append(["quenching", "Закалка"])
 	if recipe.needs_tempering:
 		stages.append(["tempering", "Отпуск"])
 	if not recipe.assembly_parts.is_empty():
@@ -380,7 +397,7 @@ func get_test_blocker() -> String:
 		return "Это брак"
 	if not is_forged():
 		return "Сначала докуйте изделие"
-	if not is_quenched:
+	if needs_quench():
 		return "Сначала закалите: нагрейте и опустите в бочку"
 	if temperature > COLD_TEMP:
 		return "Слишком горячее для испытания"
@@ -395,8 +412,10 @@ func get_assembly_blocker() -> String:
 		return "Это брак"
 	if recipe.assembly_parts.is_empty():
 		return "Сборка не нужна"
-	if not is_forged() or not is_quenched:
-		return "Сначала закончите ковку и закалку"
+	if not is_forged():
+		return "Сначала закончите ковку"
+	if needs_quench():
+		return "Сначала закалите в бочке"
 	if recipe.needs_tempering and not is_tempered:
 		return "Сначала отпустите в горне"
 	if temperature > COLD_TEMP:
@@ -454,7 +473,7 @@ func is_legendary() -> bool:
 ## Сразу готовое изделие без изъянов; вызывать после setup() и до add_child().
 func finish() -> void:
 	zones.fill(1.0)
-	is_quenched = true
+	is_quenched = recipe.metal_type.is_hardenable
 	is_tempered = recipe.needs_tempering
 	while get_next_part():
 		place_part(get_next_part().target)
@@ -475,11 +494,13 @@ func test_hit() -> bool:
 
 func _get_next_step() -> String:
 	var metal := recipe.metal_type
-	if not is_quenched:
+	if needs_quench():
 		return "ковка %d%%. Закалить с %d–%d °C в %s" % [
 			stage_scores["forging"], get_quench_window().x, get_quench_window().y,
 			"воде" if metal.quench_medium == MetalData.QuenchMedium.WATER else "масле",
 		]
+	if temperature > COLD_TEMP and not metal.is_hardenable:
+		return "ковка %d%%. Железо не калят, остудите в бочке или на воздухе" % stage_scores["forging"]
 	if recipe.needs_tempering and not is_tempered:
 		var tint := ""
 		if _temper_peak >= recipe.metal_type.temper_temp_min:

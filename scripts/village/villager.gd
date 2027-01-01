@@ -3,8 +3,9 @@ extends Person
 ## Житель деревни: ходит по распорядку, болтает с соседями, прячется от дождя и осады,
 ## заходит в лавку и смотрит учебные бои.
 
-enum Duty { ROUTINE, INDOORS, SKY, SHOP, RING, AWAY }
-enum Prop { NONE, HOE, BROOM, BUCKET, BASKET, SPEAR }
+## WORK — куёт партию во дворе, PICKUP — идёт за готовым заказом.
+enum Duty { ROUTINE, INDOORS, SKY, SHOP, RING, AWAY, WORK, PICKUP }
+enum Prop { NONE, HOE, BROOM, BUCKET, BASKET, SPEAR, HAMMER }
 
 const PROPS := {
 	Prop.HOE: preload("res://assets/models/prop_hoe.glb"),
@@ -12,9 +13,11 @@ const PROPS := {
 	Prop.BUCKET: preload("res://assets/models/prop_bucket.glb"),
 	Prop.BASKET: preload("res://assets/models/prop_basket.glb"),
 	Prop.SPEAR: preload("res://assets/models/prop_spear.glb"),
+	Prop.HAMMER: preload("res://assets/models/hammer.glb"),
 }
 const MARKER_FONT := preload("res://assets/ui/fonts/Philosopher-Bold.ttf")
 const LANTERN := preload("res://assets/models/prop_lantern.glb")
+const HAMMER_SOUND := preload("res://assets/audio/hammer_hot_1.wav")
 const TOOLS := {
 	VillagerStop.Activity.HOE: Prop.HOE,
 	VillagerStop.Activity.SWEEP: Prop.BROOM,
@@ -46,6 +49,8 @@ var _prop_kind := Prop.NONE
 var _prop: Node3D
 var _lantern: Node3D
 var _light: OmniLight3D
+var _hammer_sound: AudioStreamPlayer3D
+var _beat := 0
 var _is_dark := false
 var _marker := Label3D.new()
 var _marker_left := 0.0
@@ -71,6 +76,13 @@ func _ready() -> void:
 		shape.height = 1.2
 		_collision.shape = shape
 		_collision.position.y = 0.6
+	if data.is_apprentice:
+		_hammer_sound = AudioStreamPlayer3D.new()
+		_hammer_sound.stream = HAMMER_SOUND
+		_hammer_sound.volume_db = -17.0
+		_hammer_sound.max_distance = 30.0
+		_hammer_sound.position = Vector3(0, 0.75, 0.6)
+		add_child(_hammer_sound)
 	if data.is_watchman:
 		_lantern = LANTERN.instantiate()
 		_light = OmniLight3D.new()
@@ -129,6 +141,8 @@ func _chatter() -> void:
 		lines = data.alarmed
 	if _is_outcast:
 		lines = data.outcast
+	if data.is_apprentice and not GameState.jobs.is_empty():
+		lines = data.working
 	lines = lines + Errands.get_later_lines(data.name)
 	_say(lines[_line % lines.size()])
 	_line += 1
@@ -156,6 +170,10 @@ func settle(new_duty: Duty, step: int) -> void:
 		Duty.SKY:
 			put(village.claim_free("sky", self))
 			_set_present(true)
+		Duty.WORK:
+			put("work")
+			_set_present(true)
+			_left = INF
 	_update_prop()
 
 
@@ -180,6 +198,12 @@ func assign(new_duty: Duty) -> void:
 		Duty.SHOP:
 			_set_present(true)
 			travel("door", 1.6)
+		Duty.PICKUP:
+			_set_present(true)
+			travel("pickup", HURRY if visible else 1.6)
+		Duty.WORK:
+			_set_present(true)
+			travel("work", 1.5)
 		Duty.RING:
 			_set_present(true)
 			put(village.claim_free("ring", self))
@@ -264,7 +288,9 @@ func _stay(delta: float) -> void:
 	]
 	var yaw := VillageMap.get_yaw(spot)
 	_figure.is_talking = false
-	if duty == Duty.SKY:
+	if duty == Duty.WORK:
+		_hammer(delta)
+	elif duty == Duty.SKY:
 		_figure.look_target = SKY
 		_idle_left -= delta
 		if _idle_left <= 0.0:
@@ -288,6 +314,24 @@ func _stay(delta: float) -> void:
 				_stand_idle(delta)
 	_turn_to(yaw, delta, 4.0)
 	_dress_hands()
+
+
+func is_hammering() -> bool:
+	return duty == Duty.WORK and visible and spot == "work" and not is_walking()
+
+
+func _hammer(_delta: float) -> void:
+	_figure.pace = 16.0
+	_figure.goal = VillagerPoses.forge(_time)
+	_figure.look_target = global_position + _figure.global_basis.z * 0.65 + Vector3.UP * 0.7
+	var beat := int(_time / VillagerPoses.FORGE_PERIOD - VillagerPoses.FORGE_HIT)
+	if beat != _beat:
+		_beat = beat
+		# Дух переводит на каждом восьмом ударе.
+		if beat % 8 != 0:
+			_hammer_sound.pitch_scale = randf_range(1.08, 1.22)
+			_hammer_sound.play()
+			village.strike_sparks()
 
 
 ## Говорят по очереди: у соседей очередь противоположная.
@@ -366,6 +410,9 @@ func _finish_stay() -> void:
 				travel("counter", 1.3)
 			else:
 				_left = 1.0
+		Duty.PICKUP:
+			village.finish_pickup(self)
+			assign(village.get_duty(self))
 
 
 func _next_stop() -> void:
@@ -393,6 +440,8 @@ func _on_arrived() -> void:
 			_left = _get_stop().duration * randf_range(0.8, 1.25)
 		Duty.SHOP:
 			_left = BUY_TIME if spot == "counter" else 0.0
+		Duty.PICKUP:
+			_left = BUY_TIME
 		_:
 			_left = INF
 
@@ -402,6 +451,8 @@ func _update_prop() -> void:
 	var kind := Prop.NONE
 	if data.is_watchman:
 		kind = Prop.SPEAR
+	elif duty == Duty.WORK:
+		kind = Prop.HAMMER
 	elif duty == Duty.ROUTINE:
 		var stop := _get_stop()
 		var before: VillagerStop = _get_routine()[posmod(_index - 1, _get_routine().size())]
@@ -409,7 +460,7 @@ func _update_prop() -> void:
 			kind = TOOLS[stop.activity]
 		elif stop.place == "home" and TOOLS.has(before.activity):
 			kind = TOOLS[before.activity]
-	if kind == Prop.NONE and (data.has_basket or duty == Duty.SHOP) and duty != Duty.RING:
+	if kind == Prop.NONE and (data.has_basket or duty in [Duty.SHOP, Duty.PICKUP]) and duty != Duty.RING:
 		kind = Prop.BASKET
 	if kind == _prop_kind:
 		return
@@ -435,6 +486,8 @@ func _dress_hands() -> void:
 			if not is_working:
 				VillagerPoses.carry(_figure.goal)
 				_figure.arm_swing = 0.35
+		Prop.HAMMER:
+			_figure.arm_swing = 0.6
 		Prop.SPEAR:
 			VillagerPoses.hold_spear(_figure.goal)
 			_figure.arm_swing = 0.2
@@ -512,6 +565,12 @@ func _after_advance() -> void:
 		Prop.BASKET:
 			_prop.position = grip
 			_prop.rotation.x = -_figure.velocity.length() * 0.05 * sin(_time * 6.0)
+		Prop.HAMMER:
+			# Рукоять модели вдоль +X, боёк у начала координат и бьёт вдоль +Z.
+			var lift := VillagerPoses.get_forge_lift(_time) if is_hammering() else 0.0
+			var ahead := Vector3(0.0, 1.1 * lift - 0.12, 1.0 - 0.95 * lift).normalized()
+			var face := Vector3.RIGHT.cross(ahead)
+			_prop.transform = Transform3D(Basis(-ahead, face.cross(-ahead), face), grip + ahead * 0.27)
 		Prop.SPEAR:
 			_prop.position = grip
 

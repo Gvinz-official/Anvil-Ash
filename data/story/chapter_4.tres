@@ -28,12 +28,13 @@ text = "Хорошая сталь. Мастер был прав насчёт в�
 script = ExtResource("page")
 speaker = "Рута"
 text = "Доброе утро. Ночью через брод прошёл человек в капюшоне. Следы ведут к вашей двери."
+hour = 7.0
 
 [resource]
 script = ExtResource("script")
 title = "Ночной гость"
 order = ExtResource("order")
-sets_mood = true
+holds_time = true
 intro = Array[ExtResource("page")]([SubResource("p1"), SubResource("p2"), SubResource("p3")])
 success = Array[ExtResource("page")]([SubResource("p4"), SubResource("p5")])
 great = Array[ExtResource("page")]([])

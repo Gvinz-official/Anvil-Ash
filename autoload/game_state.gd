@@ -8,6 +8,8 @@ signal board_changed
 signal stock_changed
 signal metal_changed
 signal legend_changed
+## Заказчик расплатился и забрал вещь.
+signal pickup_collected(pickup: Pickup)
 signal day_changed(day: int)
 signal fov_changed(fov: float)
 ## Короткое всплывающее сообщение для HUD.
@@ -17,14 +19,20 @@ const SAVE_PATH := "user://save.cfg"
 const BOARD_SIZE := 3
 const BATCH_SIZE := 5
 ## Доли базовой цены: себестоимость одной вещи из партии и цена на витрине.
-const BATCH_COST_RATE := 0.25
-const SHELF_PRICE_RATE := 0.6
+const BATCH_COST_RATE := 0.35
+const SHELF_PRICE_RATE := 0.7
+## Столько партий подмастерье успевает за день.
+const MAX_JOBS := 2
 const SELL_INTERVAL := 12.0
 ## Минимальное качество прототипа, чтобы запустить партию.
 const CERTIFY_QUALITY := 60.0
 ## С этого качества клиент доплачивает и репутация растёт вдвое.
 const BONUS_QUALITY := 90.0
 const BONUS_RATE := 0.25
+## Доплата за сданное в срок.
+const RUSH_RATE := 0.2
+## Сколько готовых вещей могут ждать заказчиков на прилавке.
+const MAX_PICKUPS := 2
 
 const RECIPES: Array[CraftRecipe] = [
 	preload("res://data/recipes/horseshoe.tres"),
@@ -38,9 +46,10 @@ const RECIPES: Array[CraftRecipe] = [
 ]
 const METALS: Array[MetalData] = [
 	preload("res://data/metals/iron.tres"),
+	preload("res://data/metals/mild.tres"),
 	preload("res://data/metals/steel.tres"),
 ]
-const START_METAL := {&"iron": 5, &"steel": 1}
+const START_METAL := {&"iron": 5, &"mild": 1, &"steel": 1}
 ## Связка слитков дешевле, чем поштучно.
 const METAL_PACK := 5
 const METAL_PACK_RATE := 0.8
@@ -55,8 +64,16 @@ const UPGRADES: Array[UpgradeData] = [
 const LEGEND_ORDER: OrderData = preload("res://data/orders/star_blade.tres")
 const SAVED_KEYS: Array[String] = [
 	"money", "reputation", "day", "certified", "stock", "legend_quality", "legend_attempts",
-	"upgrades",
+	"upgrades", "jobs", "fire_day",
 ]
+
+
+## Готовая вещь ждёт на прилавке, пока за ней идёт заказчик.
+class Pickup:
+	var order: OrderData
+	var payment := 0
+	var gained := 1
+
 
 ## Меньше нуля — долг за металл, его закроют следующие заказы.
 var money: int = 0:
@@ -82,6 +99,11 @@ var board: Array[OrderData] = []
 var certified: Dictionary = {}
 ## id рецепта -> сколько штук на витрине.
 var stock: Dictionary = {}
+## id рецепта -> день, к утру которого подмастерье докуёт партию.
+var jobs: Dictionary = {}
+var pickups: Array[Pickup] = []
+## День, когда последний раз разжигали горн: за ночь он остывает.
+var fire_day: int = 0
 ## id металла -> слитков на стеллаже.
 var metal: Dictionary = START_METAL.duplicate()
 ## id улучшения -> купленный уровень.
@@ -111,7 +133,7 @@ var saving_enabled := false
 var skip_menu := false
 
 ## Деревня отправляет покупателя к прилавку, и вещь продаётся, когда он дойдёт.
-## Возвращает false, если идти некому.
+## Возвращает false, если сейчас идти некому.
 var send_buyer: Callable
 
 var _sell_timer := 0.0
@@ -133,13 +155,25 @@ func advance_shop(delta: float) -> void:
 	_sell_timer += delta
 	if _sell_timer >= SELL_INTERVAL:
 		_sell_timer = 0.0
-		if not (send_buyer.is_valid() and send_buyer.call()):
+		# Деревни рядом нет только в тестах: там продаём сразу.
+		if send_buyer.is_valid():
+			send_buyer.call()
+		else:
 			sell_one()
 
 
-## Ночью деревня спит. Событие главы торговле не мешает, иначе лавка стояла бы днями.
+## Ночью деревня спит.
 func has_buyers() -> bool:
-	return Story.get_mood() != null or not Clock.is_night()
+	return not Clock.is_night()
+
+
+func is_forge_lit() -> bool:
+	return fire_day == day
+
+
+func light_forge() -> void:
+	fire_day = day
+	save_game()
 
 
 ## Взгляд мышью: сдвиг курсора с учётом настроек.
@@ -162,27 +196,62 @@ func get_unlocked_recipes() -> Array[CraftRecipe]:
 	return RECIPES.filter(func(r: CraftRecipe) -> bool: return r.required_reputation <= reputation)
 
 
-## Закрывает активный заказ и возвращает полученную сумму.
-func complete_order(quality: float) -> int:
-	var order := active_order
+## Плата с доплатами: за безупречную работу и за срок.
+func get_payment(order: OrderData, quality: float) -> int:
 	var payment := order.reward
-	var gained := 1
 	if quality >= BONUS_QUALITY:
 		payment += roundi(order.reward * BONUS_RATE)
-		gained = 2
-	earn(payment, gained)
+	if order.is_on_time():
+		payment += roundi(order.reward * RUSH_RATE)
+	return payment
+
+
+func _get_gained(quality: float) -> int:
+	return 2 if quality >= BONUS_QUALITY else 1
+
+
+## Сюжетный заказ отдают гостю из рук в руки. Возвращает полученную сумму.
+func complete_order(quality: float) -> int:
+	var order := active_order
+	var payment := get_payment(order, quality)
+	earn(payment, _get_gained(quality))
 	day_orders += 1
-	var is_story := order == Story.get_order()
 	var chapter := Story.get_chapter()
-	board.erase(order)
-	active_order = null
-	board_changed.emit()
+	var is_story := order == Story.get_order()
+	_close_active_order()
 	if is_story:
 		get_tree().call_group(
 			"story_panel", "show_pages", Story.complete(quality), chapter if chapter.choice_flag else null
 		)
 	save_game()
 	return payment
+
+
+## Обычный заказ остаётся на прилавке: заказчик придёт сам и тогда заплатит.
+func hand_over(quality: float) -> Pickup:
+	var pickup := Pickup.new()
+	pickup.order = active_order
+	pickup.payment = get_payment(active_order, quality)
+	pickup.gained = _get_gained(quality)
+	pickups.append(pickup)
+	_close_active_order()
+	save_game()
+	return pickup
+
+
+func collect(pickup: Pickup) -> void:
+	pickups.erase(pickup)
+	earn(pickup.payment, pickup.gained)
+	day_orders += 1
+	pickup_collected.emit(pickup)
+	notified.emit("%s: заказ забрали, +%d" % [pickup.order.customer_name, pickup.payment])
+	save_game()
+
+
+func _close_active_order() -> void:
+	board.erase(active_order)
+	active_order = null
+	board_changed.emit()
 
 
 ## Плата за работу: монеты и доброе имя.
@@ -310,32 +379,61 @@ func get_shelf_price(recipe: CraftRecipe) -> int:
 
 func can_buy_batch(recipe: CraftRecipe) -> bool:
 	return (
-		certified.has(recipe.id) and not stock.has(recipe.id) and money >= get_batch_cost(recipe)
+		certified.has(recipe.id) and not stock.has(recipe.id) and not jobs.has(recipe.id)
+		and jobs.size() < MAX_JOBS and money >= get_batch_cost(recipe)
 	)
 
 
+## Партию куёт подмастерье, на полке она появится утром.
 func buy_batch(recipe: CraftRecipe) -> void:
 	if not can_buy_batch(recipe):
 		return
 	money -= get_batch_cost(recipe)
-	stock[recipe.id] = BATCH_SIZE
+	jobs[recipe.id] = day + 1
 	stock_changed.emit()
 	save_game()
 
 
-## Новый день: невыполненный активный заказ остаётся, остальная доска обновляется.
+## Сон до утра: сюжет идёт дальше, если заказ главы сдан.
 func start_next_day() -> void:
-	shop_open = false
 	day += 1
 	Story.advance()
+	_begin_day(Story.get_mood().hour if Story.get_mood() else Clock.MORNING)
+
+
+## Ночь прошла за событием главы, и новый день начался в этот час; глава ещё не сменилась.
+func skip_night(wake_hour: float) -> void:
+	day += 1
+	_begin_day(wake_hour)
+
+
+## Невыполненный активный заказ остаётся, остальная доска обновляется.
+func _begin_day(wake_hour: float) -> void:
+	shop_open = false
 	day_income = 0
 	day_orders = 0
 	day_sales = 0
+	_finish_jobs()
+	# За ночь всё остыло, и горн тоже.
+	for item: Workpiece in get_tree().get_nodes_in_group("workpieces"):
+		item.temperature = Workpiece.ROOM_TEMPERATURE
 	_fill_board()
-	Clock.set_hour(Clock.MORNING)
+	Clock.set_hour(wake_hour)
 	board_changed.emit()
 	day_changed.emit(day)
 	save_game()
+
+
+func _finish_jobs() -> void:
+	var names: PackedStringArray = []
+	for id: StringName in jobs.keys():
+		if jobs[id] <= day:
+			jobs.erase(id)
+			stock[id] = BATCH_SIZE
+			names.append(get_recipe(id).item_name.to_lower())
+	if not names.is_empty():
+		stock_changed.emit()
+		notified.emit("Савва закончил партию: %s. Вещи на полке у прилавка" % ", ".join(names))
 
 
 func save_game() -> void:
@@ -344,6 +442,10 @@ func save_game() -> void:
 	var file := ConfigFile.new()
 	for key: String in SAVED_KEYS:
 		file.set_value("progress", key, get(key))
+	# Заказчики дойдут и без игрока: плата за вещи на прилавке уже его.
+	for pickup in pickups:
+		file.set_value("progress", "money", file.get_value("progress", "money") + pickup.payment)
+		file.set_value("progress", "reputation", file.get_value("progress", "reputation") + pickup.gained)
 	file.set_value("progress", "metal", _get_saved_metal())
 	file.set_value("progress", "hour", Clock.hour)
 	Story.write_save(file)
@@ -407,6 +509,9 @@ func reset_progress() -> void:
 	Clock.set_hour(Clock.MORNING)
 	certified.clear()
 	stock.clear()
+	jobs.clear()
+	pickups.clear()
+	fire_day = 0
 	day_income = 0
 	day_orders = 0
 	day_sales = 0

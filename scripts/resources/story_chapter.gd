@@ -5,8 +5,10 @@ extends Resource
 @export var title: String
 @export var intro: Array[StoryPage] = []
 @export var order: OrderData
-## Пока заказ не выполнен, в мире стоит атмосфера главы, какой бы заказ ни был активен.
-@export var sets_mood: bool = false
+## Часы стоят, пока заказ не сдан: в мире держится час и погода заказа (order.atmosphere).
+@export var holds_time: bool = false
+## Своя погода, пока заказ не сдан: утро, день, вечер, ночь. Пусто или null — обычная.
+@export var sky: Array[AtmospherePreset] = []
 
 @export_group("Развязка")
 @export var success: Array[StoryPage] = []
@@ -34,3 +36,5 @@ extends Resource
 @export var visitor_headwear := PersonLook.Headwear.STRAW_HAT
 @export_multiline var visitor_waiting: String
 @export_multiline var visitor_done: String
+## Говорит вместо visitor_waiting, когда срок заказа вышел.
+@export_multiline var visitor_late: String

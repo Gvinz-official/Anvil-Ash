@@ -1831,23 +1831,14 @@ mesh = SubResource("r171")
 position = Vector3(-4.87, 2.3, -2.3)
 rotation = Vector3(0.7854, 0, 0)
 
-[node name="Crate" type="MeshInstance3D" parent="."]
-mesh = SubResource("r172")
-position = Vector3(-4.4, 0.29, 3.3)
-rotation = Vector3(0, 0.1215, 0)
-
-[node name="Strap" type="MeshInstance3D" parent="."]
-mesh = SubResource("r173")
-position = Vector3(-4.4, 0.4, 3.3)
-
 [node name="Crate2" type="MeshInstance3D" parent="."]
 mesh = SubResource("r172")
-position = Vector3(-4.45, 0.29, 2.6)
-rotation = Vector3(0, -0.01967, 0)
+position = Vector3(4.47, 0.845, 3.42)
+rotation = Vector3(0, 0.24, 0)
 
 [node name="Strap2" type="MeshInstance3D" parent="."]
 mesh = SubResource("r173")
-position = Vector3(-4.45, 0.4, 2.6)
+position = Vector3(4.47, 0.955, 3.42)
 
 [node name="Crate3" type="MeshInstance3D" parent="."]
 mesh = SubResource("r172")
@@ -1857,11 +1848,6 @@ rotation = Vector3(0, 0.07118, 0)
 [node name="Strap3" type="MeshInstance3D" parent="."]
 mesh = SubResource("r173")
 position = Vector3(4.5, 0.4, 3.4)
-
-[node name="CrateTop" type="MeshInstance3D" parent="."]
-mesh = SubResource("r174")
-position = Vector3(-4.4, 0.78, 3.2)
-rotation = Vector3(0, 0.3491, 0)
 
 [node name="Sack" type="MeshInstance3D" parent="."]
 mesh = SubResource("r175")
@@ -1892,10 +1878,6 @@ position = Vector3(-5.05, 1.6, 0)
 [node name="Wall5" type="CollisionShape3D" parent="Body"]
 shape = SubResource("r180")
 position = Vector3(5.05, 1.6, 0)
-
-[node name="CrateL" type="CollisionShape3D" parent="Body"]
-shape = SubResource("r181")
-position = Vector3(-4.4, 0.5, 3)
 
 [node name="Sacks" type="CollisionShape3D" parent="Body"]
 shape = SubResource("r182")

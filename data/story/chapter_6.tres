@@ -1,5 +1,9 @@
 [gd_resource type="Resource" script_class="StoryChapter" load_steps=12 format=3]
 
+[ext_resource type="Script" path="res://scripts/resources/atmosphere_preset.gd" id="mood"]
+[ext_resource type="Resource" path="res://data/atmosphere/siege_morning.tres" id="sky_siege_morning"]
+[ext_resource type="Resource" path="res://data/atmosphere/siege_day.tres" id="sky_siege_day"]
+[ext_resource type="Resource" path="res://data/atmosphere/siege.tres" id="sky_siege"]
 [ext_resource type="Script" path="res://scripts/resources/story_chapter.gd" id="script"]
 [ext_resource type="Script" path="res://scripts/resources/story_page.gd" id="page"]
 [ext_resource type="Resource" path="res://data/orders/ruta_sword.tres" id="order"]
@@ -43,12 +47,13 @@ text = "Сбалансирован. Щит тоже ваш, с ворот. Зн�
 script = ExtResource("page")
 speaker = ""
 text = "Перед рассветом у ворот собрались девять человек. Рута подняла руку, и засов пошёл вверх."
+hour = 4.5
 
 [resource]
 script = ExtResource("script")
 title = "Вылазка"
 order = ExtResource("order")
-sets_mood = true
+sky = Array[ExtResource("mood")]([ExtResource("sky_siege_morning"), ExtResource("sky_siege_day"), ExtResource("sky_siege"), ExtResource("sky_siege")])
 intro = Array[ExtResource("page")]([SubResource("p1"), SubResource("p2")])
 success = Array[ExtResource("page")]([SubResource("p3"), SubResource("p4")])
 great = Array[ExtResource("page")]([SubResource("p5"), SubResource("p6")])
@@ -61,3 +66,4 @@ visitor_color = Color(0.36, 0.12, 0.1, 1)
 visitor_headwear = 2
 visitor_waiting = "Меч длинный, держите жар по всей длине и не спешите с отпуском. Рассвет подождёт. Хотя нет, не подождёт."
 visitor_done = "Тихо-то как. Послушайте. Ни одного барабана."
+visitor_late = "Вылазку перенесли: таран застрял в грязи. Второй раз грязь нас не спасёт."

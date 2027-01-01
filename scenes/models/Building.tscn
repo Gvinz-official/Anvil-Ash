@@ -12,14 +12,11 @@ size = Vector3(3.3, 3.2, 0.34)
 [sub_resource type="BoxShape3D" id="r180"]
 size = Vector3(0.34, 3.2, 8)
 
-[sub_resource type="BoxShape3D" id="r181"]
-size = Vector3(0.75, 1, 1.4)
-
 [sub_resource type="BoxShape3D" id="r182"]
 size = Vector3(0.9, 0.6, 0.5)
 
 [sub_resource type="BoxShape3D" id="r183"]
-size = Vector3(0.65, 0.6, 0.6)
+size = Vector3(0.65, 1.15, 0.6)
 
 [node name="Building" type="Node3D"]
 
@@ -56,14 +53,10 @@ position = Vector3(-5.05, 1.6, 0)
 shape = SubResource("r180")
 position = Vector3(5.05, 1.6, 0)
 
-[node name="CrateL" type="CollisionShape3D" parent="Body"]
-shape = SubResource("r181")
-position = Vector3(-4.4, 0.5, 3)
-
 [node name="Sacks" type="CollisionShape3D" parent="Body"]
 shape = SubResource("r182")
 position = Vector3(-3.5, 0.3, 3.5)
 
 [node name="CrateR" type="CollisionShape3D" parent="Body"]
 shape = SubResource("r183")
-position = Vector3(4.5, 0.3, 3.4)
+position = Vector3(4.5, 0.575, 3.4)

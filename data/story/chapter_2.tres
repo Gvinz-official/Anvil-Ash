@@ -23,6 +23,8 @@ text = "Режет. Большего от серпа и не прошу. К ве
 script = ExtResource("page")
 speaker = ""
 text = "Жнецы ушли в поле с песней. Возвращались молча: на дальних холмах загорелись чужие костры."
+hour = 19.0
+only_later = true
 
 [sub_resource type="Resource" id="p5"]
 script = ExtResource("page")
@@ -33,12 +35,13 @@ text = "Этим серпом можно бриться. Передам его �
 script = ExtResource("page")
 speaker = ""
 text = "Жнецы ушли в поле с песней. Возвращались молча: на дальних холмах загорелись чужие костры."
+hour = 19.0
+only_later = true
 
 [resource]
 script = ExtResource("script")
 title = "Хлеб и железо"
 order = ExtResource("order")
-sets_mood = false
 intro = Array[ExtResource("page")]([SubResource("p1"), SubResource("p2")])
 success = Array[ExtResource("page")]([SubResource("p3"), SubResource("p4")])
 great = Array[ExtResource("page")]([SubResource("p5"), SubResource("p6")])
@@ -47,5 +50,6 @@ great_bonus = 0
 visitor_name = "Веда"
 visitor_color = Color(0.3, 0.38, 0.28, 1)
 visitor_headwear = 1
-visitor_waiting = "Серп изгибается сам, если бить по порядку от рукояти к острию. Так Бран говорил. Или наоборот, я не слушала."
+visitor_waiting = "Серп изгибается сам, если бить по порядку от рукояти к острию. Это уже не железо, а уклад, его калят в воде. Так Бран говорил. Или наоборот, я не слушала."
 visitor_done = "Хлеб будет. А вот костры на холмах мне не нравятся."
+visitor_late = "Жнём половиной серпов. Рожь пока терпит, дожди тоже. Но обещать за них не могу."

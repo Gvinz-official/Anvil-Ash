@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MetalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/metal_data.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+id = &"mild"
+display_name = "Уклад"
+price = 8
+note = "простая сталь: ножи и серпы, закаляется в воде"
+base_color = Color(0.46, 0.46, 0.47, 1)
+optimal_temp_min = 880.0
+optimal_temp_max = 1200.0
+max_temp = 1300.0
+melting_temp = 1510.0
+quench_temp_min = 780.0
+quench_temp_max = 900.0
+quench_medium = 0
+strength = 1.2

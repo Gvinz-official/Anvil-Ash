@@ -11,3 +11,5 @@ note = "Рожь стоит, а жать нечем."
 recipe = ExtResource("recipe")
 required_quality = 55.0
 reward = 60
+days = 2
+late_note = "Жнём чем есть. Серп всё равно нужен."

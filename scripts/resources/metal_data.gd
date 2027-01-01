@@ -8,6 +8,10 @@ enum QuenchMedium { WATER, OIL }
 @export var display_name: String
 ## Цена слитка; 0 — не продаётся.
 @export var price: int = 0
+## Для чего металл, коротко: строка в окне прилавка.
+@export var note: String
+## Мягкое железо не калят: готовую вещь просто остужают.
+@export var is_hardenable := true
 @export var base_color: Color = Color.GRAY
 @export var texture: Texture2D
 ## Окно оптимальной ковки.

@@ -825,3 +825,158 @@ def legend_plinth(name):
             m.tube([(x + math.cos(a) * 0.03, 0.725, 0.05 + math.sin(a) * 0.03), (x + math.cos(a) * 0.035, 0.67 + 0.02 * math.sin(a), 0.05 + math.sin(a) * 0.035)], [0.006, 0.008], "paper", 5)
         m.lathe([(0.002, 0.73), (0.011, 0.75), (0.008, 0.772), (0.0, 0.795)], 6, (x, 0, 0.05), mat="lamp_glow")
     return m
+
+
+# --- Лежанка, полка с товаром, рабочее место подмастерья -------------------
+
+@builder
+def bed(name):
+    """Лежанка кузнеца: изголовье к +Z, тюфяк, подушка и шерстяное одеяло."""
+    m = Model(name, 61)
+    for x in (-0.4, 0.4):
+        for z, h in ((0.9, 0.92), (-0.9, 0.62)):
+            m.box((0.085, h, 0.085), (x, h / 2, z), "wood_dark", bevel=0.014, vary=0.1)
+            m.lathe([(0.034, 0), (0.046, 0.016), (0.034, 0.042), (0.01, 0.054)], 10, (x, h, z), mat="wood_dark")
+        m.box((0.045, 0.16, 1.74), (x, 0.3, 0), "wood", bevel=0.012, vary=0.12)
+        m.rivets([(x + math.copysign(0.026, x), 0.3, z) for z in (-0.8, 0.8)], 0.012, axis="x")
+    planks(m, (0.74, 0.42, 0.035), (0, 0.66, 0.9), 4, "y", ("wood", "wood_light", "wood"))
+    m.box((0.86, 0.07, 0.07), (0, 0.885, 0.9), "wood_dark", bevel=0.016)
+    planks(m, (0.74, 0.22, 0.035), (0, 0.45, -0.9), 4, "y", ("wood", "wood_light", "wood"))
+    m.box((0.82, 0.06, 0.06), (0, 0.575, -0.9), "wood_dark", bevel=0.014)
+    for i in range(7):
+        m.box((0.78, 0.022, 0.13), (0, 0.285, -0.75 + i * 0.25), "wood_light", bevel=0.005, vary=0.15)
+
+    def lump(x, z):
+        return 0.008 * math.sin(x * 9 + z * 4) + 0.007 * math.sin(z * 11 - x * 5)
+
+    # Тюфяк с соломой: мешковина, продавленная посередине.
+    rings = []
+    for z in np.linspace(-0.86, 0.86, 23):
+        edge = 1 - 0.1 * abs(z / 0.86) ** 8
+        ring = []
+        for a in np.arange(28) / 28 * TAU:
+            c, s = math.cos(a), math.sin(a)
+            x = 0.385 * edge * math.copysign(abs(c) ** 0.35, c)
+            y = 0.385 + 0.085 * edge * math.copysign(abs(s) ** 0.5, s)
+            if s > 0:
+                y += lump(x, z) - 0.018 * (1 - (x / 0.4) ** 2)
+            ring.append((x, y, z))
+        rings.append(ring)
+    m.loft(rings, "burlap", vary=0.03)
+    for _ in range(26):
+        x, z = math.copysign(0.385, m.rng.uniform(-1, 1)), m.rng.uniform(-0.8, 0.8)
+        m.box((0.07, 0.003, 0.005), (x, 0.32 + m.rng.uniform(0, 0.03), z), "straw", (0, m.rng.uniform(0, 180), m.rand(30)), bevel=0, vary=0.25)
+    # Подушка.
+    rings = []
+    for x in np.linspace(-0.27, 0.27, 17):
+        k = max(1 - abs(x / 0.275) ** 5, 0) ** 0.5
+        rings.append([(x, 0.525 + 0.062 * k * math.sin(a) - 0.022 * (1 - (x / 0.27) ** 2) * max(math.sin(a), 0) + 0.004 * math.sin(x * 40 + a * 3),
+                       0.66 + (0.06 + 0.1 * k) * math.cos(a)) for a in np.arange(20) / 20 * TAU])
+    m.loft(rings, "linen")
+
+    def cover(z0, z1, lift, drop, mat, rows, tint=1.0, both=True):
+        """Ткань поперёк лежанки: лежит сверху и свисает по бокам складками."""
+        rows_ = []
+        for z in np.linspace(z0, z1, rows):
+            row = []
+            for t in np.linspace(-1, 1, 41):
+                over = max(abs(t) - 0.62, 0) / 0.38
+                side = math.copysign(1, t)
+                x = side * min(abs(t) / 0.62, 1) * 0.405
+                y = 0.478 + lift + lump(x, z) + 0.012 * math.sin(z * 17 + x * 8) * (1 - over)
+                if over > 0:
+                    fold = 0.016 * math.sin(z * 23 + 2 * side) + 0.01 * math.sin(z * 41)
+                    x += side * (0.028 * min(over * 4, 1) + fold * over)
+                    y -= over * (drop + 0.02 * math.sin(z * 9 + side))
+                row.append((x, y, z))
+            rows_.append(row)
+        m.loft(rows_, mat, wrap=False, both=both, tint=tint)
+
+    cover(-0.84, 0.36, 0.022, 0.27, "cloth_blue", 41, 1.15)
+    cover(0.28, 0.48, 0.036, 0.22, "linen", 9, 1.0)
+    # Полосы по краю одеяла.
+    cover(-0.72, -0.67, 0.026, 0.271, "linen", 4, 0.9)
+    cover(-0.62, -0.6, 0.026, 0.271, "linen", 3, 0.9)
+    # Сапоги под лежанкой.
+    for x in (0.46, 0.57):
+        with m.at((x, 0, -0.52), (0, 82 + m.rand(8), 0)):
+            m.loft([ellipse(0.046, 0.05, y, 12, (0, 0.01 * math.sin(y * 30))) for y in (0.05, 0.12, 0.2, 0.26)], "leather", caps=False, both=True)
+            m.ball(1, (0, 0.038, 0.055), "leather", 12, 6, (0.045, 0.04, 0.115))
+            m.box((0.085, 0.016, 0.22), (0, 0.008, 0.05), "wood_dark", bevel=0.005)
+    m.shade(lambda p: np.clip(0.66 + p[..., 1] * 0.75, 0.66, 1.0))
+    return m
+
+
+@builder
+def goods_shelf(name):
+    """Полка для партий: три доски под товар, внизу корзина и ветошь. Лицом к +Z."""
+    m = Model(name, 67)
+    for x in (-0.585, 0.585):
+        for z in (-0.16, 0.16):
+            m.box((0.06, 1.66, 0.06), (x, 0.83, z), "wood_dark", bevel=0.01, vary=0.1)
+        for y in (0.1, 0.4, 0.83, 1.26):
+            m.box((0.045, 0.045, 0.3), (x, y, 0), "wood_dark", bevel=0.007)
+    for y in (0.1225, 0.4225, 0.8525, 1.2825):
+        planks(m, (1.2, 0.035, 0.4), (0, y, 0), 3, "x", ("wood_light", "wood", "wood_light"), nail_axis="y")
+    for y in (0.44, 0.87, 1.3):
+        # Бортик, чтобы товар не скатывался.
+        m.box((1.16, 0.026, 0.014), (0, y + 0.008, 0.195), "wood_dark", bevel=0.004)
+    planks(m, (1.2, 1.5, 0.018), (0, 0.9, -0.196), 7, "y", ("wood", "wood_dark", "wood"))
+    m.box((1.3, 0.05, 0.44), (0, 1.68, 0.0), "wood_dark", bevel=0.014)
+    m.box((1.16, 0.09, 0.02), (0, 1.6, 0.185), "wood", bevel=0.008)
+    horseshoe(m, (0, 1.61, 0.2), (0, 0, 180), 0.05)
+    # Корзина, свёрток и моток верёвки внизу.
+    with m.at((-0.3, 0.14, 0.0)):
+        m.lathe([(0.1, 0), (0.125, 0.05), (0.14, 0.12), (0.142, 0.15)], 20, mat="straw", caps=False, both=True, ring_tints=[0.7, 0.9, 1.0, 1.1])
+        m.cylinder(0.1, 0.008, (0, 0.004, 0), mat="straw", n=16)
+        for y, r in ((0.05, 0.128), (0.1, 0.14), (0.148, 0.145)):
+            m.tube([(math.cos(a) * r, y, math.sin(a) * r) for a in np.linspace(0, TAU, 25)], 0.007, "straw", 5, caps=False, tint=0.85)
+        for i in range(5):
+            m.ball(0.055, (m.rand(0.05), 0.07 + i * 0.012, m.rand(0.05)), ("linen", "cloth_red", "burlap")[i % 3], 9, 6, (1.2, 0.6, 1))
+    for i in range(4):
+        m.tube([(0.22 + math.cos(a) * 0.1, 0.155 + i * 0.018, math.sin(a) * 0.1) for a in np.linspace(0, TAU, 23)], 0.011, "straw", 6, caps=False, tint=0.9)
+    m.shade(lambda p: np.clip(0.74 + p[..., 1] * 0.3, 0.74, 1.0))
+    return m
+
+
+@builder
+def apprentice_kit(name):
+    """Рабочее место подмастерья во дворе: малая наковальня, жаровня, ведро и чурбак с инструментом."""
+    from models_world import patch
+    m = Model(name, 71)
+    patch(m, 1.15, (0.25, 0, -0.1), "dirt", 0.02, 20, 0.16, 0.9)
+    stump(m, 0.22, 0.2, 0.46, 16)
+    hoop(m, 0.206, 0.203, 0.38, 0.04, 16)
+
+    def slab(hx, hz, y):
+        c = 0.018
+        return [(a, y, b) for a, b in ((-hx, -hz + c), (-hx + c, -hz), (hx - c, -hz), (hx, -hz + c), (hx, hz - c), (hx - c, hz), (-hx + c, hz), (-hx, hz - c))]
+
+    m.loft([slab(*s) for s in ((0.13, 0.085, 0.46), (0.13, 0.085, 0.485), (0.085, 0.055, 0.53), (0.075, 0.048, 0.575), (0.1, 0.058, 0.615), (0.17, 0.07, 0.645), (0.17, 0.07, 0.7), (0.165, 0.066, 0.706))],
+           "iron", ring_tints=[0.85, 1, 0.9, 0.9, 0.95, 1, 1.1, 1.25], vary=0.05)
+    m.box((0.33, 0.014, 0.135), (0, 0.708, 0), "steel", bevel=0.005, tint=1.1, vary=0)
+    rings = []
+    for t in np.linspace(0, 1, 8):
+        r = 0.05 * math.sqrt(max(1 - t ** 1.7, 0)) + 0.003
+        rings.append([(-0.17 - 0.17 * t, 0.698 - r + math.sin(a) * r, math.cos(a) * r) for a in np.arange(12) / 12 * TAU])
+    m.loft(rings, "iron", tint=1.15)
+    # Жаровня на трёх ногах.
+    with m.at((0.95, 0, -0.05)):
+        m.lathe([(0.1, 0.5), (0.2, 0.52), (0.26, 0.6), (0.275, 0.68), (0.262, 0.68), (0.245, 0.61), (0.19, 0.55), (0.0, 0.54)], 24, mat="iron", caps=False, both=True, vary=0.08)
+        for i in range(3):
+            a = i / 3 * TAU + 0.4
+            m.tube([(math.cos(a) * 0.17, 0.53, math.sin(a) * 0.17), (math.cos(a) * 0.2, 0.3, math.sin(a) * 0.2), (math.cos(a) * 0.29, 0.0, math.sin(a) * 0.29)], [0.016, 0.014, 0.012], "iron", 7)
+        m.tube([(math.cos(a) * 0.2, 0.28, math.sin(a) * 0.2) for a in np.linspace(0, TAU, 21)], 0.009, "iron", 6, caps=False)
+        for _ in range(44):
+            r, a, s = 0.215 * math.sqrt(m.rng.uniform(0, 1)), m.rng.uniform(0, TAU), m.rng.uniform(0.035, 0.06)
+            m.box((s, s * 0.8, s * 0.9), (math.cos(a) * r, 0.6 + 0.045 * (1 - r / 0.22), math.sin(a) * r), "ash", tuple(m.rng.uniform(0, 90, 3)), bevel=0.01, tint=m.rng.uniform(1.0, 2.0))
+    with m.at((-0.62, 0, -0.1)):
+        bucket(m, 0.14, 0.25, (0, 0, 0), 12)
+        m.cylinder(0.122, 0.004, (0, 0.2, 0), mat="water", n=18, bevel=0)
+    with m.at((0.62, 0, -0.75)):
+        stump(m, 0.17, 0.16, 0.36, 12)
+        with m.at((0.0, 0.375, 0.0), (0, 40, 0), 0.5):
+            tongs_shape(m, 0)
+        for i in range(3):
+            m.box((0.17, 0.016, 0.024), (-0.03 + i * 0.03, 0.37 + i * 0.014, 0.06), "iron", (0, 20 + i * 28, 0), bevel=0.003)
+    return m

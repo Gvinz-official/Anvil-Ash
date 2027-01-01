@@ -14,6 +14,8 @@ var _question := ""
 var _yes := ""
 var _no := ""
 var _on_choice: Callable
+## Занавес закрыт: между репликами проходит время.
+var _is_passing := false
 var _typing: Tween
 var _card_tween: Tween
 
@@ -33,6 +35,8 @@ var _card_tween: Tween
 func show_morning(note: String = "") -> void:
 	var chapter := Story.get_chapter()
 	var pages := Story.take_intro()
+	if not pages.is_empty() and _passes_time(pages[0]):
+		_pass_time(pages[0])
 	_card_day.text = "День %d" % GameState.day
 	_card_title.visible = not pages.is_empty()
 	if chapter:
@@ -76,6 +80,8 @@ func ask(pages: Array[StoryPage], question: String, yes: String, no: String, on_
 
 
 func next() -> void:
+	if _is_passing:
+		return
 	if _card.visible:
 		_card_tween.custom_step(CARD_TIME + 1.0)
 		return
@@ -87,11 +93,30 @@ func next() -> void:
 		return
 	_page += 1
 	if _page < _pages.size():
-		_show_text(_pages[_page].speaker, _pages[_page].text)
+		var page := _pages[_page]
+		if _passes_time(page):
+			_is_passing = true
+			await Curtain.cover()
+			_pass_time(page)
+			Curtain.reveal()
+			_is_passing = false
+		_show_text(page.speaker, page.text)
 	elif _question:
 		_show_question()
 	else:
 		_finish()
+
+
+## К этой реплике на часах должно быть другое время.
+func _passes_time(page: StoryPage) -> bool:
+	if page.hour < 0.0 or is_equal_approx(page.hour, Clock.hour):
+		return false
+	return not (page.only_later and Clock.hour > page.hour)
+
+
+func _pass_time(page: StoryPage) -> void:
+	Clock.set_hour(page.hour)
+	get_tree().call_group("visitor", "slip_away")
 
 
 ## Кто сейчас говорит; пусто — рассказчик или вопрос игроку.
