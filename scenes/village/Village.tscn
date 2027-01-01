@@ -16,6 +16,8 @@
 [ext_resource type="Resource" path="res://data/village/mishka.tres" id="mishka"]
 [ext_resource type="Resource" path="res://data/village/zoya.tres" id="zoya"]
 [ext_resource type="Resource" path="res://data/village/zhdan.tres" id="zhdan"]
+[ext_resource type="Resource" path="res://data/village/radim.tres" id="radim"]
+[ext_resource type="PackedScene" path="res://assets/models/radim_camp.glb" id="camp"]
 [ext_resource type="Script" path="res://scripts/village/villager_data.gd" id="villager_data"]
 [ext_resource type="Script" path="res://scripts/village/errand_items.gd" id="errand_items"]
 [ext_resource type="PackedScene" path="res://scenes/village/ErrandItem.tscn" id="errand_item"]
@@ -34,6 +36,9 @@ size = Vector3(2.6, 2, 0.9)
 
 [sub_resource type="BoxShape3D" id="bench"]
 size = Vector3(1.7, 0.9, 0.4)
+
+[sub_resource type="BoxShape3D" id="chest"]
+size = Vector3(0.7, 0.9, 0.42)
 
 [sub_resource type="BoxShape3D" id="tree"]
 size = Vector3(0.4, 3, 0.4)
@@ -90,7 +95,7 @@ color_ramp = SubResource("smoke_ramp")
 [node name="Village" type="Node3D"]
 script = ExtResource("script")
 villager_scene = ExtResource("villager")
-residents = Array[ExtResource("villager_data")]([ExtResource("tikhon"), ExtResource("veda"), ExtResource("marta"), ExtResource("osip"), ExtResource("gordey"), ExtResource("lada"), ExtResource("agafya"), ExtResource("mishka"), ExtResource("zoya"), ExtResource("zhdan")])
+residents = Array[ExtResource("villager_data")]([ExtResource("tikhon"), ExtResource("veda"), ExtResource("marta"), ExtResource("osip"), ExtResource("gordey"), ExtResource("lada"), ExtResource("agafya"), ExtResource("mishka"), ExtResource("zoya"), ExtResource("zhdan"), ExtResource("radim")])
 
 [node name="Model" parent="." instance=ExtResource("model")]
 
@@ -99,6 +104,17 @@ area = Rect2(-20.8, 18.2, 45, 10.3)
 building = Rect2(-21, 21.9, 46, 3.2)
 count = 15000
 clearings = PackedVector3Array(-7.00, 27.00, 2.50, 5.00, 30.00, 2.50, 14.00, 27.00, 2.50, -16.50, 26.50, 2.50, 21.00, 26.50, 2.50, -1.20, 26.40, 1.50, 1.20, 27.20, 0.90, 7.00, 18.60, 1.90, 5.70, 19.20, 1.20, 8.30, 19.20, 1.20, 7.40, 20.90, 0.80, -0.60, 18.50, 0.50, -0.60, 19.30, 0.50, -0.60, 20.40, 0.50, -0.60, 21.10, 0.50, -0.60, 21.70, 0.50)
+
+[node name="RadimCamp" parent="." instance=ExtResource("camp")]
+visible = false
+position = Vector3(-16.2, 0, 20.16)
+
+[node name="Body" type="StaticBody3D" parent="RadimCamp"]
+
+[node name="Shape" type="CollisionShape3D" parent="RadimCamp/Body"]
+position = Vector3(0, 0.45, 0)
+shape = SubResource("chest")
+disabled = true
 
 [node name="People" type="Node3D" parent="."]
 

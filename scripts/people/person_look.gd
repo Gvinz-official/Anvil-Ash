@@ -2,7 +2,7 @@ class_name PersonLook
 extends Resource
 ## Как человек выглядит: лицо с убором, одежда, рост.
 
-enum Headwear { STRAW_HAT, SCARF, HELMET, HOOD, CAP, GUARD, BEARDED, BRAID, SHORT_HAIR, GUARD_NEW, KERCHIEF, SHAWL, PIGTAILS }
+enum Headwear { STRAW_HAT, SCARF, HELMET, HOOD, CAP, GUARD, BEARDED, BRAID, SHORT_HAIR, GUARD_NEW, KERCHIEF, SHAWL, PIGTAILS, TOUSLED }
 enum Outfit { ROBE, TUNIC }
 
 const HEADS: Array[PackedScene] = [
@@ -12,13 +12,14 @@ const HEADS: Array[PackedScene] = [
 	preload("res://assets/models/hair_bearded.glb"), preload("res://assets/models/hair_braid.glb"),
 	preload("res://assets/models/hair_short.glb"), preload("res://assets/models/hat_guard_new.glb"),
 	preload("res://assets/models/hat_kerchief.glb"), preload("res://assets/models/hat_shawl.glb"),
-	preload("res://assets/models/hair_pigtails.glb"),
+	preload("res://assets/models/hair_pigtails.glb"), preload("res://assets/models/hair_tousled.glb"),
 ]
 const OUTFITS: Array[PackedScene] = [
 	preload("res://assets/models/visitor_robe.glb"), preload("res://assets/models/villager_tunic.glb"),
 ]
 const TROUSERS := preload("res://assets/models/villager_trousers.glb")
 const APRON := preload("res://assets/models/villager_apron.glb")
+const LEATHER_APRON := preload("res://assets/models/smith_apron.glb")
 const CLOTH := preload("res://assets/materials/models/cloth_red.tres")
 ## Модели рисуют ткань с запасом яркости, как в tools/modelkit.py.
 const CLOTH_GAIN := 1.875
@@ -27,6 +28,8 @@ const CLOTH_GAIN := 1.875
 @export var headwear := Headwear.STRAW_HAT
 @export var outfit := Outfit.ROBE
 @export var apron := false
+## Кузнечный, прожжённый искрами, вместо льняного.
+@export var leather_apron := false
 @export var is_child := false
 ## Цвет платка; прозрачный — как в модели.
 @export var scarf_color := Color.TRANSPARENT
@@ -47,7 +50,7 @@ func build() -> Array[Node3D]:
 	if outfit == Outfit.TUNIC:
 		parts.append(TROUSERS.instantiate())
 	if apron:
-		parts.append(APRON.instantiate())
+		parts.append((LEATHER_APRON if leather_apron else APRON).instantiate())
 	return parts
 
 

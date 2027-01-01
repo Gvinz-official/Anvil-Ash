@@ -148,6 +148,8 @@ func get_epilogue() -> String:
 		parts.append("Не всё выходило с первого удара, но огонь в горне больше не гас.")
 	if has_flag(&"sortie_all_back"):
 		parts.append("У заставы девять кружек на полке, и все девять в ходу.")
+	if Errands.is_done(&"pledge"):
+		parts.append("Радим по утрам качает мехи и слушает огонь. Молот в залог он больше не отдавал.")
 	return "\n".join(parts)
 
 

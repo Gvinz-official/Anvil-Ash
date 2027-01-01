@@ -14,6 +14,8 @@ enum Kind { FORGE, FIND, DELIVER }
 ## Номера глав считаются с нуля; после кампании Story.index равен 8.
 @export var first_chapter: int = 0
 @export var last_chapter: int = 99
+## Сначала должно быть сделано это поручение.
+@export var after: StringName
 
 @export_group("Что нужно")
 @export var recipe: CraftRecipe
@@ -29,6 +31,9 @@ enum Kind { FORGE, FIND, DELIVER }
 
 @export_group("Тексты")
 @export var offer: PackedStringArray = []
+@export var question := "Взяться за поручение?"
+@export var yes := "Помогу"
+@export var no := "Не сейчас"
 ## Строки для HUD: что делать сейчас и что — когда всё найдено.
 @export var goal: String
 @export var goal_ready: String

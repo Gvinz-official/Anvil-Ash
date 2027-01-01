@@ -50,6 +50,8 @@ var _is_dark := false
 var _marker := Label3D.new()
 var _marker_left := 0.0
 var _has_new_headwear := false
+## Деревня его ещё не приняла.
+var _is_outcast := false
 
 
 func setup(new_data: VillagerData, new_village: Village) -> void:
@@ -92,16 +94,18 @@ func interact(player: Player) -> void:
 	if ready:
 		_accept_item(ready, player)
 		return
+	var expected := Errands.get_expected(data.name, player.carried)
+	if expected:
+		_say(Errands.get_refusal(expected, player.carried))
+		return
 	var asked := Errands.get_active_from(data.name)
 	if asked:
-		var item := player.carried
-		var is_wrong := item != null and asked.recipe == item.recipe
-		_say(Errands.get_refusal(asked, item) if is_wrong else asked.waiting)
+		_say(asked.waiting)
 		return
 	var offer := Errands.get_offer(data.name)
 	if offer:
 		get_tree().call_group(
-			"story_panel", "ask", _make_pages(offer.offer), "Взяться за поручение?", "Помогу", "Не сейчас",
+			"story_panel", "ask", _make_pages(offer.offer), offer.question, offer.yes, offer.no,
 			func(accepted: bool) -> void:
 				if accepted:
 					Errands.accept(offer)
@@ -123,6 +127,8 @@ func _chatter() -> void:
 		lines = data.peaceful
 	elif Story.index >= 2:
 		lines = data.alarmed
+	if _is_outcast:
+		lines = data.outcast
 	lines = lines + Errands.get_later_lines(data.name)
 	_say(lines[_line % lines.size()])
 	_line += 1
@@ -136,7 +142,7 @@ func get_home() -> String:
 func settle(new_duty: Duty, step: int) -> void:
 	duty = new_duty
 	village.release(self)
-	_index = step % data.routine.size()
+	_index = step % _get_routine().size()
 	_left = 0.0
 	put(get_home())
 	_set_present(false)
@@ -331,8 +337,12 @@ func _look_around() -> void:
 		_figure.look_target = Vector3.INF
 
 
+func _get_routine() -> Array[VillagerStop]:
+	return data.outcast_routine if _is_outcast else data.routine
+
+
 func _get_stop() -> VillagerStop:
-	return data.routine[_index]
+	return _get_routine()[_index]
 
 
 func _get_activity() -> VillagerStop.Activity:
@@ -356,8 +366,9 @@ func _finish_stay() -> void:
 
 func _next_stop() -> void:
 	village.release(self)
-	for i in data.routine.size():
-		_index = (_index + 1) % data.routine.size()
+	var count := _get_routine().size()
+	for i in count:
+		_index = (_index + 1) % count
 		var stop := _get_stop()
 		var target := get_home() if stop.place == "home" else stop.place
 		if stop.place != "home" and not village.claim(target, self):
@@ -389,7 +400,7 @@ func _update_prop() -> void:
 		kind = Prop.SPEAR
 	elif duty == Duty.ROUTINE:
 		var stop := _get_stop()
-		var before: VillagerStop = data.routine[posmod(_index - 1, data.routine.size())]
+		var before: VillagerStop = _get_routine()[posmod(_index - 1, _get_routine().size())]
 		if TOOLS.has(stop.activity):
 			kind = TOOLS[stop.activity]
 		elif stop.place == "home" and TOOLS.has(before.activity):
@@ -459,6 +470,13 @@ func _update_marker(delta: float) -> void:
 
 func _on_errands_changed() -> void:
 	_marker_left = 0.0
+	var is_outcast := data.welcome_errand != &"" and not Errands.is_done(data.welcome_errand)
+	if is_outcast != _is_outcast:
+		_is_outcast = is_outcast
+		_index = 0
+		# Со старого места уходит сразу.
+		if duty == Duty.ROUTINE and not spot.is_empty():
+			_next_stop()
 	var is_new := data.headwear_errand != &"" and Errands.is_done(data.headwear_errand)
 	if is_new == _has_new_headwear:
 		return

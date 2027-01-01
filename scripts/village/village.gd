@@ -19,6 +19,8 @@ const DOOR_ANGLE := -1.75
 ## У Гордея дверь висит набок, пока ему не выкуют петлю.
 const SAGGING_HOUSE := 3
 const SAG := 0.07
+## Радим приходит после осады, в седьмой главе (счёт с нуля).
+const CAMP_CHAPTER := 6
 ## Темнее этого солнца зажигают фонари.
 const LAMP_SUN := 0.8
 
@@ -38,6 +40,8 @@ var _has_bout := false
 
 @onready var _people: Node3D = $People
 @onready var _lamps: Node3D = $Lamps
+@onready var _camp: Node3D = $RadimCamp
+@onready var _camp_shape: CollisionShape3D = $RadimCamp/Body/Shape
 @onready var _knock: AudioStreamPlayer3D = $Knock
 
 
@@ -64,6 +68,8 @@ func _ready() -> void:
 	GameState.day_changed.connect(_settle.unbind(1))
 	GameState.send_buyer = send_buyer
 	Story.changed.connect(_on_story_changed)
+	Errands.changed.connect(_update_camp)
+	_update_camp()
 	_bake_ground.call_deferred()
 
 
@@ -125,7 +131,7 @@ func apply_preset(preset: AtmospherePreset) -> void:
 
 ## Чем житель занят, когда ничего особенного не происходит.
 func get_duty(villager: Villager) -> Villager.Duty:
-	if villager.data.name == _absent:
+	if villager.data.name == _absent or Story.index < villager.data.first_chapter:
 		return Villager.Duty.AWAY
 	if villager.data.is_watchman:
 		return Villager.Duty.ROUTINE
@@ -246,10 +252,14 @@ func _get_absent() -> String:
 
 
 func _on_story_changed() -> void:
-	var absent := _get_absent()
-	if absent == _absent:
-		return
-	_absent = absent
+	_absent = _get_absent()
+	_update_camp()
 	for villager in villagers:
-		if villager.data.name == absent or villager.duty == Villager.Duty.AWAY:
+		if (villager.duty == Villager.Duty.AWAY) != (get_duty(villager) == Villager.Duty.AWAY):
 			villager.assign(get_duty(villager))
+
+
+## Стоянка Радима у дороги: пока деревня не пустила его жить к себе.
+func _update_camp() -> void:
+	_camp.visible = Story.index >= CAMP_CHAPTER and not Errands.is_done(&"pledge")
+	_camp_shape.set_deferred("disabled", not _camp.visible)

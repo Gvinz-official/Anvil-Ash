@@ -13,7 +13,7 @@ import rig
 from anatomy import grow, scalp_flow, scalp_roots
 from masonry import beam
 from modelkit import Model, TAU, ellipse
-from models_forge import barrel_staves, bucket, crate, planks
+from models_forge import barrel_staves, bucket, crate, hammer_shape, planks, tongs_shape
 from models_people import BRAID, belt, cloth, head, helmet_shape, limb, sack
 from models_food import apple, counter_goods, pie
 from models_world import bark, blob, fence_post, fence_rail, flower, grass_tuft, leaves, patch, stepping_stones, timber
@@ -263,6 +263,31 @@ def villager_trousers(name):
 @builder
 def villager_apron(name):
     m = Model(name, 331)
+    _apron(m, "linen")
+    return m
+
+
+@builder
+def smith_apron(name):
+    """Кузнечный фартук: толстая кожа в подпалинах от искр, на поясе клещи."""
+    m = Model(name, 332)
+    _apron(m, "leather", 1.25)
+    spots = np.column_stack([m.rng.uniform(-0.2, 0.2, 34), m.rng.uniform(0.42, 1.25, 34), m.rng.uniform(0.006, 0.02, 34)])
+
+    def burnt(p):
+        k = np.ones(p.shape[:-1])
+        for x, y, r in spots:
+            k *= 1 - 0.62 * np.exp(-(((p[..., 0] - x) ** 2 + (p[..., 1] - y) ** 2) / r ** 2)) * (p[..., 2] > 0.05)
+        return k * (1 - 0.3 * np.clip((0.62 - p[..., 1]) / 0.25, 0, 1))
+    m.shade(burnt)
+    with m.bone(rig.rigid("Hips")):
+        for s in (-1, 1):
+            m.tube([(-0.213 + s * 0.012, 0.99, 0.055), (-0.222 + s * 0.006, 0.9, 0.06), (-0.226 - s * 0.012, 0.8, 0.062), (-0.222 - s * 0.016, 0.72, 0.062)], [0.007, 0.008, 0.006, 0.006], "iron", 6)
+        m.box((0.03, 0.05, 0.07), (-0.213, 0.935, 0.058), "leather", bevel=0.008, tint=0.7)
+    return m
+
+
+def _apron(m, mat, tint=1.0):
     with m.bone(rig.skirt):
         def lap(u, v):
             a = math.pi * (0.17 + 0.66 * u)
@@ -270,16 +295,15 @@ def villager_apron(name):
             rx, rz, y = (np.interp(v * 4, range(5), line[:, k]) for k in range(3))
             wave = 1 + 0.05 * v * np.sin(a * 13 + 1.2 * np.sin(v * 4)) + 0.018 * np.sin(a * 29 + v * 3) * np.exp(-v * 3)
             return np.cos(a) * rx, y - 0.02 * v * np.sin(math.pi * u), np.sin(a) * rz * wave
-        m.sheet(lap, 80, 56, "linen", shade=lambda u, v: 1 + 0.16 * v * np.sin(math.pi * (0.17 + 0.66 * u) * 13 + 1.2 * np.sin(v * 4)))
+        m.sheet(lap, 80, 56, mat, tint, shade=lambda u, v: 1 + 0.16 * v * np.sin(math.pi * (0.17 + 0.66 * u) * 13 + 1.2 * np.sin(v * 4)))
     with m.bone(rig.torso):
         def bib(u, v):
             x = (u - 0.5) * 0.26 * (1.15 - 0.3 * v)
             return x, 0.97 + 0.31 * v, 0.205 - 0.008 * v - x * x * 1.7 + 0.0022 * np.sin(v * 40 + 5 * u) * np.sin(u * 9)
-        m.sheet(bib, 30, 30, "linen")
-        m.loft([ellipse(0.226 + d, 0.194 + d, 0.975 + h, 48) for d, h in ((0, -0.016), (0.008, 0), (0, 0.016))], "linen", caps=False, tint=0.82)
+        m.sheet(bib, 30, 30, mat, tint)
+        m.loft([ellipse(0.226 + d, 0.194 + d, 0.975 + h, 48) for d, h in ((0, -0.016), (0.008, 0), (0, 0.016))], mat, caps=False, tint=0.82 * tint)
         for q in (-1, 1):
-            m.tube([(q * 0.105, 1.275, 0.18), (q * 0.12, 1.36, 0.15), (q * 0.1, 1.43, 0.09)], 0.011, "linen", 5, 0.4, tint=0.85)
-    return m
+            m.tube([(q * 0.105, 1.275, 0.18), (q * 0.12, 1.36, 0.15), (q * 0.1, 1.43, 0.09)], 0.011, mat, 5, 0.4, tint=0.85 * tint)
 
 
 def _cap(m, mat):
@@ -355,6 +379,60 @@ def hair_short(name):
     with m.bone(rig.rigid("Head")):
         grow(m, field, scalp_roots(m, 620, 1.5, 1.72), scalp_flow, 0.08, 0.008, "wood", 0.95, 8, 0.005, 0.25, 0.25, 0.16)
         grow(m, field, scalp_roots(m, 620, 1.7, 1.8), scalp_flow, 0.11, 0.0085, "wood", 1.1, 9, 0.009, 0.3, 0.1, 0.2)
+    return m
+
+
+def _radim_hair(m, field):
+    """Короткие растрёпанные волосы, седина на висках, щетина с проседью."""
+    def messy(p):
+        d = scalp_flow(p)
+        q = p * 55
+        gust = np.stack([np.sin(q[:, 1] * 1.3 + q[:, 2]), 0.35 * np.sin(q[:, 0] + 1), np.cos(q[:, 0] * 1.1 - q[:, 1])], 1)
+        d = d + 0.3 * gust
+        return d / np.linalg.norm(d, axis=1, keepdims=True)
+    grow(m, field, scalp_roots(m, 1300, 1.5, 1.72), messy, 0.046, 0.0042, "wood_dark", 1.1, 8, 0.004, 0.25, 0.05, 0.35)
+    grow(m, field, scalp_roots(m, 1500, 1.7, 1.8), messy, 0.1, 0.0048, "wood_dark", 1.35, 9, 0.012, 0.35, 0.06, 0.38)
+    side = scalp_roots(m, 1500, 1.5, 1.73)
+    side = side[(np.abs(side[:, 0]) > 0.07) & (side[:, 2] > -0.06)][:150]
+    grow(m, field, side, messy, 0.04, 0.0012, "stone_light", 0.45, 8, 0.006, 0.2, 0.1, 0.4)
+    n = 9000
+    a, y = m.rng.uniform(-1.6, 1.6, n), m.rng.uniform(1.472, 1.6, n)
+    roots = np.stack([np.sin(a) * 0.1, y, 0.015 + np.cos(a) * 0.1], 1)
+    x = np.abs(roots[:, 0])
+    lip = (x < 0.027) & (y > 1.541) & (y < 1.5665)
+    keep = ((y < 1.55 + np.maximum(x - 0.03, 0) * 1.5) | (x > 0.094) | ((x < 0.034) & (y < 1.577))) & ~lip
+    # К скулам и к ушам щетина редеет, резкой границы нет.
+    edge = np.minimum((1.562 + np.maximum(x - 0.03, 0) * 0.9 - y) / 0.03, (1.62 - np.abs(a)) / 0.45)
+    keep &= (m.rng.random(n) < np.clip(edge, 0, 1)) | ((x < 0.034) & (y > 1.56) & (y < 1.577))
+    roots = roots[keep]
+    grey = m.rng.random(len(roots)) < np.where(np.abs(roots[:, 0]) < 0.035, 0.34, 0.13)
+    down = lambda p: np.stack([p[:, 0] * 2, np.full(len(p), -1.0), 0.3 + 0 * p[:, 0]], 1)
+    with m.bone(rig.beard):
+        grow(m, field, roots[~grey], down, 0.003, 0.00032, "wood_dark", 1.7, 3, 0.0008, spread=0.5)
+        grow(m, field, roots[grey], down, 0.0032, 0.00034, "stone_light", 0.6, 3, 0.0008, spread=0.5)
+
+
+@builder
+def hair_tousled(name):
+    """Радим: вытянутое обветренное лицо, нос с горбинкой, складка между бровями."""
+    m = Model(name, 367)
+    moles = (((0.047, 1.585, 0.085), 0.0022), ((-0.058, 1.612, 0.08), 0.0017), ((-0.03, 1.522, 0.085), 0.0019), ((0.03, 1.7, 0.1), 0.0015))
+
+    def weathered(p, c):
+        for at, r in moles:
+            c = c * (1 - 0.6 * np.exp(-(np.linalg.norm(p - at, axis=1) / r) ** 2))[:, None]
+        # Губы обветренные, чуть темнее кожи.
+        x = np.abs(p[:, 0])
+        arc = np.sqrt(np.clip(1 - (x / 0.0265) ** 2, 0, 1))
+        d = p[:, 1] - 1.5538
+        lip = np.clip(1 - np.abs(d / np.where(d > 0, 0.0072 * arc + 1e-4, 0.0092 * arc + 1e-4)) ** 4, 0, 1) * (p[:, 2] > 0.085) * (x < 0.0265)
+        c = c * (1 - 0.8 * lip[:, None]) + 0.8 * lip[:, None] * np.array([0.8, 0.56, 0.54]) * (1 - 0.45 * np.exp(-(d / 0.0009) ** 2))[:, None]
+        # Ветер: румянец пятнами на скулах, носу и лбу.
+        patchy = np.clip(np.sin(p[:, 0] * 70 + 1) * np.sin(p[:, 1] * 90) * 0.5 + 0.5, 0, 1)
+        high = np.exp(-(((np.abs(p[:, 0]) - 0.05) / 0.03) ** 2 + ((p[:, 1] - 1.607) / 0.022) ** 2)) * (p[:, 2] > 0.03)
+        return c * (1 + (high * (0.4 + 0.6 * patchy))[:, None] * (0.05, -0.15, -0.16))
+    head(m, "wood_dark", 1.0, stubble=True, brow=1.1, age=0.62, tone=0.93, iris=(0.085, 0.075, 0.04), brow_drop=0.0035, paint=weathered, grown=_radim_hair,
+         look=dict(nose=1.13, width=0.975, jaw=1.02, chin=1.16, cheek=-0.31, hump=1.0, frown=1.0))
     return m
 
 
@@ -494,6 +572,52 @@ def errand_pie(name):
     planks(m, (0.3, 0.016, 0.26), (0, 0.008, 0), 3, "x", ("wood_light", "wood"))
     m.loft([[(x, 0.02 + 0.006 * math.sin(x * 40) * math.cos(z * 35), z) for x in np.linspace(-0.13, 0.13, 9)] for z in np.linspace(-0.12, 0.12, 9)], "paper", wrap=False, both=True)
     pie(m, (0, 0.024, 0), 0.105)
+    return m
+
+
+@builder
+def errand_hammer(name):
+    """Молот Радима: рукоять стёрта ладонью, обмотана кожей."""
+    m = Model(name, 441)
+    with m.at((-0.15, 0.0, 0)):
+        hammer_shape(m, "cross", 0.36, 1.1)
+        for i in range(9):
+            m.tube([(0.235 + i * 0.013 + 0.008 * math.sin(a), 0.0315 + 0.0185 * math.cos(a), 0.0185 * math.sin(a)) for a in np.linspace(0, TAU, 9)], 0.0058, "leather", 5, 0.6, tint=0.9 + m.rand(0.15))
+    return m
+
+
+@builder
+def radim_camp(name):
+    """Стоянка у дороги: сундук вместо лавки, скатка, остывший костёр, свёрток с инструментом."""
+    m = Model(name, 443)
+    crate(m, (0.68, 0.44, 0.42), (0, 0.22, 0), (0, 0, 0), "wood")
+    for x in (-0.25, 0.25):
+        m.box((0.05, 0.455, 0.435), (x, 0.222, 0), "iron", bevel=0.006)
+    m.box((0.09, 0.1, 0.02), (0, 0.33, 0.222), "iron", bevel=0.006)
+    with m.at((1.05, 0.13, -0.3), (0, 24, 90)):
+        m.lathe([(0.02, -0.42), (0.1, -0.425), (0.128, -0.405), (0.132, 0.0), (0.128, 0.405), (0.1, 0.425), (0.02, 0.42)], 16, mat="cloth_blue", wobble=0.02)
+        for y in (-0.425, 0.425):
+            m.tube([(math.cos(t) * (0.02 + 0.0145 * t / 2), y, math.sin(t) * (0.02 + 0.0145 * t / 2)) for t in np.linspace(0, 14, 60)], 0.007, "linen", 5)
+        for y in (-0.24, 0.24):
+            m.lathe([(0.134, y - 0.02), (0.14, y), (0.134, y + 0.02)], 16, mat="leather", caps=False)
+    sack(m, (-0.72, 0, -0.2), 0.2, 0.42, 30)
+    # Костёр.
+    patch(m, 0.34, (-1.0, 0, 0.62), "ash", 0.02, 14, 0.15, 1.2)
+    for i in range(10):
+        a = i / 10 * TAU + m.rand(0.1)
+        s = m.rng.uniform(0.06, 0.09)
+        m.ball(s, (-1.0 + math.cos(a) * 0.34, s * 0.4, 0.62 + math.sin(a) * 0.34), "stone", 6, 4, (1.2, 0.75, 0.95), (0, m.rng.uniform(0, 180), 0), tint=m.rng.uniform(0.6, 1.0))
+    for a in (10, 75, 130):
+        m.cylinder(0.026, 0.42, (-1.0, 0.05, 0.62), (0, a, 84), "wood_dark", 7, tint=0.4)
+    # Инструмент на коже.
+    with m.at((0.95, 0, 0.45), (0, -18, 0)):
+        m.loft([[(x, 0.012 + 0.006 * math.sin(x * 30 + z * 20), z) for x in np.linspace(-0.3, 0.3, 13)] for z in np.linspace(-0.2, 0.2, 9)], "leather", wrap=False, both=True)
+        with m.at((-0.17, 0.02, 0.06), (0, 62, 0)):
+            hammer_shape(m, "ball", 0.3, 0.9)
+        with m.at((0.06, 0.03, -0.14), (0, 8, 0), 0.45):
+            tongs_shape(m, 0)
+        for k in range(3):
+            m.cylinder(0.008, 0.2, (0.15 + k * 0.045, 0.03, 0.03), (90, m.rand(6), 0), "steel", 6, top=0.005)
     return m
 
 

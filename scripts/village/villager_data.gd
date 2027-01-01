@@ -19,6 +19,14 @@ extends Resource
 ## Носит с собой корзину.
 @export var has_basket := false
 
+@export_group("Чужак")
+## Приходит в деревню с этой главы (счёт с нуля).
+@export var first_chapter: int = 0
+## Пока это поручение не сделано, живёт по outcast_routine и говорит outcast.
+@export var welcome_errand: StringName
+@export var outcast_routine: Array[VillagerStop] = []
+@export var outcast: PackedStringArray = []
+
 @export_group("Реплики")
 @export var calm: PackedStringArray = []
 @export var alarmed: PackedStringArray = []

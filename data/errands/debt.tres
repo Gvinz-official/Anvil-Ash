@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ErrandData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/errand_data.gd" id="script"]
+[ext_resource type="Resource" path="res://data/recipes/sickle.tres" id="recipe"]
+
+[resource]
+script = ExtResource("script")
+id = &"debt"
+kind = 0
+giver = "Радим"
+receiver = "Агафья"
+first_chapter = 6
+after = &"pledge"
+recipe = ExtResource("recipe")
+required_quality = 85.0
+reward = 90
+reputation = 2
+offer = PackedStringArray("Тот серп с клеймом Брана я узнал потом. Он Агафьин, обозные забрали его ещё весной. Сломали в первый же день.", "Она меня в упор не видит, и правильно. Выкуйте ей новый, не хуже прежнего. Плачу я, с обозного жалованья. На что ещё его тратить.", "Бран говорил: серп кажется простым, пока не попробуешь. Держите жар ровным по всей дуге, а под конец бейте вполсилы.")
+goal = "выкуйте серп от 85%, испытайте и отнесите Агафье"
+waiting = "Серп для Агафьи, от 85%. Хуже нельзя, она с Брановым сравнит. Закаляйте в воде, железо масла не любит."
+thanks = PackedStringArray("Серп? Мне? Дай-ка. Дуга ровная, в руку сам ложится. Прямо как Бранов.", "От Радима, говоришь. Гм. Ну, передай ему... нет, сама скажу. Пусть к ужину приходит. И пусть вытрет ноги.")
+later = "Агафья позвала ужинать. Три часа рассказывала мне про меня. Половины я и сам не знал."

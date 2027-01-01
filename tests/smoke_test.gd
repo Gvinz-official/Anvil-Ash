@@ -555,10 +555,14 @@ func _test_village(world: Node, player: Player) -> void:
 				not VillageMap.find_path("counter", target).is_empty(),
 				"%s: есть путь к %s" % [villager.data.name, target]
 			)
-		for lines: PackedStringArray in [villager.data.calm, villager.data.alarmed, villager.data.peaceful]:
+		var said := [villager.data.calm, villager.data.alarmed, villager.data.peaceful]
+		if villager.data.first_chapter >= 6:
+			said = [villager.data.outcast, villager.data.peaceful]
+		for lines: PackedStringArray in said:
 			_check(not lines.is_empty(), "%s: есть что сказать" % villager.data.name)
 	var guest := village.villagers.filter(func(v: Villager) -> bool: return v.duty == Villager.Duty.AWAY)
-	_check(guest.size() == 1 and guest[0].data.name == "Тихон", "гость главы не двоится")
+	var away := guest.map(func(v: Villager) -> String: return v.data.name)
+	_check(away == ["Тихон", "Радим"], "гость главы не двоится, Радим ещё не пришёл")
 	_check(village.villagers.filter(func(v: Villager) -> bool: return v.visible).size() >= 5, "на улице люди")
 
 	GameState.stock = {GameState.RECIPES[0].id: 1}
@@ -607,8 +611,8 @@ func _test_errands(world: Node, player: Player, stations: Node) -> void:
 	var chapter := Story.index
 	GameState.active_order = null
 	_check(Errands.get_offer("Гордей") == null, "в первой главе Гордей ещё не просит")
-	Story.index = 2
 	for errand in Errands.ALL:
+		Story.index = maxi(2, errand.first_chapter)
 		var giver := _find_villager(village, errand.giver)
 		var receiver := _find_villager(village, errand.get_receiver())
 		_check(giver != null and receiver != null, "%s: есть кому просить и брать" % errand.id)
@@ -659,11 +663,46 @@ func _test_errands(world: Node, player: Player, stations: Node) -> void:
 		_check(GameState.money == money + errand.reward and GameState.reputation == reputation + errand.reputation, "%s: награда" % errand.id)
 		_check(Errands.get_offer(errand.giver) != errand, "%s: второй раз не просят" % errand.id)
 	_check(_find_villager(village, "Ждан")._has_new_headwear, "Ждан в новом шлеме")
+	_check(not _find_villager(village, "Радим")._is_outcast, "за Радима поручились")
+	_test_radim(village, player, panel)
 	Errands.reset()
 	_check(not _find_villager(village, "Ждан")._has_new_headwear, "новая игра — старый шлем")
 	Story.index = chapter
 	Story.order_done = false
 	GameState._fill_board()
+
+
+## Радим: до седьмой главы его нет, потом ждёт у дороги, а после залога живёт как все.
+func _test_radim(village: Village, player: Player, panel: StoryPanel) -> void:
+	var radim := _find_villager(village, "Радим")
+	var camp: Node3D = village.get_node("RadimCamp")
+	_check(Story.get_epilogue().contains("Радим"), "Радим попадает в эпилог")
+	Errands.reset()
+	Story.index = 5
+	Story.changed.emit()
+	_check(radim.duty == Villager.Duty.AWAY and not radim.visible and not camp.visible, "до конца осады Радима нет")
+	Story.index = 6
+	Story.changed.emit()
+	_check(radim.duty != Villager.Duty.AWAY and camp.visible, "Радим пришёл и встал у дороги")
+	_check(Errands.get_offer("Радим").id == &"pledge", "сначала просит поручиться")
+	_live_village(village, 60.0)
+	_check(radim.visible and radim.claimed in ["camp", "to_camp"], "ждёт у стоянки, а не гуляет")
+	radim.interact(player)
+	_finish_talk(panel, true)
+	_find_villager(village, "Ждан").interact(player)
+	_finish_talk(panel, true)
+	_check(Errands.is_done(&"pledge") and not camp.visible, "стоянка убрана")
+	_live_village(village, 30.0)
+	_check(radim.claimed not in ["camp", "to_camp"], "Радим ходит по деревне")
+	_check(Errands.get_offer("Радим").id == &"debt", "потом просит серп")
+	radim.interact(player)
+	_finish_talk(panel, true)
+	var sickle: Workpiece = load("res://scenes/Workpiece.tscn").instantiate()
+	sickle.setup(Errands.ALL[-1].recipe)
+	player.add_child(sickle)
+	_check(Errands.get_expected("Агафья", sickle) != null, "Агафья узнаёт свой серп")
+	sickle.free()
+	Errands.complete(Errands.ALL[-1])
 
 
 func _find_villager(village: Village, person: String) -> Villager:

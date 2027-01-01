@@ -38,7 +38,7 @@ def wobble(p, scale, seed=0.0):
 
 # --- Лицо -----------------------------------------------------------------
 
-def face_field(nose=1.0, width=1.0, jaw=1.0, chin=1.0, cheek=0.0, age=0.0, seed=0.0):
+def face_field(nose=1.0, width=1.0, jaw=1.0, chin=1.0, cheek=0.0, age=0.0, seed=0.0, hump=0.0, frown=0.0):
     """Мужская голова лицом к +Z (женские и детские — в faces.py): темя на 1.775, подбородок на 1.486."""
     hollow = 0.5 * age + cheek
 
@@ -64,6 +64,10 @@ def face_field(nose=1.0, width=1.0, jaw=1.0, chin=1.0, cheek=0.0, age=0.0, seed=
         f = smin(f, ellipsoid(q, (0, 1.6035, 0.1275 + out), (0.0125 * nose, 0.0112, 0.0125)), 0.007)
         f = smin(f, ellipsoid(q, (0.0135 * nose, 1.5985, 0.1135), (0.0085, 0.0085, 0.0125)), 0.0055)
         f = carve(f, ellipsoid(q, (0.0074 * nose, 1.5905, 0.1215 + out * 0.5), (0.0036, 0.0055, 0.0058)), 0.003)
+        if hump:
+            f = smin(f, ellipsoid(q, (0, 1.6365, 0.1125), (0.0068, 0.0105, 0.0052 + 0.0042 * hump)), 0.009)
+        if frown:
+            f = carve(f, capsule(q, (0.0075, 1.6635, 0.1135), (0.0055, 1.68, 0.1095), 0.0006 + 0.001 * frown), 0.005)
         # Рот: валик вокруг губ, желобок, губы.
         f = smin(f, ellipsoid(q, (0, 1.556, 0.086), (0.037, 0.026, 0.0205)), 0.014)
         f = carve(f, capsule(q, (0, 1.587, 0.119), (0, 1.5665, 0.1145), 0.0028, 0.0036), 0.006)
@@ -239,15 +243,21 @@ def scalp_roots(m, count, low, high):
     return p[keep][:count]
 
 
-def head(m, hair="wood_dark", hair_tint=1.0, beard=None, moustache=False, stubble=False, covered=False, brow=1.0, age=0.0, tone=1.0):
-    """Голова: центр на высоте 1.62, лицом к +Z. covered — волосы спрятаны под убором."""
+def head(m, hair="wood_dark", hair_tint=1.0, beard=None, moustache=False, stubble=False, covered=False, brow=1.0, age=0.0, tone=1.0, look=None, iris=None, paint=None, grown=None, brow_drop=0.0):
+    """Голова: центр на высоте 1.62, лицом к +Z. covered — волосы спрятаны под убором.
+
+    look — черты для face_field вместо случайных, paint(точки, цвет) — поправка кожи, grown(m, поле) — своя причёска.
+    """
     own = np.random.default_rng(int(m.rng.integers(1 << 30)))
     seed = float(own.uniform(0, 50))
     traits = dict(nose=own.uniform(0.98, 1.28), width=own.uniform(0.98, 1.03), jaw=own.uniform(0.98, 1.12), chin=own.uniform(1.0, 1.15), cheek=own.uniform(0, 0.5))
+    traits.update(look or {})
+    chance = IRIS["blue"] if hair == "straw" else list(IRIS.values())[own.integers(4)]
+    iris = chance if iris is None else iris
     field = face_field(age=age, seed=seed, **traits)
-    iris = IRIS["blue"] if hair == "straw" else list(IRIS.values())[own.integers(4)]
+    base = face_paint(hair, stubble, True, tone, age, seed)
     with m.bone(rig.head):
-        m.sculpt(field, (-0.135, 1.385, -0.15), (0.135, 1.8, 0.16), 0.0033, "skin", face_paint(hair, stubble, True, tone, age, seed))
+        m.sculpt(field, (-0.135, 1.385, -0.15), (0.135, 1.8, 0.16), 0.0033 if paint is None else 0.0026, "skin", base if paint is None else lambda p: paint(p, base(p)))
         for s in (-1, 1):
             _eye(m, s, iris)
     with m.bone(rig.rigid("Mouth")):
@@ -258,7 +268,7 @@ def head(m, hair="wood_dark", hair_tint=1.0, beard=None, moustache=False, stubbl
             n = 46
             t = own.uniform(0, 1, n)
             arch = 0.0045
-            roots = np.stack([s * (0.017 + 0.045 * t), 1.6655 + arch * np.sin(t * 2.4) * 1.6 + own.normal(0, 0.0019 * brow * (1 - 0.6 * t), n), np.full(n, 0.115)], 1)
+            roots = np.stack([s * (0.017 + 0.045 * t), 1.6655 - brow_drop + arch * np.sin(t * 2.4) * 1.6 + own.normal(0, 0.0019 * brow * (1 - 0.6 * t), n), np.full(n, 0.115)], 1)
             grow(m, field, roots, lambda p: np.broadcast_to(vec(s * 1.0, 0.22, 0), p.shape) - np.stack([0 * p[:, 0], np.abs(p[:, 0]) * 9, 0 * p[:, 0]], 1), 0.017, 0.0022 * brow, hair, hair_tint * 0.8, 4, 0.0011, spread=0.2)
     if moustache or beard:
         with m.bone(rig.beard):
@@ -280,7 +290,9 @@ def head(m, hair="wood_dark", hair_tint=1.0, beard=None, moustache=False, stubbl
             size = (0.03 + 0.085 * long * smooth(1.56, 1.49, roots[:, 1])) * (0.55 + 0.45 * smooth(-0.02, 0.06, roots[:, 2]))
             grow(m, field, roots, lambda p: np.stack([p[:, 0] * -2.5, np.full(len(p), -1.0), 0.25 + 0 * p[:, 0]], 1), size, 0.0075, hair, hair_tint, 7, 0.0065 + 0.004 * long, 0.35, 0.75, 0.22)
     with m.bone(rig.rigid("Head")):
-        if covered:
+        if grown:
+            grown(m, field)
+        elif covered:
             nape = scalp_roots(m, 230, 1.4, 1.68)
             grow(m, field, nape, scalp_flow, 0.05, 0.0085, hair, hair_tint, 6, 0.004, 0.2, 0.35)
         else:

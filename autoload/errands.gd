@@ -13,6 +13,8 @@ const ALL: Array[ErrandData] = [
 	preload("res://data/errands/herbs.tres"),
 	preload("res://data/errands/bundle.tres"),
 	preload("res://data/errands/helmet.tres"),
+	preload("res://data/errands/pledge.tres"),
+	preload("res://data/errands/debt.tres"),
 ]
 const DAY := preload("res://data/atmosphere/day.tres")
 const COIN := preload("res://assets/audio/coin.wav")
@@ -73,6 +75,14 @@ func get_active_from(giver: String) -> ErrandData:
 func get_delivery(receiver: String, item: Workpiece) -> ErrandData:
 	for errand in get_active():
 		if errand.get_receiver() == receiver and is_ready(errand, item):
+			return errand
+	return null
+
+
+## Кузнечное поручение, по которому этот житель ждёт изделие item, даже если оно пока не годится.
+func get_expected(receiver: String, item: Workpiece) -> ErrandData:
+	for errand in get_active():
+		if item and errand.get_receiver() == receiver and errand.recipe == item.recipe:
 			return errand
 	return null
 
@@ -233,6 +243,8 @@ func _is_available(errand: ErrandData) -> bool:
 	if active.has(errand.id) or is_done(errand.id):
 		return false
 	if Story.index < errand.first_chapter or Story.index > errand.last_chapter:
+		return false
+	if errand.after and not is_done(errand.after):
 		return false
 	# Ковать сразу для двоих не просят.
 	return errand.kind != ErrandData.Kind.FORGE or get_active_orders().is_empty()
