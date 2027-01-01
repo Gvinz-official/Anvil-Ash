@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/village/workshop.gd" id="script"]
 [ext_resource type="PackedScene" path="res://assets/models/apprentice_kit.glb" id="model"]
+[ext_resource type="PackedScene" path="res://assets/models/tongs.glb" id="tongs"]
 [ext_resource type="Shader" path="res://assets/shaders/spark.gdshader" id="spark"]
 
 [sub_resource type="CylinderShape3D" id="anvil_shape"]
@@ -25,8 +26,8 @@ size = Vector3(0.17, 0.016, 0.03)
 [sub_resource type="StandardMaterial3D" id="ember_mat"]
 albedo_color = Color(0.08, 0.03, 0.02, 1)
 emission_enabled = true
-emission = Color(1, 0.27, 0.05, 1)
-emission_energy_multiplier = 1.1
+emission = Color(0.95, 0.24, 0.03, 1)
+emission_energy_multiplier = 0.8
 
 [sub_resource type="SphereMesh" id="embers"]
 material = SubResource("ember_mat")
@@ -85,15 +86,18 @@ rotation = Vector3(0, 0.25, 0)
 cast_shadow = 0
 mesh = SubResource("bar")
 
+[node name="Tongs" parent="Hot" instance=ExtResource("tongs")]
+transform = Transform3D(-0.60288, -0.06648, 0.12851, 0.00000, 0.55068, 0.28487, -0.14469, 0.27701, -0.53547, 0.1, 0.735, -0.03)
+
 [node name="Embers" type="MeshInstance3D" parent="Hot"]
-position = Vector3(0.95, 0.6, -0.05)
+position = Vector3(0.95, 0.583, -0.05)
 cast_shadow = 0
 mesh = SubResource("embers")
 
 [node name="Light" type="OmniLight3D" parent="Hot"]
 position = Vector3(0.95, 0.95, -0.05)
 light_color = Color(1, 0.5, 0.2, 1)
-light_energy = 0.9
+light_energy = 0.5
 omni_range = 2.6
 
 [node name="Sparks" type="GPUParticles3D" parent="."]

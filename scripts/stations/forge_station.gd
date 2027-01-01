@@ -7,10 +7,13 @@ const IDLE_TEMPERATURE := 800.0
 const FULL_TEMPERATURE := 1600.0
 const PUMP_SPEED := 260.0
 const PUMP_BONUS := 0.35
+const GRATE_GLOW := preload("res://assets/materials/models/lamp_glow.tres")
+const COLD_ASH := preload("res://assets/materials/models/ash.tres")
 const COOL_SPEED := 70.0
 ## Как быстро занимаются угли, °C/с.
 const KINDLE_SPEED := 190.0
 
+var _is_grate_lit := true
 var fire_temperature: float = Workpiece.ROOM_TEMPERATURE
 var _pumping := false
 var _time := 0.0
@@ -27,6 +30,7 @@ var _squeeze := 0.0
 @onready var _bellows_leather: Node3D = $Model/Bellows/Leather
 @onready var _fire_sound: AudioStreamPlayer3D = $FireSound
 @onready var _bellows_sound: AudioStreamPlayer3D = $BellowsSound
+@onready var _model: Node3D = $Model
 @onready var _kindle_sound: AudioStreamPlayer3D = $KindleSound
 
 
@@ -37,6 +41,17 @@ func _ready() -> void:
 	_apply_quality()
 	if is_lit():
 		fire_temperature = IDLE_TEMPERATURE
+
+
+## Угольки в поддувале — часть модели кузницы: без огня они становятся золой.
+func _apply_grate(lit: bool) -> void:
+	if _is_grate_lit == lit:
+		return
+	_is_grate_lit = lit
+	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+		for i in mesh.mesh.get_surface_count():
+			if mesh.mesh.surface_get_material(i) == GRATE_GLOW:
+				mesh.set_surface_override_material(i, null if lit else COLD_ASH)
 
 
 ## За главным меню горн горит всегда.
@@ -86,6 +101,7 @@ func advance(delta: float) -> void:
 	var flicker := 1.0 + 0.05 * sin(_time * 9.0) + 0.04 * sin(_time * 23.0 + 1.3)
 	_light.light_energy = lerpf(1.3, 3.0, heat) * flicker * fire
 	_light.visible = fire > 0.0
+	_apply_grate(fire > 0.1)
 	_fire_sound.volume_db = lerpf(-10.0, 0.0, heat) + linear_to_db(maxf(fire, 0.0001))
 	# Угли чуть темнее реального жара, чтобы на них читался цвет заготовки.
 	_coals.set_shader_parameter("heat_color", HeatScale.get_color(lerpf(690.0, 1060.0, heat)))

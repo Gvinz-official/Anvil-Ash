@@ -158,10 +158,10 @@ func _test_deadlines() -> void:
 	order.posted_day = GameState.day
 	order.note = "а"
 	order.late_note = "б"
-	_check(order.is_on_time() and order.get_deadline_text() == "до завтра" and order.get_note() == "а", "срок идёт")
+	_check(order.is_on_time() and order.get_deadline_text() == "до завтрашнего вечера" and order.get_note() == "а", "срок идёт")
 	_check(GameState.get_payment(order, 70.0) == 120 and GameState.get_payment(order, 95.0) == 145, "доплата за срок")
 	order.posted_day -= 2
-	_check(not order.is_on_time() and order.get_deadline_text() == "срок вышел" and order.get_note() == "б", "срок вышел")
+	_check(not order.is_on_time() and order.get_deadline_text() == "вышел" and order.get_note() == "б", "срок вышел")
 	_check(GameState.get_payment(order, 70.0) == 100, "за опоздание не штрафуют")
 	for chapter in Story.CHAPTERS:
 		if chapter.order.days > 0:

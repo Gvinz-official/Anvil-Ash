@@ -35,12 +35,12 @@ func get_deadline_text() -> String:
 		return ""
 	match get_days_left():
 		0:
-			return "к сегодняшнему вечеру"
+			return "сегодня"
 		1:
-			return "до завтра"
+			return "до завтрашнего вечера"
 		var left when left > 1:
-			return "дней: %d" % (left + 1)
-	return "срок вышел"
+			return "ещё дней: %d" % left
+	return "вышел"
 
 
 func get_note() -> String:
