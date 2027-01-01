@@ -23,7 +23,9 @@ func _ready() -> void:
 	var atmosphere: AtmosphereManager = world.get_node("AtmosphereManager")
 	var rack: MaterialRack = stations.get_node("MaterialRack")
 
-	_check(atmosphere.current_preset.id == &"day", "стартовая атмосфера — день")
+	_check(atmosphere.current_preset.id == &"morning", "игра начинается утром")
+	_test_metal(player, rack)
+	GameState.metal = {&"iron": 99, &"steel": 99}
 	rack.interact(player)
 	_check(player.carried == null, "без заказа стеллаж ничего не выдаёт")
 
@@ -31,8 +33,7 @@ func _ready() -> void:
 	for order in STATIC_ORDERS:
 		GameState.active_order = order
 		_check(GameState.active_order == order, "заказ %s выбран" % order.id)
-		_check(atmosphere.current_preset == order.atmosphere, "атмосфера %s" % order.id)
-		_check(Music.get_current_track() == order.atmosphere.music[0], "музыка %s" % order.id)
+		_check(atmosphere.current_preset.id == &"morning", "заказ не меняет время суток")
 		var recipe := order.recipe
 		_check(
 			recipe.get_optimal_temp_min() < recipe.get_optimal_temp_max()
@@ -58,6 +59,8 @@ func _ready() -> void:
 	_test_quenching()
 	await _test_full_cycle(player, stations)
 	_test_shop(player, stations)
+	_test_clock(atmosphere)
+	_test_upgrades()
 	_test_sky(world)
 	await _test_destruction(world, player)
 	_test_menus(world)
@@ -123,6 +126,104 @@ func _ready() -> void:
 
 	print("SMOKE TEST: %s" % ("OK" if _failures == 0 else "ошибок: %d" % _failures))
 	get_tree().quit(1 if _failures else 0)
+
+
+## Металл: расход, возврат, лом, покупка и долг.
+func _test_metal(player: Player, rack: MaterialRack) -> void:
+	var order := STATIC_ORDERS[1]
+	var metal := order.recipe.metal_type
+	GameState.active_order = order
+	GameState.money = 0
+	GameState.metal = {metal.id: 2}
+	rack.interact(player)
+	_check(GameState.metal[metal.id] == 0 and player.carried != null, "шлем берёт два слитка")
+	_check(GameState._get_saved_metal()[metal.id] == 2, "начатая работа не теряет металл при выходе")
+	rack.interact(player)
+	_check(GameState.metal[metal.id] == 2 and GameState.money == 0, "нетронутую заготовку возвращают")
+	rack.interact(player)
+	player.carried.zones[0] = 0.5
+	rack.interact(player)
+	_check(GameState.metal[metal.id] == 0 and GameState.money == metal.price, "начатое — в лом за полцены")
+	rack.interact(player)
+	_check(player.carried == null and GameState.metal[metal.id] == 2, "нехватку докупают")
+	_check(GameState.money == -metal.price, "в долг, если монет мало")
+	_check(not GameState.can_buy_metal(metal, 1), "впрок в долг не дают")
+	rack.interact(player)
+	_check(player.carried != null, "с долгом можно работать")
+	rack.interact(player)
+	GameState.money = 100
+	GameState.buy_metal(metal, GameState.METAL_PACK)
+	_check(GameState.money == 100 - GameState.get_metal_cost(metal, 5) and GameState.metal[metal.id] == 7, "связка")
+	_check(GameState.get_metal_cost(metal, 5) < 5 * metal.price, "связка дешевле")
+	GameState.money = 0
+	GameState.active_order = null
+
+
+## Сутки: солнце движется, вечер сменяется ночью, покупатели уходят, глава держит свой час.
+func _test_clock(atmosphere: AtmosphereManager) -> void:
+	Clock.set_hour(Clock.MORNING)
+	var sun := atmosphere._sun.rotation
+	Clock.advance(60.0)
+	_check(is_equal_approx(Clock.hour, 8.0) and Clock.get_text() == "8:00", "час за минуту")
+	atmosphere._track_clock()
+	_check(atmosphere._sun.rotation != sun, "солнце идёт по небу")
+	var day := GameState.day
+	GameState.day = 1
+	for stop: Array in [[12.0, &"day"], [18.5, &"dusk"], [22.0, &"night"]]:
+		Clock.set_hour(stop[0])
+		_check(atmosphere.current_preset.id == stop[1], "%d часов: %s" % stop)
+	_check(Music.get_current_track() == atmosphere.current_preset.music[0], "ночная музыка")
+	GameState.stock = {GameState.RECIPES[0].id: 1}
+	GameState.shop_open = true
+	GameState.advance_shop(GameState.SELL_INTERVAL * 2.0)
+	_check(GameState.get_stock_size() == 1, "ночью не покупают")
+	GameState.shop_open = false
+	GameState.stock = {}
+	Clock.advance(600.0)
+	_check(Clock.hour == Clock.LAST_HOUR, "часы ждут игрока")
+	# Сумерки: светило меняется у самого горизонта, когда почти погасло.
+	var flip := 0
+	for i in 50:
+		var a := atmosphere._get_moment(18.5 + i * 0.05)[0]
+		var b := atmosphere._get_moment(18.55 + i * 0.05)[0]
+		if a.moon != b.moon:
+			flip += 1
+			_check(minf(a.sun_dim, b.sun_dim) < 0.05, "солнце и луна меняются незаметно")
+	_check(flip == 1, "луна встаёт один раз")
+	GameState.day = 4
+	Clock.set_hour(18.5)
+	_check(atmosphere.current_preset.id == &"alarm_evening", "на четвёртый день гроза")
+	GameState.day = day
+	var index := Story.index
+	Story.index = 3
+	Story.changed.emit()
+	Clock.advance(0.0)
+	_check(Clock.hour == 23.0 and atmosphere.current_preset.id == &"night", "ночная глава держит ночь")
+	_check(GameState.has_buyers(), "глава торговле не мешает")
+	Story.index = index
+	Story.changed.emit()
+	Clock.set_hour(Clock.MORNING)
+	_check(atmosphere.current_preset.id == &"morning", "снова утро")
+
+
+func _test_upgrades() -> void:
+	var recipe := STATIC_ORDERS[0].recipe
+	GameState.money = 10000
+	var item := _forged(recipe)
+	item.zones[0] = 0.0
+	var aside := item.get_zone_point(0) + Vector3(0.02, 0, 0)
+	var plain := item.strike(aside, 0.3).accuracy
+	var window := item.get_quench_window()
+	for upgrade in GameState.UPGRADES:
+		for price in upgrade.prices:
+			var money := GameState.money
+			GameState.buy_upgrade(upgrade)
+			_check(GameState.money == money - price, "%s: оплачено" % upgrade.id)
+		_check(not GameState.can_buy_upgrade(upgrade), "%s: предел" % upgrade.id)
+	_check(item.strike(aside, 0.3).accuracy > plain, "хороший молот точнее")
+	_check(item.get_quench_window().x < window.x, "окно закалки шире")
+	item.free()
+	GameState.upgrades = {}
 
 
 ## Полный проход: нагрев мехами, ковка настоящим вводом, брак от холода и перегрева.
@@ -209,6 +310,8 @@ func _test_quenching() -> void:
 	var dagger := orders[2].recipe
 
 	var item := _forged(horseshoe)
+	item.temperature = 20.0
+	_check(item.get_test_blocker() != "", "незакалённое не испытывают")
 	_check(_quench(item, 850.0, water) and item.stage_scores["quenching"] > 99.0, "верная закалка")
 	_check(item.test_hit() and item.test_hit() and item.test_hit(), "изделие держит три удара")
 	_check(item.is_tested and item.get_quality() > 95.0, "проверено, качество высокое")
@@ -540,6 +643,7 @@ func _test_sky(world: Node) -> void:
 		if parameter != "cloud_speed":
 			_check(ProjectSettings.has_setting("shader_globals/" + parameter), "%s объявлен" % parameter)
 	atmosphere.apply_preset(before, 0.0)
+	atmosphere._update_preset()
 
 
 func _test_village(world: Node, player: Player) -> void:

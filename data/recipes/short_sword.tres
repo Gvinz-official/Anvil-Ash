@@ -54,6 +54,7 @@ id = &"short_sword"
 item_name = "Короткий меч"
 category = 1
 metal_type = ExtResource("metal")
+ingots = 2
 base_price = 160
 required_reputation = 6
 needs_tempering = true

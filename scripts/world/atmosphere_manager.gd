@@ -1,6 +1,7 @@
 class_name AtmosphereManager
 extends Node
-## Плавно переключает свет, туман и эмбиент по AtmospherePreset активного заказа.
+## Ведёт свет, туман и звук по часам (Clock), а на время события главы
+## плавно переходит к её AtmospherePreset.
 
 signal preset_applied(preset: AtmospherePreset)
 
@@ -9,7 +10,16 @@ const SKY := preload("res://assets/shaders/sky.gdshader")
 const VOLUMETRIC_SKY := "res://assets/shaders/sky_volumetric.gdshader"
 const RAIN_START := 11.4
 
-@export var default_preset: AtmospherePreset
+const MORNING := preload("res://data/atmosphere/morning.tres")
+const DAY := preload("res://data/atmosphere/day.tres")
+const DUSK := preload("res://data/atmosphere/dusk.tres")
+const STORM := preload("res://data/atmosphere/alarm_evening.tres")
+const NIGHT := preload("res://data/atmosphere/night.tres")
+## Как часто двигать солнце, с.
+const CLOCK_STEP := 0.2
+## У горизонта солнце и луна гаснут и меняются местами.
+const SUNSET_PITCH := 5.0
+
 @export var transition_time: float = 2.0
 
 ## Важнее всего остального, пока задана; нужна сценам вроде вылазки.
@@ -18,6 +28,10 @@ var override_preset: AtmospherePreset:
 		override_preset = value
 		_update_preset()
 var current_preset: AtmospherePreset
+var _follows_clock := false
+var _clock_left := 0.0
+var _shown_hour := -1.0
+var _probed_hour := 0
 var _tween: Tween
 ## Параметры шейдеров мира, которые показаны сейчас: имя -> значение.
 var _look := {}
@@ -37,7 +51,7 @@ var _flash_left := 6.0
 
 
 func _ready() -> void:
-	GameState.active_order_changed.connect(_update_preset.unbind(1))
+	Clock.jumped.connect(_on_clock_jumped)
 	Story.changed.connect(_update_preset)
 	# В Compatibility (в том числе в веб-сборке) glow Godot 4.3 не учитывает порог
 	# и засвечивает небо добела. RenderingDevice есть только в Forward+ и Mobile.
@@ -45,7 +59,7 @@ func _ready() -> void:
 		_environment.glow_enabled = false
 	Graphics.changed.connect(_apply_quality)
 	_apply_quality()
-	apply_preset(default_preset, 0.0)
+	_follow_clock(0.0)
 
 
 func _process(delta: float) -> void:
@@ -64,6 +78,10 @@ func _process(delta: float) -> void:
 				else maxf(player.global_position.z, RAIN_START)
 			)
 	_update_lightning(delta)
+	_clock_left -= delta
+	if _follows_clock and _clock_left <= 0.0 and not (_tween and _tween.is_running()):
+		_clock_left = CLOCK_STEP
+		_track_clock()
 
 
 ## Зарница мягко разгорается и гаснет с лёгкой дрожью, гром приходит позже.
@@ -153,9 +171,78 @@ func _apply_quality() -> void:
 
 
 func apply_preset(preset: AtmospherePreset, duration: float = transition_time) -> void:
-	if preset == null or preset == current_preset:
+	if preset == null or (preset == current_preset and not _follows_clock):
 		return
-	current_preset = preset
+	_follows_clock = false
+	_show(preset, duration)
+	_enter(preset)
+
+
+func _on_clock_jumped() -> void:
+	if _follows_clock:
+		_follow_clock(0.0)
+
+
+func _follow_clock(duration: float) -> void:
+	_follows_clock = true
+	_shown_hour = Clock.hour
+	var moment := _get_moment(Clock.hour)
+	_show(moment[0], duration)
+	_enter(moment[1])
+
+
+func _track_clock() -> void:
+	if is_equal_approx(_shown_hour, Clock.hour):
+		return
+	_follow_clock(0.0)
+	if int(Clock.hour) != _probed_hour:
+		_probed_hour = int(Clock.hour)
+		_refresh_probe()
+
+
+## Вечером каждого четвёртого дня гроза.
+func _get_timeline() -> Array[Array]:
+	return [
+		[7.0, MORNING], [10.5, DAY], [16.0, DAY],
+		[18.5, STORM if GameState.day % 4 == 0 else DUSK], [21.0, NIGHT],
+	]
+
+
+## Свет этого часа, смешанный из двух соседних пресетов, и тот из них, что ближе.
+func _get_moment(hour: float) -> Array[AtmospherePreset]:
+	var timeline := _get_timeline()
+	for i in range(1, timeline.size()):
+		if hour < timeline[i][0]:
+			var weight := clampf(inverse_lerp(timeline[i - 1][0], timeline[i][0], hour), 0.0, 1.0)
+			var from: AtmospherePreset = timeline[i - 1][1]
+			var to: AtmospherePreset = timeline[i][1]
+			return [_mix(from, to, weight), from if weight < 0.5 else to]
+	return [timeline[-1][1], timeline[-1][1]]
+
+
+func _mix(from: AtmospherePreset, to: AtmospherePreset, weight: float) -> AtmospherePreset:
+	if from == to or weight <= 0.0:
+		return from
+	var result: AtmospherePreset = (from if weight < 0.5 else to).duplicate()
+	for property in from.get_property_list():
+		if (
+			property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE
+			and property.type in [TYPE_FLOAT, TYPE_COLOR, TYPE_VECTOR3]
+		):
+			result.set(property.name, lerp(from.get(property.name), to.get(property.name), weight))
+	if from.moon != to.moon:
+		# Солнце садится, и только потом встаёт луна.
+		var source := from if weight < 0.5 else to
+		var height := absf(weight - 0.5) * 2.0
+		var angle := source.sun_rotation_degrees
+		result.moon = source.moon
+		result.sun_rotation_degrees = Vector3(lerpf(SUNSET_PITCH, angle.x, height), angle.y, angle.z)
+		result.sun_dim = smoothstep(0.0, 0.6, height)
+	return result
+
+
+## Непрерывная часть: цвета, свет, туман.
+func _show(preset: AtmospherePreset, duration: float) -> void:
 	if _tween:
 		_tween.kill()
 
@@ -171,7 +258,7 @@ func apply_preset(preset: AtmospherePreset, duration: float = transition_time) -
 		[_environment, "fog_light_color", preset.fog_color],
 		[_environment, "fog_density", fog_density],
 		[_sun, "light_color", preset.sun_color],
-		[_sun, "light_energy", preset.sun_energy],
+		[_sun, "light_energy", preset.sun_energy * preset.sun_dim],
 		[_sun, "rotation_degrees", preset.sun_rotation_degrees],
 		[_environment, "tonemap_exposure", _get_exposure(preset)],
 		[_environment, "adjustment_contrast", preset.contrast],
@@ -192,10 +279,16 @@ func apply_preset(preset: AtmospherePreset, duration: float = transition_time) -
 		_tween.chain().tween_callback(_environment.set.bind("fog_enabled", preset.fog_enabled))
 		_tween.tween_callback(_refresh_probe)
 
+
+## То, что не смешать: дождь, осада, звук, музыка, жизнь деревни.
+func _enter(preset: AtmospherePreset) -> void:
+	if preset == current_preset:
+		return
+	current_preset = preset
 	_rain.emitting = preset.rain
 	_siege.visible = preset.siege
-	_ambience.stream = preset.ambient_sound
-	if preset.ambient_sound:
+	if _ambience.stream != preset.ambient_sound:
+		_ambience.stream = preset.ambient_sound
 		_ambience.play()
 	Music.play(preset.music)
 	preset_applied.emit(preset)
@@ -211,10 +304,10 @@ func set_override_now(preset: AtmospherePreset) -> void:
 	transition_time = time
 
 
-## Событие главы важнее активного заказа, а без них обычный день.
+## Событие главы важнее часов.
 func _update_preset() -> void:
-	var order := GameState.active_order
 	var preset := override_preset if override_preset else Story.get_mood()
-	if preset == null and order:
-		preset = order.atmosphere
-	apply_preset(preset if preset else default_preset)
+	if preset:
+		apply_preset(preset)
+	elif not _follows_clock or current_preset == null:
+		_follow_clock(transition_time)

@@ -72,6 +72,7 @@ id = &"simple_helmet"
 item_name = "Простой шлем"
 category = 2
 metal_type = ExtResource("metal")
+ingots = 2
 base_price = 90
 hit_zones_count = 6
 assembly_parts = Array[ExtResource("part_script")]([SubResource("part0"), SubResource("part1"), SubResource("part2"), SubResource("part3"), SubResource("part4")])

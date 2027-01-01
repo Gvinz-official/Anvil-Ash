@@ -1,11 +1,23 @@
 class_name ShopPanel
 extends ModalPanel
-## Окно прилавка: доска заказов, партии на витрине, конец дня. Игра на паузе.
+## Окно прилавка: доска заказов, витрина, металл и улучшения, конец дня. Игра на паузе.
+
+const TABS: Array[String] = ["Заказы", "Витрина", "Металл и мастерская"]
+
+var _tab := 0
 
 @onready var _header: Label = $Center/Panel/Margin/Rows/Header
+@onready var _tabs: HBoxContainer = $Center/Panel/Margin/Rows/Tabs
+@onready var _pages: Array[Control] = [
+	$Center/Panel/Margin/Rows/Orders,
+	$Center/Panel/Margin/Rows/Shelf,
+	$Center/Panel/Margin/Rows/Supplies,
+]
 @onready var _orders: HBoxContainer = $Center/Panel/Margin/Rows/Orders
-@onready var _batches: GridContainer = $Center/Panel/Margin/Rows/Batches
-@onready var _batches_hint: Label = $Center/Panel/Margin/Rows/BatchesHint
+@onready var _batches: GridContainer = $Center/Panel/Margin/Rows/Shelf/Batches
+@onready var _batches_hint: Label = $Center/Panel/Margin/Rows/Shelf/BatchesHint
+@onready var _metals: GridContainer = $Center/Panel/Margin/Rows/Supplies/Metals
+@onready var _upgrades: GridContainer = $Center/Panel/Margin/Rows/Supplies/Upgrades
 @onready var _footer: HBoxContainer = $Center/Panel/Margin/Rows/Footer
 @onready var _paper: AudioStreamPlayer = $Paper
 @onready var _coin: AudioStreamPlayer = $Coin
@@ -17,6 +29,7 @@ func _ready() -> void:
 
 func open() -> void:
 	show_modal()
+	_tab = 0
 	_paper.play()
 	_refresh()
 
@@ -32,14 +45,23 @@ func _input(event: InputEvent) -> void:
 
 
 func _refresh() -> void:
-	_header.text = "День %d. Монеты: %d. Репутация: %d" % [
-		GameState.day, GameState.money, GameState.reputation
+	_header.text = "День %d, %s. %s. Репутация: %d" % [
+		GameState.day, Clock.get_text(), UIKit.money_text(), GameState.reputation
 	]
 	var chapter := Story.get_chapter()
 	if chapter:
 		_header.text += "   Глава %d из %d: %s" % [Story.index + 1, Story.CHAPTERS.size(), chapter.title]
 		if Story.order_done:
 			_header.text += " (продолжение утром)"
+	UIKit.clear(_tabs)
+	for i in TABS.size():
+		var tab := UIKit.button(TABS[i], _on_tab.bind(i))
+		tab.toggle_mode = true
+		tab.set_pressed_no_signal(i == _tab)
+		if i == _tab:
+			tab.add_theme_color_override("font_pressed_color", UIKit.ACCENT)
+		_tabs.add_child(tab)
+		_pages[i].visible = i == _tab
 	UIKit.clear(_orders)
 	for order in GameState.board:
 		_orders.add_child(_make_order_card(order))
@@ -52,6 +74,13 @@ func _refresh() -> void:
 			_add_batch_row(recipe)
 	_batches_hint.visible = _batches.get_child_count() == 0
 	_batches.visible = not _batches_hint.visible
+
+	UIKit.clear(_metals)
+	for metal in GameState.METALS:
+		_add_metal_row(metal)
+	UIKit.clear(_upgrades)
+	for upgrade in GameState.UPGRADES:
+		_add_upgrade_row(upgrade)
 
 	UIKit.clear(_footer)
 	_footer.add_child(UIKit.button(
@@ -82,7 +111,10 @@ func _make_order_card(order: OrderData) -> Control:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size.y = 68
 	rows.add_child(note)
-	rows.add_child(UIKit.label("Материал: %s" % order.recipe.metal_type.display_name.to_lower(), 17))
+	var material := "Материал: %s" % order.recipe.metal_type.display_name.to_lower()
+	if order.recipe.ingots > 1:
+		material += " ×%d" % order.recipe.ingots
+	rows.add_child(UIKit.label(material, 17))
 	rows.add_child(UIKit.label("Качество от %d%%" % order.required_quality, 17))
 	var reward := "Награда %d" % order.reward
 	if order.recipe.is_unique_unsellable:
@@ -109,6 +141,48 @@ func _add_batch_row(recipe: CraftRecipe) -> void:
 	_batches.add_child(buy)
 
 
+func _add_metal_row(metal: MetalData) -> void:
+	_metals.add_child(UIKit.label(metal.display_name, 18))
+	_metals.add_child(UIKit.label("на стеллаже: %d" % GameState.metal.get(metal.id, 0), 17, UIKit.MUTED))
+	for count: int in [1, GameState.METAL_PACK]:
+		var buy := UIKit.button(
+			"Купить %d за %d" % [count, GameState.get_metal_cost(metal, count)], _on_buy_metal.bind(metal, count)
+		)
+		buy.disabled = not GameState.can_buy_metal(metal, count)
+		_metals.add_child(buy)
+
+
+func _add_upgrade_row(upgrade: UpgradeData) -> void:
+	var level := GameState.get_upgrade(upgrade.id)
+	_upgrades.add_child(UIKit.label(upgrade.title, 18))
+	_upgrades.add_child(UIKit.label(upgrade.description, 17, UIKit.MUTED))
+	_upgrades.add_child(UIKit.label("уровень %d из %d" % [level, upgrade.get_max_level()], 17))
+	if level >= upgrade.get_max_level():
+		_upgrades.add_child(UIKit.label("лучше не бывает", 17, UIKit.GOOD))
+		return
+	var buy := UIKit.button("Улучшить за %d" % upgrade.prices[level], _on_buy_upgrade.bind(upgrade))
+	buy.disabled = not GameState.can_buy_upgrade(upgrade)
+	_upgrades.add_child(buy)
+
+
+func _on_tab(index: int) -> void:
+	_tab = index
+	_paper.play()
+	_refresh()
+
+
+func _on_buy_metal(metal: MetalData, count: int) -> void:
+	GameState.buy_metal(metal, count)
+	_coin.play()
+	_refresh()
+
+
+func _on_buy_upgrade(upgrade: UpgradeData) -> void:
+	GameState.buy_upgrade(upgrade)
+	_coin.play()
+	_refresh()
+
+
 func _on_take(order: OrderData) -> void:
 	GameState.active_order = order
 	_paper.play()
@@ -123,6 +197,8 @@ func _on_buy(recipe: CraftRecipe) -> void:
 
 func _on_toggle_shop() -> void:
 	GameState.shop_open = not GameState.shop_open
+	if GameState.shop_open and not GameState.has_buyers():
+		GameState.notified.emit("Лавка открыта, но ночью покупателей не будет")
 	_refresh()
 
 

@@ -88,6 +88,7 @@ func _return_to_menu() -> void:
 
 func _start_game() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Clock.is_running = true
 	var story_panel: StoryPanel = $StoryPanel
 	if Story.is_sortie_pending():
 		story_panel.show_pages(Story.get_chapter().before_sortie)
@@ -155,6 +156,7 @@ func _set_forge_active(active: bool) -> void:
 func _set_player_active(active: bool) -> void:
 	$Player.visible = active
 	($Player/HUD as CanvasLayer).visible = active
+	Clock.is_running = active
 	$Player.process_mode = PROCESS_MODE_INHERIT if active else PROCESS_MODE_DISABLED
 	if active:
 		($Player/Camera as Camera3D).make_current()

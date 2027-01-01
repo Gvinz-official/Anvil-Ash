@@ -16,6 +16,9 @@ const METAL_CLICK := preload("res://assets/audio/metal_click.wav")
 const WOOD_KNOCK := preload("res://assets/audio/wood_knock.wav")
 
 ## Размах дрожания руки, м.
+## Насколько тиски гасят дрожь за уровень.
+const VISE_BONUS := 0.25
+
 @export var drift_strength: float = 0.012
 
 var _held: MeshInstance3D
@@ -135,6 +138,6 @@ func _clear_held() -> void:
 func _held_point() -> Vector3:
 	var drift := Vector2(
 		sin(_time * 2.3) + 0.5 * sin(_time * 5.1), sin(_time * 1.9 + 1.0) + 0.5 * sin(_time * 4.3)
-	) * drift_strength / 1.5
+	) * drift_strength * (1.0 - VISE_BONUS * GameState.get_upgrade(&"vise")) / 1.5
 	var height := workpiece.get_next_part().target.y
 	return Vector3(aim.x + drift.x, height, aim.y + drift.y)

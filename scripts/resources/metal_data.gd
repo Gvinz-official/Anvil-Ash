@@ -6,6 +6,8 @@ enum QuenchMedium { WATER, OIL }
 
 @export var id: StringName
 @export var display_name: String
+## Цена слитка; 0 — не продаётся.
+@export var price: int = 0
 @export var base_color: Color = Color.GRAY
 @export var texture: Texture2D
 ## Окно оптимальной ковки.

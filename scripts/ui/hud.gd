@@ -25,6 +25,7 @@ func _ready() -> void:
 	GameState.shop_open_changed.connect(_refresh.unbind(1))
 	GameState.stock_changed.connect(_refresh)
 	GameState.notified.connect(show_toast)
+	Clock.ticked.connect(_refresh)
 	Errands.changed.connect(_refresh)
 	_toast.modulate.a = 0.0
 	_refresh()
@@ -71,6 +72,8 @@ func _get_goal(item: Workpiece) -> String:
 		return ""
 	if Story.order_done and Story.get_chapter():
 		return "Глава завершена. Закончите день у прилавка или возьмите ещё заказ"
+	if Clock.hour >= Clock.LAST_HOUR and Story.get_mood() == null:
+		return "Уже поздно — закончите день у прилавка"
 	if GameState.board.is_empty():
 		return "Заказы на сегодня кончились — завершите день у прилавка"
 	return "Выберите заказ у прилавка"
@@ -78,8 +81,8 @@ func _get_goal(item: Workpiece) -> String:
 
 func _refresh() -> void:
 	var shop := "лавка открыта" if GameState.shop_open else "лавка закрыта"
-	_summary.text = "День %d   Монеты: %d   Репутация: %d   %s" % [
-		GameState.day, GameState.money, GameState.reputation, shop
+	_summary.text = "День %d, %s   %s   Репутация: %d   %s" % [
+		GameState.day, Clock.get_text(), UIKit.money_text(), GameState.reputation, shop
 	]
 	_errands.text = Errands.get_summary()
 	_errands.visible = not _errands.text.is_empty()

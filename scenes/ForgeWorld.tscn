@@ -133,7 +133,6 @@ script = ExtResource("world")
 
 [node name="AtmosphereManager" type="Node" parent="."]
 script = ExtResource("atmo")
-default_preset = ExtResource("day")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="AtmosphereManager"]
 environment = SubResource("env")

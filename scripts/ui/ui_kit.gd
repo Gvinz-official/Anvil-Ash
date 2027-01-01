@@ -19,6 +19,10 @@ static func label(text: String, size: int = 18, color: Color = Color(0.96, 0.91,
 	return result
 
 
+static func money_text() -> String:
+	return "Монеты: %d" % GameState.money if GameState.money >= 0 else "Долг: %d" % -GameState.money
+
+
 static func button(text: String, on_pressed: Callable) -> Button:
 	var result := Button.new()
 	result.text = text

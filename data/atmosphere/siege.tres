@@ -8,6 +8,7 @@
 script = ExtResource("script")
 id = &"siege"
 display_name = "Осада"
+hour = 21.0
 sky_color = Color(0.065, 0.035, 0.08, 1)
 horizon_color = Color(0.42, 0.13, 0.06, 1)
 cloud_cover = 0.72

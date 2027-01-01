@@ -6,6 +6,7 @@ signal active_order_changed(order: OrderData)
 signal shop_open_changed(is_open: bool)
 signal board_changed
 signal stock_changed
+signal metal_changed
 signal legend_changed
 signal day_changed(day: int)
 signal fov_changed(fov: float)
@@ -35,11 +36,29 @@ const RECIPES: Array[CraftRecipe] = [
 	preload("res://data/recipes/round_shield.tres"),
 	preload("res://data/recipes/short_sword.tres"),
 ]
+const METALS: Array[MetalData] = [
+	preload("res://data/metals/iron.tres"),
+	preload("res://data/metals/steel.tres"),
+]
+const START_METAL := {&"iron": 5, &"steel": 1}
+## Связка слитков дешевле, чем поштучно.
+const METAL_PACK := 5
+const METAL_PACK_RATE := 0.8
+## Доля цены металла, которую дают за лом.
+const SCRAP_RATE := 0.5
+const UPGRADES: Array[UpgradeData] = [
+	preload("res://data/upgrades/bellows.tres"),
+	preload("res://data/upgrades/hammer.tres"),
+	preload("res://data/upgrades/barrels.tres"),
+	preload("res://data/upgrades/vise.tres"),
+]
 const LEGEND_ORDER: OrderData = preload("res://data/orders/star_blade.tres")
 const SAVED_KEYS: Array[String] = [
 	"money", "reputation", "day", "certified", "stock", "legend_quality", "legend_attempts",
+	"upgrades",
 ]
 
+## Меньше нуля — долг за металл, его закроют следующие заказы.
 var money: int = 0:
 	set(value):
 		money = value
@@ -63,6 +82,10 @@ var board: Array[OrderData] = []
 var certified: Dictionary = {}
 ## id рецепта -> сколько штук на витрине.
 var stock: Dictionary = {}
+## id металла -> слитков на стеллаже.
+var metal: Dictionary = START_METAL.duplicate()
+## id улучшения -> купленный уровень.
+var upgrades: Dictionary = {}
 ## Качество легендарного клинка; 0 — ещё не выкован.
 var legend_quality: float = 0.0
 var legend_attempts: int = 0
@@ -105,13 +128,18 @@ func _process(delta: float) -> void:
 
 
 func advance_shop(delta: float) -> void:
-	if not shop_open or stock.is_empty():
+	if not shop_open or stock.is_empty() or not has_buyers():
 		return
 	_sell_timer += delta
 	if _sell_timer >= SELL_INTERVAL:
 		_sell_timer = 0.0
 		if not (send_buyer.is_valid() and send_buyer.call()):
 			sell_one()
+
+
+## Ночью деревня спит. Событие главы торговле не мешает, иначе лавка стояла бы днями.
+func has_buyers() -> bool:
+	return Story.get_mood() != null or not Clock.is_night()
 
 
 ## Взгляд мышью: сдвиг курсора с учётом настроек.
@@ -201,6 +229,77 @@ func certify(recipe: CraftRecipe, quality: float, bout_won: bool = false) -> voi
 	save_game()
 
 
+func get_metal_cost(type: MetalData, count: int) -> int:
+	return roundi(type.price * count * (METAL_PACK_RATE if count >= METAL_PACK else 1.0))
+
+
+## Сколько слитков не хватает на заготовку.
+func get_missing_metal(recipe: CraftRecipe) -> int:
+	return 0 if recipe.is_unique_unsellable else maxi(recipe.ingots - metal.get(recipe.metal_type.id, 0), 0)
+
+
+func can_buy_metal(type: MetalData, count: int) -> bool:
+	return money >= get_metal_cost(type, count)
+
+
+func buy_metal(type: MetalData, count: int) -> void:
+	if can_buy_metal(type, count):
+		_add_metal(type, count)
+
+
+## Металл под заказ дают и в долг, чтобы без монет работа не вставала.
+func buy_missing_metal(recipe: CraftRecipe) -> void:
+	_add_metal(recipe.metal_type, get_missing_metal(recipe))
+
+
+func _add_metal(type: MetalData, count: int) -> void:
+	money -= get_metal_cost(type, count)
+	metal[type.id] = metal.get(type.id, 0) + count
+	metal_changed.emit()
+	save_game()
+
+
+func take_metal(recipe: CraftRecipe) -> void:
+	if recipe.is_unique_unsellable:
+		return
+	metal[recipe.metal_type.id] -= recipe.ingots
+	metal_changed.emit()
+
+
+func get_scrap_price(recipe: CraftRecipe) -> int:
+	return roundi(recipe.metal_type.price * recipe.ingots * SCRAP_RATE)
+
+
+## Нетронутую заготовку кладут обратно слитками, остальное уходит в лом.
+func return_workpiece(item: Workpiece) -> void:
+	if item.recipe.is_unique_unsellable:
+		return
+	if item.is_untouched():
+		metal[item.recipe.metal_type.id] = metal.get(item.recipe.metal_type.id, 0) + item.recipe.ingots
+		metal_changed.emit()
+	else:
+		money += get_scrap_price(item.recipe)
+	save_game()
+
+
+func get_upgrade(id: StringName) -> int:
+	return upgrades.get(id, 0)
+
+
+func can_buy_upgrade(upgrade: UpgradeData) -> bool:
+	var level := get_upgrade(upgrade.id)
+	return level < upgrade.get_max_level() and money >= upgrade.prices[level]
+
+
+func buy_upgrade(upgrade: UpgradeData) -> void:
+	if not can_buy_upgrade(upgrade):
+		return
+	var level := get_upgrade(upgrade.id)
+	money -= upgrade.prices[level]
+	upgrades[upgrade.id] = level + 1
+	save_game()
+
+
 func get_batch_cost(recipe: CraftRecipe) -> int:
 	return roundi(recipe.base_price * BATCH_COST_RATE * BATCH_SIZE)
 
@@ -233,6 +332,7 @@ func start_next_day() -> void:
 	day_orders = 0
 	day_sales = 0
 	_fill_board()
+	Clock.set_hour(Clock.MORNING)
 	board_changed.emit()
 	day_changed.emit(day)
 	save_game()
@@ -244,6 +344,8 @@ func save_game() -> void:
 	var file := ConfigFile.new()
 	for key: String in SAVED_KEYS:
 		file.set_value("progress", key, get(key))
+	file.set_value("progress", "metal", _get_saved_metal())
+	file.set_value("progress", "hour", Clock.hour)
 	Story.write_save(file)
 	Errands.write_save(file)
 	file.set_value("settings", "mouse_sensitivity", mouse_sensitivity)
@@ -256,6 +358,16 @@ func save_game() -> void:
 	file.set_value("settings", "render_scale", Graphics.render_scale)
 	file.set_value("settings", "vsync", Graphics.vsync)
 	file.save(SAVE_PATH)
+
+
+## Начатая работа не сохраняется, поэтому её металл возвращается на стеллаж.
+func _get_saved_metal() -> Dictionary:
+	var total := metal.duplicate()
+	for item: Workpiece in get_tree().get_nodes_in_group("workpieces"):
+		if not (item.is_queued_for_deletion() or item.is_scrap() or item.recipe.is_unique_unsellable):
+			var id := item.recipe.metal_type.id
+			total[id] = total.get(id, 0) + item.recipe.ingots
+	return total
 
 
 func load_game() -> void:
@@ -273,6 +385,7 @@ func load_game() -> void:
 	Graphics.vsync = file.get_value("settings", "vsync", Graphics.vsync)
 	for key: String in SAVED_KEYS:
 		set(key, file.get_value("progress", key, get(key)))
+	metal = file.get_value("progress", "metal", metal)
 	Story.read_save(file)
 	Errands.read_save(file)
 	_fill_board()
@@ -280,6 +393,7 @@ func load_game() -> void:
 	stock_changed.emit()
 	legend_changed.emit()
 	day_changed.emit(day)
+	Clock.set_hour(file.get_value("progress", "hour", Clock.MORNING))
 
 
 func reset_progress() -> void:
@@ -288,6 +402,9 @@ func reset_progress() -> void:
 	reputation = 0
 	legend_quality = 0.0
 	legend_attempts = 0
+	metal = START_METAL.duplicate()
+	upgrades = {}
+	Clock.set_hour(Clock.MORNING)
 	certified.clear()
 	stock.clear()
 	day_income = 0

@@ -5,6 +5,7 @@ extends Station
 const IDLE_TEMPERATURE := 800.0
 const FULL_TEMPERATURE := 1600.0
 const PUMP_SPEED := 260.0
+const PUMP_BONUS := 0.35
 const COOL_SPEED := 70.0
 
 var fire_temperature: float = IDLE_TEMPERATURE
@@ -42,8 +43,9 @@ func _process(delta: float) -> void:
 
 func advance(delta: float) -> void:
 	var goal := FULL_TEMPERATURE if _pumping else IDLE_TEMPERATURE
+	var pump_speed := PUMP_SPEED * (1.0 + PUMP_BONUS * GameState.get_upgrade(&"bellows"))
 	fire_temperature = move_toward(
-		fire_temperature, goal, (PUMP_SPEED if _pumping else COOL_SPEED) * delta
+		fire_temperature, goal, (pump_speed if _pumping else COOL_SPEED) * delta
 	)
 	if workpiece:
 		workpiece.set_forge_temperature(fire_temperature)

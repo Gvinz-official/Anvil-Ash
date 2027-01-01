@@ -23,6 +23,10 @@ const QUENCH_RATES := {
 }
 ## Ниже этой температуры закалка не происходит, выше — пропадает.
 const HARDENING_TEMP := 600.0
+## Что даёт каждый уровень улучшений: точность молота, °C к окну закалки, скорость остывания.
+const HAMMER_BONUS := 0.1
+const BARREL_MARGIN := 15.0
+const BARREL_SPEED := 0.25
 ## До скольких °C держать в бочке и ниже скольких можно испытывать.
 const COLD_TEMP := 200.0
 const TEST_HITS := 3
@@ -122,16 +126,17 @@ func set_forge_temperature(value: float) -> void:
 ## Погрузить в бочку. Результат фиксируется в end_quench().
 func begin_quench(medium: MetalData.QuenchMedium) -> void:
 	_in_liquid = true
-	_liquid_rate = QUENCH_RATES[medium]
+	_liquid_rate = QUENCH_RATES[medium] * (1.0 + BARREL_SPEED * GameState.get_upgrade(&"barrels"))
 	_pending_quench_score = -1.0
 	if not is_forged() or is_scrap() or temperature < HARDENING_TEMP:
 		return
 	var metal := recipe.metal_type
+	var window := get_quench_window()
 	var score := 100.0
-	if temperature < metal.quench_temp_min:
-		score *= inverse_lerp(HARDENING_TEMP, metal.quench_temp_min, temperature)
-	elif temperature > metal.quench_temp_max:
-		var excess := (temperature - metal.quench_temp_max) / 300.0
+	if temperature < window.x:
+		score *= inverse_lerp(HARDENING_TEMP, window.x, temperature)
+	elif temperature > window.y:
+		var excess := (temperature - window.y) / 300.0
 		score *= maxf(1.0 - excess, 0.0)
 		stress += 0.6 * excess
 	if medium != metal.quench_medium:
@@ -192,6 +197,11 @@ func is_scrap() -> bool:
 	return is_cracked or is_melted or burn >= 1.0
 
 
+## Заготовку ещё не били и не жгли: это по-прежнему слитки.
+func is_untouched() -> bool:
+	return get_forge_progress() <= 0.0 and stress <= 0.0 and burn <= 0.0 and not is_scrap()
+
+
 func is_forged() -> bool:
 	return get_forge_progress() >= 1.0
 
@@ -250,7 +260,8 @@ func strike(local_point: Vector3, power: float) -> StrikeResult:
 
 	clear_parts()
 	var was_forged := is_forged()
-	result.accuracy = 1.0 - _flat_distance(local_point, get_zone_point(result.zone)) / HIT_RADIUS
+	var miss := _flat_distance(local_point, get_zone_point(result.zone)) / HIT_RADIUS
+	result.accuracy = minf(1.0 - miss + HAMMER_BONUS * GameState.get_upgrade(&"hammer"), 1.0)
 	if temperature < recipe.get_optimal_temp_min():
 		stress += STRESS_PER_COLD_HIT * power * (1.0 - result.heat)
 		if stress >= 1.0:
@@ -326,10 +337,16 @@ func get_target_window() -> Vector2:
 	if not is_forged():
 		return Vector2(recipe.get_optimal_temp_min(), recipe.get_optimal_temp_max())
 	if not is_quenched:
-		return Vector2(recipe.metal_type.quench_temp_min, recipe.metal_type.quench_temp_max)
+		return get_quench_window()
 	if recipe.needs_tempering and not is_tempered:
 		return Vector2(recipe.metal_type.temper_temp_min, recipe.metal_type.temper_temp_max)
 	return Vector2.ZERO
+
+
+## Глубокие бочки прощают небольшую ошибку с жаром.
+func get_quench_window() -> Vector2:
+	var margin := BARREL_MARGIN * GameState.get_upgrade(&"barrels")
+	return Vector2(recipe.metal_type.quench_temp_min - margin, recipe.metal_type.quench_temp_max + margin)
 
 
 ## Этапы изделия с оценками в BBCode: сделанные, текущий, будущие.
@@ -363,6 +380,8 @@ func get_test_blocker() -> String:
 		return "Это брак"
 	if not is_forged():
 		return "Сначала докуйте изделие"
+	if not is_quenched:
+		return "Сначала закалите: нагрейте и опустите в бочку"
 	if temperature > COLD_TEMP:
 		return "Слишком горячее для испытания"
 	if not recipe.assembly_parts.is_empty() and not is_assembled:
@@ -458,7 +477,7 @@ func _get_next_step() -> String:
 	var metal := recipe.metal_type
 	if not is_quenched:
 		return "ковка %d%%. Закалить с %d–%d °C в %s" % [
-			stage_scores["forging"], metal.quench_temp_min, metal.quench_temp_max,
+			stage_scores["forging"], get_quench_window().x, get_quench_window().y,
 			"воде" if metal.quench_medium == MetalData.QuenchMedium.WATER else "масле",
 		]
 	if recipe.needs_tempering and not is_tempered:

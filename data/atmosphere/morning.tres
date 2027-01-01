@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="AtmospherePreset" load_steps=5 format=3]
+
+[ext_resource type="AudioStream" path="res://assets/audio/loop_day.wav" id="sound"]
+[ext_resource type="Script" path="res://scripts/resources/atmosphere_preset.gd" id="script"]
+[ext_resource type="AudioStream" path="res://assets/music/forge_day.ogg" id="m0"]
+[ext_resource type="AudioStream" path="res://assets/music/forge_work.ogg" id="m1"]
+
+[resource]
+script = ExtResource("script")
+id = &"morning"
+display_name = "Утро"
+sky_color = Color(0.2, 0.34, 0.62, 1)
+horizon_color = Color(0.96, 0.76, 0.58, 1)
+cloud_cover = 0.5
+cloud_light = Color(1, 0.88, 0.74, 1)
+cloud_dark = Color(0.52, 0.54, 0.68, 1)
+cloud_speed = 0.012
+cloud_shadow = 0.3
+contrast = 1.0
+saturation = 0.98
+mist = 0.45
+wind = 0.6
+ambient_color = Color(0.8, 0.78, 0.86, 1)
+ambient_energy = 0.5
+sun_color = Color(1, 0.8, 0.58, 1)
+sun_energy = 1.05
+sun_rotation_degrees = Vector3(-13, 72, 0)
+fog_enabled = true
+fog_color = Color(0.78, 0.72, 0.72, 1)
+fog_density = 0.004
+rain = false
+ambient_sound = ExtResource("sound")
+music = Array[AudioStream]([ExtResource("m0"), ExtResource("m1")])

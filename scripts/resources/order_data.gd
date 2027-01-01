@@ -8,5 +8,5 @@ extends Resource
 @export var recipe: CraftRecipe
 @export_range(0.0, 100.0) var required_quality: float = 50.0
 @export var reward: int = 10
-## Атмосфера кузницы, пока заказ активен.
+## Погода и время главы, если она их задаёт (StoryChapter.sets_mood).
 @export var atmosphere: AtmospherePreset

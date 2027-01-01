@@ -16,7 +16,6 @@ const ALL: Array[ErrandData] = [
 	preload("res://data/errands/pledge.tres"),
 	preload("res://data/errands/debt.tres"),
 ]
-const DAY := preload("res://data/atmosphere/day.tres")
 const COIN := preload("res://assets/audio/coin.wav")
 const PICK_UP := preload("res://assets/audio/metal_click.wav")
 
@@ -175,7 +174,6 @@ func get_order(errand: ErrandData) -> OrderData:
 		order.recipe = errand.recipe
 		order.required_quality = errand.required_quality
 		order.reward = errand.reward
-		order.atmosphere = DAY
 		_orders[errand.id] = order
 	return _orders[errand.id]
 

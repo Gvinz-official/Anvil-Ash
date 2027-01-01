@@ -11,6 +11,8 @@ enum Trial { NONE, WEAPON, SHIELD, HELMET }
 @export var item_name: String
 @export var category: Category = Category.DOMESTIC
 @export var metal_type: MetalData
+## Сколько слитков уходит на заготовку.
+@export var ingots: int = 1
 
 ## Цена, от которой считаются награды и продажи.
 @export var base_price: int = 25

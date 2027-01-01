@@ -7,6 +7,8 @@ enum StreetLife { BUSY, INDOORS, GATHERED }
 
 @export var id: StringName
 @export var display_name: String
+## Который час, пока это настроение держит глава; 0 — часы идут как обычно.
+@export var hour: float = 0.0
 @export var sky_color: Color = Color.SKY_BLUE
 @export var horizon_color: Color = Color.LIGHT_BLUE
 ## Яркость звёзд, 0 — не видны.
@@ -30,6 +32,8 @@ enum StreetLife { BUSY, INDOORS, GATHERED }
 @export var sun_color: Color = Color.WHITE
 @export var sun_energy: float = 1.0
 @export var sun_rotation_degrees: Vector3 = Vector3(-45.0, 0.0, 0.0)
+## Светило у горизонта гаснет; ставит AtmosphereManager, когда смешивает вечер с ночью.
+var sun_dim := 1.0
 
 @export_group("Туман")
 @export var fog_enabled: bool = false

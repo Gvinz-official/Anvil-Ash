@@ -5,6 +5,8 @@ extends FocusStation
 signal struck(result: Workpiece.StrikeResult, power: float)
 
 const CHARGE_TIME := 0.7
+## На сколько улучшенный молот сокращает замах за уровень.
+const CHARGE_BONUS := 0.18
 const MIN_POWER := 0.15
 const HOVER_HEIGHT := 0.07
 const RAISE_HEIGHT := 0.11
@@ -39,7 +41,7 @@ func _process(delta: float) -> void:
 	if _player == null:
 		return
 	if _charge >= 0.0:
-		_charge = minf(_charge + delta / CHARGE_TIME, 1.0)
+		_charge = minf(_charge + delta / (CHARGE_TIME * (1.0 - CHARGE_BONUS * GameState.get_upgrade(&"hammer"))), 1.0)
 	_player.set_power(maxf(_charge, 0.0))
 	if not _is_swinging():
 		var raise := HOVER_HEIGHT + RAISE_HEIGHT * maxf(_charge, 0.0)

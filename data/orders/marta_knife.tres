@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="OrderData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="OrderData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/order_data.gd" id="script"]
 [ext_resource type="Resource" path="res://data/recipes/kitchen_knife.tres" id="recipe"]
-[ext_resource type="Resource" path="res://data/atmosphere/day.tres" id="atmosphere"]
 
 [resource]
 script = ExtResource("script")
@@ -12,4 +11,3 @@ note = "Пир на всю деревню, а нож один и тупой."
 recipe = ExtResource("recipe")
 required_quality = 75.0
 reward = 70
-atmosphere = ExtResource("atmosphere")
