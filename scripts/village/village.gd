@@ -15,6 +15,7 @@ const HOUSE_MODELS: Array[PackedScene] = [
 const KNOCK := preload("res://assets/audio/wood_knock.wav")
 const RING_CENTER := Vector3(-1.5, 0, 12)
 const DOOR_TIME := 1.9
+const DOORWAY := 1.7
 const DOOR_ANGLE := -1.75
 ## У Гордея дверь висит набок, пока ему не выкуют петлю.
 const SAGGING_HOUSE := 3
@@ -149,6 +150,17 @@ func open_door(house: int) -> void:
 		_knock.pitch_scale = randf_range(0.75, 0.9)
 		_knock.play()
 	_door_left[house] = DOOR_TIME
+
+
+## В дверях кто-то идёт: домочадцы выходят по одному.
+func is_doorway_busy(house: int, villager: Villager) -> bool:
+	var step := VillageMap.get_point("step_%d" % house)
+	return villagers.any(func(other: Villager) -> bool:
+		return (
+			other != villager and other.visible and other.is_walking()
+			and other.global_position.distance_to(step) < DOORWAY
+		)
+	)
 
 
 func get_home(person: String, fallback: int) -> int:

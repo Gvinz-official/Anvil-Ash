@@ -208,8 +208,12 @@ func _tick_inside(delta: float) -> void:
 	if duty != Duty.ROUTINE:
 		return
 	_left -= delta
-	if _left <= 0.0:
-		_next_stop()
+	if _left > 0.0:
+		return
+	if village.is_doorway_busy(data.house, self):
+		_left = 0.8
+		return
+	_next_stop()
 
 
 func _live(delta: float, in_scene: bool, is_my_line: bool) -> void:
