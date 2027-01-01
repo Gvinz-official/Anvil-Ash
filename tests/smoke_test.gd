@@ -524,7 +524,17 @@ func _test_shop(player: Player, stations: Node) -> void:
 	stations.get_node("ShopCounter").interact(player)
 	var panel: ShopPanel = get_tree().get_first_node_in_group("shop_panel")
 	_check(panel.visible and get_tree().paused, "окно прилавка открыто, игра на паузе")
-	panel.close()
+	var papers := panel._orders.get_children()
+	_check(papers.size() == GameState.board.size(), "на доске по листу на заказ")
+	for paper: OrderPaper in papers:
+		_check(paper.find_children("*", "Button", true, false).size() == 1, "заказ можно взять")
+	for i in ShopPanel.TABS.size():
+		panel._on_tab(i)
+		_check(panel._pages[i].visible, "вкладка %s" % ShopPanel.TABS[i])
+	panel._on_tab(0)
+	(panel._orders.get_child(1).find_children("*", "Button", true, false)[0] as Button).pressed.emit()
+	_check(GameState.active_order == GameState.board[1] and not panel.visible, "лист взят с доски")
+	GameState.active_order = null
 	_check(not get_tree().paused, "игра продолжается")
 
 

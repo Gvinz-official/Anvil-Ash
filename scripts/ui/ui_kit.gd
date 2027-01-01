@@ -5,6 +5,11 @@ extends RefCounted
 const ACCENT := Color(1.0, 0.68, 0.3)
 const MUTED := Color(0.75, 0.68, 0.58)
 const GOOD := Color(0.6, 0.85, 0.45)
+## Чернила для надписей на бумаге.
+const INK := Color(0.19, 0.11, 0.06)
+const INK_MUTED := Color(0.38, 0.25, 0.15)
+const INK_RED := Color(0.55, 0.09, 0.06)
+const INK_GREEN := Color(0.19, 0.31, 0.09)
 ## С этого размера надписи набираются заголовочным шрифтом.
 const HEADING_SIZE := 22
 

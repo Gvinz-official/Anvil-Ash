@@ -1,24 +1,27 @@
 class_name ShopPanel
 extends ModalPanel
-## Окно прилавка: доска заказов, витрина, металл и улучшения, конец дня. Игра на паузе.
+## Окно прилавка: деревянная доска, на ней бумаги с заказами, витрина, металл и улучшения, конец дня. Игра на паузе.
 
 const TABS: Array[String] = ["Заказы", "Витрина", "Металл и мастерская"]
 
+const PAPER_SIZE := Vector2(280, 440)
+## Уже этого листы не делаем: лишние заходят краем друг на друга.
+const MIN_PAPER_WIDTH := 212.0
+const PAPER_GAP := 24.0
+
 var _tab := 0
 
-@onready var _header: Label = $Center/Panel/Margin/Rows/Header
-@onready var _tabs: HBoxContainer = $Center/Panel/Margin/Rows/Tabs
+@onready var _header: Label = $Center/Panel/Rows/Top/Header
+@onready var _tabs: HBoxContainer = $Center/Panel/Rows/Top/Tabs
+@onready var _orders: Control = $Center/Panel/Rows/Pages/Orders
 @onready var _pages: Array[Control] = [
-	$Center/Panel/Margin/Rows/Orders,
-	$Center/Panel/Margin/Rows/Shelf,
-	$Center/Panel/Margin/Rows/Supplies,
+	_orders, $Center/Panel/Rows/Pages/Shelf, $Center/Panel/Rows/Pages/Supplies,
 ]
-@onready var _orders: HBoxContainer = $Center/Panel/Margin/Rows/Orders
-@onready var _batches: GridContainer = $Center/Panel/Margin/Rows/Shelf/Batches
-@onready var _batches_hint: Label = $Center/Panel/Margin/Rows/Shelf/BatchesHint
-@onready var _metals: GridContainer = $Center/Panel/Margin/Rows/Supplies/Metals
-@onready var _upgrades: GridContainer = $Center/Panel/Margin/Rows/Supplies/Upgrades
-@onready var _footer: HBoxContainer = $Center/Panel/Margin/Rows/Footer
+@onready var _batches: GridContainer = $Center/Panel/Rows/Pages/Shelf/Rows/Batches
+@onready var _batches_hint: Label = $Center/Panel/Rows/Pages/Shelf/Rows/BatchesHint
+@onready var _metals: GridContainer = $Center/Panel/Rows/Pages/Supplies/Rows/Metals
+@onready var _upgrades: GridContainer = $Center/Panel/Rows/Pages/Supplies/Rows/Upgrades
+@onready var _footer: HBoxContainer = $Center/Panel/Rows/Footer
 @onready var _paper: AudioStreamPlayer = $Paper
 @onready var _coin: AudioStreamPlayer = $Coin
 
@@ -45,28 +48,22 @@ func _input(event: InputEvent) -> void:
 
 
 func _refresh() -> void:
-	_header.text = "День %d, %s. %s. Репутация: %d" % [
+	_header.text = "День %d, %s   %s   Репутация: %d" % [
 		GameState.day, Clock.get_text(), UIKit.money_text(), GameState.reputation
 	]
 	var chapter := Story.get_chapter()
 	if chapter:
-		_header.text += "   Глава %d из %d: %s" % [Story.index + 1, Story.CHAPTERS.size(), chapter.title]
+		_header.text += "\nГлава %d из %d: %s" % [Story.index + 1, Story.CHAPTERS.size(), chapter.title]
 		if Story.order_done:
 			_header.text += " (продолжение утром)"
 	UIKit.clear(_tabs)
 	for i in TABS.size():
-		var tab := UIKit.button(TABS[i], _on_tab.bind(i))
+		var tab := _make_sign(TABS[i], _on_tab.bind(i))
 		tab.toggle_mode = true
 		tab.set_pressed_no_signal(i == _tab)
-		if i == _tab:
-			tab.add_theme_color_override("font_pressed_color", UIKit.ACCENT)
 		_tabs.add_child(tab)
 		_pages[i].visible = i == _tab
-	UIKit.clear(_orders)
-	for order in GameState.board:
-		_orders.add_child(_make_order_card(order))
-	if GameState.board.is_empty():
-		_orders.add_child(UIKit.label("Все заказы на сегодня выполнены.", 20, UIKit.GOOD))
+	_pin_orders()
 
 	UIKit.clear(_batches)
 	for recipe in GameState.RECIPES:
@@ -83,57 +80,57 @@ func _refresh() -> void:
 		_add_upgrade_row(upgrade)
 
 	UIKit.clear(_footer)
-	_footer.add_child(UIKit.button(
+	_footer.add_child(_make_sign(
 		"Закрыть лавку" if GameState.shop_open else "Открыть лавку", _on_toggle_shop
 	))
-	var end_day := UIKit.button("Закончить день", _on_end_day)
+	var end_day := _make_sign("Закончить день", _on_end_day)
 	end_day.disabled = GameState.shop_open
 	end_day.tooltip_text = "Сначала закройте лавку" if GameState.shop_open else ""
 	_footer.add_child(end_day)
-	_footer.add_child(UIKit.button("К работе", close))
+	_footer.add_child(_make_sign("К работе", close))
 
 
-func _make_order_card(order: OrderData) -> Control:
-	var is_active := order == GameState.active_order
-	var card := PanelContainer.new()
-	card.theme_type_variation = &"Card"
-	card.custom_minimum_size = Vector2(250, 0)
-	var rows := VBoxContainer.new()
-	card.add_child(rows)
-	rows.add_child(UIKit.label(order.recipe.item_name, 24, UIKit.ACCENT))
-	var customer := order.customer_name
-	if order == Story.get_order():
-		customer += ", сюжет"
-	elif Errands.is_errand_order(order):
-		customer += ", поручение"
-	rows.add_child(UIKit.label(customer, 17, UIKit.ACCENT if order == Story.get_order() else UIKit.MUTED))
-	var note := UIKit.label("«%s»" % order.note, 17)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size.y = 68
-	rows.add_child(note)
-	var material := "Материал: %s" % order.recipe.metal_type.display_name.to_lower()
-	if order.recipe.ingots > 1:
-		material += " ×%d" % order.recipe.ingots
-	rows.add_child(UIKit.label(material, 17))
-	rows.add_child(UIKit.label("Качество от %d%%" % order.required_quality, 17))
-	var reward := "Награда %d" % order.reward
-	if order.recipe.is_unique_unsellable:
-		reward = "Не продаётся"
-	rows.add_child(UIKit.label(reward, 20, UIKit.GOOD))
-	var take := UIKit.button("В работе" if is_active else "Взяться", _on_take.bind(order))
-	take.disabled = is_active
-	rows.add_child(take)
-	return card
+func _pin_orders() -> void:
+	UIKit.clear(_orders)
+	var count := GameState.board.size()
+	# Размер доски известен заранее, а контейнеры посчитают свой только к следующему кадру.
+	var board_width := ($Center/Panel as Control).custom_minimum_size.x - 120.0
+	if count == 0:
+		var done := UIKit.label("Все заказы на сегодня выполнены", 26, UIKit.ACCENT)
+		done.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		_orders.add_child(done)
+		return
+	var width := clampf((board_width - PAPER_GAP * (count - 1)) / count, MIN_PAPER_WIDTH, PAPER_SIZE.x)
+	var gap := minf((board_width - width * count) / maxi(count - 1, 1), 70.0)
+	var left := (board_width - width * count - gap * (count - 1)) * 0.5
+	for i in count:
+		var paper := OrderPaper.new()
+		_orders.add_child(paper)
+		paper.setup(GameState.board[i], i, Vector2(width, PAPER_SIZE.y))
+		paper.position = Vector2(left + (width + gap) * i, 4.0 + 7.0 * (i % 2))
+		paper.taken.connect(_on_take)
+
+
+func _make_sign(text: String, on_pressed: Callable) -> Button:
+	var result := UIKit.button(text, on_pressed)
+	result.theme_type_variation = &"Sign"
+	return result
+
+
+func _make_ink_button(text: String, on_pressed: Callable) -> Button:
+	var result := UIKit.button(text, on_pressed)
+	result.theme_type_variation = &"InkButton"
+	return result
 
 
 func _add_batch_row(recipe: CraftRecipe) -> void:
-	_batches.add_child(UIKit.label(recipe.item_name, 18))
-	_batches.add_child(UIKit.label("образец %d%%" % GameState.certified[recipe.id], 17, UIKit.MUTED))
-	_batches.add_child(UIKit.label("по %d монет" % GameState.get_shelf_price(recipe), 17))
+	_batches.add_child(UIKit.label(recipe.item_name, 18, UIKit.INK))
+	_batches.add_child(UIKit.label("образец %d%%" % GameState.certified[recipe.id], 17, UIKit.INK_MUTED))
+	_batches.add_child(UIKit.label("по %d монет" % GameState.get_shelf_price(recipe), 17, UIKit.INK))
 	if GameState.stock.has(recipe.id):
-		_batches.add_child(UIKit.label("на витрине: %d" % GameState.stock[recipe.id], 17, UIKit.GOOD))
+		_batches.add_child(UIKit.label("на витрине: %d" % GameState.stock[recipe.id], 17, UIKit.INK_GREEN))
 		return
-	var buy := UIKit.button(
+	var buy := _make_ink_button(
 		"Партия ×%d за %d" % [GameState.BATCH_SIZE, GameState.get_batch_cost(recipe)],
 		_on_buy.bind(recipe)
 	)
@@ -142,10 +139,10 @@ func _add_batch_row(recipe: CraftRecipe) -> void:
 
 
 func _add_metal_row(metal: MetalData) -> void:
-	_metals.add_child(UIKit.label(metal.display_name, 18))
-	_metals.add_child(UIKit.label("на стеллаже: %d" % GameState.metal.get(metal.id, 0), 17, UIKit.MUTED))
+	_metals.add_child(UIKit.label(metal.display_name, 18, UIKit.INK))
+	_metals.add_child(UIKit.label("на стеллаже: %d" % GameState.metal.get(metal.id, 0), 17, UIKit.INK_MUTED))
 	for count: int in [1, GameState.METAL_PACK]:
-		var buy := UIKit.button(
+		var buy := _make_ink_button(
 			"Купить %d за %d" % [count, GameState.get_metal_cost(metal, count)], _on_buy_metal.bind(metal, count)
 		)
 		buy.disabled = not GameState.can_buy_metal(metal, count)
@@ -154,13 +151,13 @@ func _add_metal_row(metal: MetalData) -> void:
 
 func _add_upgrade_row(upgrade: UpgradeData) -> void:
 	var level := GameState.get_upgrade(upgrade.id)
-	_upgrades.add_child(UIKit.label(upgrade.title, 18))
-	_upgrades.add_child(UIKit.label(upgrade.description, 17, UIKit.MUTED))
-	_upgrades.add_child(UIKit.label("уровень %d из %d" % [level, upgrade.get_max_level()], 17))
+	_upgrades.add_child(UIKit.label(upgrade.title, 18, UIKit.INK))
+	_upgrades.add_child(UIKit.label(upgrade.description, 17, UIKit.INK_MUTED))
+	_upgrades.add_child(UIKit.label("уровень %d из %d" % [level, upgrade.get_max_level()], 17, UIKit.INK))
 	if level >= upgrade.get_max_level():
-		_upgrades.add_child(UIKit.label("лучше не бывает", 17, UIKit.GOOD))
+		_upgrades.add_child(UIKit.label("лучше не бывает", 17, UIKit.INK_GREEN))
 		return
-	var buy := UIKit.button("Улучшить за %d" % upgrade.prices[level], _on_buy_upgrade.bind(upgrade))
+	var buy := _make_ink_button("Улучшить за %d" % upgrade.prices[level], _on_buy_upgrade.bind(upgrade))
 	buy.disabled = not GameState.can_buy_upgrade(upgrade)
 	_upgrades.add_child(buy)
 
