@@ -532,7 +532,7 @@ def wheel(m, pos, r=0.45):
 def sack(m, pos, r=0.28, h=0.46, yaw=0):
     with m.at(pos, (m.rand(6), yaw, m.rand(6))):
         rows = [(0.7, 0), (0.98, 0.1), (1.0, 0.4), (0.85, 0.68), (0.45, 0.84), (0.2, 0.9), (0.32, 1.0)]
-        cloth(m, [(r * k, r * k * 0.85, h * y, 0, max(0.25, 1.6 * (y - 0.4))) for k, y in rows], "linen", 11, 0.07, tint=(0.62, 0.5, 0.34), tones=[0.7, 0.9, 1, 1.05, 1, 0.8, 1.1])
+        cloth(m, [(r * k, r * k * 0.85, h * y, 0, max(0.25, 1.6 * (y - 0.4))) for k, y in rows], "burlap", 11, 0.07, tint=0.9, tones=[0.7, 0.9, 1, 1.05, 1, 0.8, 1.1])
         m.lathe([(r * 0.21, -0.012), (r * 0.26, 0), (r * 0.21, 0.012)], 10, (0, h * 0.9, 0), mat="leather", caps=False)
 
 

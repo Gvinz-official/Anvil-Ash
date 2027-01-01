@@ -25,7 +25,7 @@ SURFACES = {
     "wood": ("wood", 1.1, 0.8), "wood_dark": ("wood", 1.1, 0.8), "wood_light": ("wood", 1.1, 0.7),
     "straw": ("wood", 3.0, 0.8), "stone": ("stone", 1.3, 1.0), "stone_dark": ("stone", 1.3, 1.0),
     "stone_light": ("stone", 1.3, 0.9), "brick": ("stone", 2.4, 1.0), "roof": ("stone", 1.6, 1.0),
-    "plaster": ("plaster", 0.5, 0.9), "iron": ("iron", 2.2, 0.9), "steel": ("steel", 4.5, 0.6), "gold": ("iron", 5.0, 0.5),
+    "plaster": ("plaster", 0.5, 0.9), "crust": ("plaster", 4.0, 0.45), "burlap": ("cloth", 5.0, 1.2), "iron": ("iron", 2.2, 0.9), "steel": ("steel", 4.5, 0.6), "gold": ("iron", 5.0, 0.5),
     "cloth_red": ("cloth", 9.0, 0.9), "cloth_blue": ("cloth", 9.0, 0.9), "linen": ("cloth", 7.0, 1.0), "skin": ("skin", 9.0, 0.5), "leather": ("leather", 7.0, 0.7),
     "dirt": ("ground", 0.6, 1.0), "grass": ("ground", 0.45, 0.8), "grass_dark": ("ground", 0.45, 0.8), "hill": ("ground", 0.12, 0.6),
     "leaf": ("ground", 1.0, 0.7), "leaf_light": ("ground", 1.0, 0.7),
@@ -37,7 +37,7 @@ RELIEF = {"stone": 0.013, "stone_dark": 0.013, "stone_light": 0.011, "brick": 0.
 # Шейдер материала и его особые параметры; остальные остаются обычными StandardMaterial3D.
 SHADERS = {
     **{name: ("metal", {}) for name in ("iron", "steel", "gold")},
-    **{name: ("surface", {}) for name in ("wood", "wood_dark", "wood_light", "straw", "brick", "roof", "plaster")},
+    **{name: ("surface", {}) for name in ("wood", "wood_dark", "wood_light", "straw", "brick", "roof", "plaster", "crust", "burlap")},
     **{name: ("surface", {"puddles": 0.8}) for name in ("stone", "stone_dark", "stone_light")},
     "dirt": ("surface", {"puddles": 1.0}),
     **{name: ("surface", {"meadow": 1.0}) for name in ("grass", "grass_dark", "hill")},

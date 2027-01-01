@@ -15,7 +15,8 @@ from masonry import beam
 from modelkit import Model, TAU, ellipse
 from models_forge import barrel_staves, bucket, crate, planks
 from models_people import BRAID, belt, cloth, head, helmet_shape, limb, sack
-from models_world import bark, blob, fence_post, fence_rail, flower, grass_tuft, leaves, patch, timber
+from models_food import apple, counter_goods, pie
+from models_world import bark, blob, fence_post, fence_rail, flower, grass_tuft, leaves, patch, stepping_stones, timber
 
 BUILDERS = {}
 
@@ -79,13 +80,6 @@ def lamp_post(m, x, z, side):
         m.loft([ellipse(0.15, 0.15, 0.2, 4, phase=math.pi / 4), ellipse(0.03, 0.03, 0.28, 4, phase=math.pi / 4)], "iron")
 
 
-def pie(m, pos, r=0.1):
-    x, y, z = pos
-    m.lathe([(r * 0.8, y), (r, y + 0.03), (r * 0.96, y + 0.045), (r * 0.5, y + 0.06), (0.0, y + 0.064)], 14, (x, 0, z), mat="straw", tint=(1.0, 0.72, 0.45), ring_tints=[0.7, 0.9, 1.25, 1.1, 1.15])
-    for a in (0, 90):
-        m.box((r * 0.9, 0.006, 0.012), (x, y + 0.062, z), "brick", (0, a + 20, 0), bevel=0.002, tint=0.7)
-
-
 def stall(m, x, z):
     """Прилавок Марты: покупатели со стороны -Z."""
     with m.at((x, 0, z)):
@@ -107,21 +101,19 @@ def stall(m, x, z):
             m.sheet(roof, 14, 30, mat)
             with m.flutter(lambda p: (2.27 - p[:, 1]) / 0.19 * 0.55):
                 m.sheet(fringe, 14, 10, mat, 0.92)
-        for px, pz in ((-0.85, -0.12), (-0.6, 0.12), (-0.35, -0.14), (-0.1, 0.1)):
-            pie(m, (px, 0.95, pz))
-        for i in range(5):
-            with m.at((0.35 + (i % 3) * 0.17 + (0.08 if i > 2 else 0), 1.0 + (0.09 if i > 2 else 0), 0.05), (0, 14 + m.rand(12), 0)):
-                m.ball(0.07, (0, 0, 0), "straw", 10, 6, (0.95, 0.7, 2.0), tint=(1.0, 0.7, 0.42), vary=0.06)
-                for k in range(3):
-                    m.box((0.07, 0.006, 0.012), (0, 0.047, -0.06 + k * 0.06), "straw", (0, 24, 0), bevel=0.002, tint=1.2)
-        with m.at((0.95, 0.95, 0.0)):
+        counter_goods(m)
+        with m.at((1.08, 0.95, -0.12)):
             m.lathe([(0.05, 0), (0.09, 0.05), (0.085, 0.14), (0.05, 0.19), (0.062, 0.22)], 12, mat="brick", tint=1.1)
         # Гирлянда лука.
         for k in range(7):
             m.ball(0.036, (-1.03 + (0.02 if k % 2 else -0.02), 2.0 - k * 0.055, -0.5), "straw", 8, 5, (1, 0.9, 1), tint=(1.0, 0.66, 0.4))
     crate(m, (0.55, 0.4, 0.4), (x + 1.65, 0.2, z + 0.1), (0, 12, 0), open_top=True)
-    for i in range(9):
-        m.ball(0.06, (x + 1.47 + (i % 3) * 0.17, 0.38 + 0.03 * (i % 2), z - 0.03 + (i // 3) * 0.12), "cloth_red", 8, 5, tint=(1.2, 0.9, 0.7) if i % 3 else (0.9, 1.4, 0.6))
+    with m.at((x + 1.65, 0, z + 0.1), (0, 12, 0)):
+        for i in range(22):
+            layer = i // 15
+            k = i - 15 * layer
+            px, pz = ((k % 5 - 2) * 0.095, (k // 5 - 1) * 0.105) if layer == 0 else ((k % 4 - 1.5) * 0.1, (k // 4 - 0.5) * 0.11)
+            apple(m, (px + m.rand(0.008), 0.375 + 0.07 * layer + m.rand(0.006), pz + m.rand(0.008)), 0.049)
     sack(m, (x - 1.6, 0, z + 0.25), 0.25, 0.44, 20)
 
 
@@ -143,14 +135,11 @@ def village(name):
         middle, half = road_z(x), 1.45 + 0.16 * math.sin(k * 0.7) + m.rand(0.1)
         rows.append([(x, 0.003 if abs(u) == 1 else 0.024 - 0.015 * (abs(abs(u) - 0.45) < 0.16), middle + u * half) for u in np.linspace(-1, 1, 11)])
     m.loft(rows, "dirt", wrap=False, both=True, vary=0.1)
-    for i, z in enumerate((20.5, 21.1, 21.7)):
-        patch(m, 0.45, (-0.6 + m.rand(0.35), 0, z), "stone", 0.028, 7, 0.14, 1 + m.rand(0.1))
+    stepping_stones(m, [(-0.6 + m.rand(0.35), z) for z in (20.5, 21.1, 21.7)])
     # Тропинки к дверям и к огороду.
     for x0, z0, x1, z1 in ((-7, 24.6, -6.62, 24.9), (4.8, 24.9, 4.8, 27.9), (12.9, 24.6, 13.1, 25.0), (-15.9, 24.5, -16.0, 24.4), (20.0, 24.6, 20.0, 24.9), (7.9, 22.2, 7.4, 21.4)):
         steps = max(1, round(math.hypot(x1 - x0, z1 - z0) / 0.62))
-        for i in range(steps + 1):
-            t = i / steps
-            patch(m, 0.36, (x0 + (x1 - x0) * t + m.rand(0.1), 0, z0 + (z1 - z0) * t), "stone", 0.03, 7, 0.14, 1 + m.rand(0.12))
+        stepping_stones(m, [(x0 + (x1 - x0) * i / steps + m.rand(0.1), z0 + (z1 - z0) * i / steps) for i in range(steps + 1)], 0.3)
     for _ in range(60):
         x = m.rng.uniform(-20, 23)
         s = m.rng.uniform(0.03, 0.08)

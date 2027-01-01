@@ -11,6 +11,7 @@ import numpy as np
 
 from masonry import beam, plaster, rubble, shingles
 from modelkit import Model, TAU, ellipse, vec
+from models_castle import castle
 from models_forge import bucket, crate, hoop, horseshoe, nails, planks, straw_tuft, stump
 from models_people import sack
 
@@ -243,11 +244,58 @@ def ground(m, half, cell, y, mat, center=(0, 0), noise=0.16, step=0.22):
 
 
 def patch(m, r, pos, mat, height=0.02, n=18, wobble=0.12, tint=1.0):
-    """Плоское пятно с неровным краем: утоптанная земля, плита дорожки."""
+    """Плоское пятно с размытым неровным краем: утоптанная земля, зола."""
     x, y, z = pos
-    k = m.rng.uniform(1 - wobble, 1 + wobble, n)
+    n = max(n * 3, 48)
+    a = np.arange(n) / n * TAU
+    k = 1 + sum(wobble * w * np.sin(a * f + m.rng.uniform(0, TAU)) for f, w in ((2, 0.4), (3, 0.5), (5, 0.4), (9, 0.28), (17, 0.16)))
     ring = lambda q, h: ellipse(1, 1, y + h, n) * np.stack([k * r * q, np.ones(n), k * r * q], 1) + vec(x, 0, z)
-    m.loft([ring(1, -0.02), ring(1, height * 0.6), ring(0.94, height), ring(0.5, height)], mat, vary=0.05, ring_tints=[0.8, 1.1, 1.08, 0.95], tint=tint)
+    with m.soft(60):
+        m.loft([ring(1.05, -0.02), ring(1, height * 0.25), ring(0.93, height * 0.8), ring(0.8, height), ring(0.4, height)], mat, vary=0.05, ring_tints=[0.7, 0.86, 0.97, 1.03, 1.0], tint=tint)
+
+
+def slab(m, r, pos, mat="stone", height=0.035, stretch=1.0):
+    """Плита дорожки: скруглённый неровный камень, вросший в землю."""
+    n, corners = 40, int(m.rng.integers(5, 8))
+    a = np.arange(n) / n * TAU
+    # Многоугольник со скруглёнными углами: сглаженный минимум расстояний до сторон.
+    sides = (np.arange(corners) + m.rng.uniform(-0.22, 0.22, corners)) / corners * TAU + m.rng.uniform(0, TAU)
+    reach = m.rng.uniform(0.84, 1.1, corners)
+    gap = np.cos(a[:, None] - sides[None]) / reach
+    k = 1 / (np.sum(np.clip(gap, 0, None) ** 11, 1) ** (1 / 11))
+    k = k / k.mean() * (1 + m.rng.normal(0, 0.008, n))
+    yaw, lean = m.rng.uniform(0, 360), (m.rand(1.3), m.rand(1.3))
+    rows, tones = [], []
+    for q, h, tone in ((1.03, -0.05, 0.5), (1.03, 0.0, 0.6), (1.0, 0.55, 0.85), (0.955, 0.86, 1.08), (0.88, 1.0, 1.04), (0.66, 1.03, 1.0), (0.42, 0.98, 0.97), (0.2, 1.0, 1.0)):
+        bumps = m.rng.normal(0, 0.045, n) * (q < 0.95)
+        bumps = (bumps + np.roll(bumps, 1) + np.roll(bumps, -1)) * 0.6
+        rows.append(np.stack([np.cos(a) * k * r * q * stretch, h * height * (1 if h > 0 else 1 / height * 0.6) + bumps * height, np.sin(a) * k * r * q], 1))
+        tones.append(tone)
+    with m.at(pos, (lean[0], yaw, lean[1])), m.soft(42):
+        m.loft(rows, mat, vary=0.035, ring_tints=tones, tint=1 + m.rand(0.13))
+
+
+def stepping_stones(m, points, r=0.34):
+    """Дорожка: земля, плиты вразбежку, мелкие камни и травинки между ними."""
+    points = [np.array(p, float) for p in points]
+    for p in points:
+        patch(m, r * 1.45, (p[0], 0, p[1]), "dirt", 0.01, 18, 0.16, 0.86 + m.rand(0.05))
+    for i, p in enumerate(points):
+        ahead = points[min(i + 1, len(points) - 1)] - points[max(i - 1, 0)]
+        ahead = ahead / max(np.linalg.norm(ahead), 1e-6)
+        side = vec(-ahead[1], ahead[0])
+        spots = [(p, r * m.rng.uniform(0.84, 1.0))]
+        s = m.rng.choice([-1, 1])
+        spots.append((p + side * s * r * m.rng.uniform(1.15, 1.32) + ahead * m.rand(0.12), r * m.rng.uniform(0.32, 0.5)))
+        for q, size in spots:
+            slab(m, size, (q[0], 0.004, q[1]), ("stone", "stone_light", "stone")[m.rng.integers(3)], 0.03, m.rng.uniform(0.94, 1.12))
+        for _ in range(5):
+            q = p + side * m.rand(r * 1.6) + ahead * m.rand(r)
+            size = m.rng.uniform(0.018, 0.045)
+            m.ball(size, (q[0], size * 0.25, q[1]), "stone", 5, 4, (1.25, 0.7, 1), (0, m.rng.uniform(0, 180), 0), tint=m.rng.uniform(0.7, 1.1))
+        for _ in range(2):
+            q = p + side * m.rng.choice([-1, 1]) * r * m.rng.uniform(1.25, 1.6) + ahead * m.rand(r)
+            grass_tuft(m, q[0], q[1], m.rng.uniform(0.06, 0.13), "grass", 6)
 
 
 # --- Здание ---------------------------------------------------------------
@@ -570,49 +618,6 @@ def fence_rail(m, item):
                     for x, dy in ((x0, a), ((x0 + x1) / 2, (a + b) / 2 - 0.012), (x1, b))], item.mat, tint=1 + m.rand(0.15), vary=0.05)
 
 
-def castle(m, items):
-    tower = [i for i in items if i.name == "Tower"]
-    for t in tower:
-        r, r2, h = t.shape["top_radius"], t.shape["bottom_radius"], t.shape["height"]
-        x, y, z = t.pos
-        n = 14
-        low, high = y - h / 2, y + h / 2
-        rings = [ellipse(a, a, q, n) + vec(x, 0, z) for a, q in ((r2, low), (r, high - 1.0), (r * 1.18, high - 0.6), (r * 1.18, high + 0.1))]
-        m.loft(rings, "stone_dark", vary=0.1, ring_tints=[0.85, 1.05, 1.1, 1.2])
-        for i in range(10):
-            a = (i + 0.5) / 10 * TAU
-            m.box((0.5, 0.6, 0.35), (x + math.cos(a) * r * 1.1, high + 0.38, z + math.sin(a) * r * 1.1), "stone", (0, 90 - math.degrees(a), 0), bevel=0.05)
-        # Окна светятся, стены в редких камнях.
-        for k in range(3):
-            a = -math.pi / 2 + (k - 1) * 0.5
-            q = low + h * (0.45 + 0.17 * k)
-            m.box((0.28, 0.8, 0.12), (x + math.cos(a) * r * 1.03, q, z + math.sin(a) * r * 1.03), "lamp_glow" if k != 1 else "ash", (0, 90 - math.degrees(a), 0), bevel=0)
-        for _ in range(26):
-            a, q = m.rng.uniform(-math.pi, 0), m.rng.uniform(low + h * 0.35, high - 1.2)
-            rr = r2 + (r - r2) * (q - low) / h
-            m.box((0.55, 0.28, 0.14), (x + math.cos(a) * rr, q, z + math.sin(a) * rr), "stone", (0, 90 - math.degrees(a), 0), bevel=0.05, vary=0.15)
-    for s in (i for i in items if i.name == "Spire"):
-        r, h = s.shape["bottom_radius"], s.shape["height"]
-        x, y, z = s.pos
-        for k in range(6):
-            a, b = k / 6, (k + 1) / 6
-            m.lathe([(r * (1 - a) * 1.03, y - h / 2 + h * a - 0.1), (r * (1 - b) + 0.02, y - h / 2 + h * b)], 14, (x, 0, z), mat="roof", vary=0.14, ring_tints=[1.2, 0.9])
-        m.cylinder(0.05, 1.6, (x, y + h / 2 + 0.6, z), mat="iron", n=5)
-        with m.flutter(lambda p: (p[:, 0] - x) / 1.4 * 2.2):
-            m.sheet(lambda u, v: (x + 0.05 + 1.35 * u, y + h / 2 + 1.35 - 0.2 * u - v * (0.6 - 0.43 * u), z + 0.1 * np.sin(u * 6)), 14, 6, "cloth_red")
-    keep = next(i for i in items if i.name == "Keep")
-    x, y, z = keep.pos
-    w, h, d = keep.size
-    m.box(keep.size, keep.pos, "stone_dark", bevel=0.1, vary=0)
-    with m.at((x, y + 1.0, z - d / 2), (0, 180, 0)):
-        m.relief(w, h - 2, 0.6, 1.2, ("stone_dark", "stone", "stone_dark"), 0.1, 0.05, bevel=0.05)
-    for i in range(14):
-        m.box((0.7, 0.8, 0.7), (x - w / 2 + 0.6 + i * (w - 1.2) / 13, y + h / 2 + 0.35, z - d / 2 + 0.35), "stone", bevel=0.06, vary=0.12)
-    for i in range(5):
-        if i != 2:
-            m.box((0.35, 0.9, 0.1), (x - 5.2 + i * 2.6, y + 1.8, z - d / 2 - 0.12), "lamp_glow", bevel=0)
-
-
 @builder
 def yard(name):
     m = Model(name, 223)
@@ -628,8 +633,7 @@ def yard(name):
         far = z > 18 or abs(x) > 11.8 or z < -7.5
         m.part("Trees" if name_ in ("Trunk", "Crown", "Fir") else "Yard")
         if name_ == "Path":
-            r = item.shape["bottom_radius"]
-            patch(m, r, (x, 0, z), item.mat, 0.028, 7, 0.14, 1 + m.rand(0.12))
+            pass  # дорожка кладётся целиком, ниже
         elif name_ == "Post":
             fence_post(m, item)
         elif name_ == "Rail":
@@ -697,8 +701,10 @@ def yard(name):
         elif name_ in ("Hill", "CastleHill"):
             # Холмы лепит landscape/generate.gd.
             continue
+    m.part("Yard")
+    stepping_stones(m, sorted(((i.pos[0], i.pos[2]) for i in items if i.name == "Path"), key=lambda p: p[1]))
     m.part("Castle")
-    castle(m, items)
+    castle(m)
     m.part("Yard")
     _yard_life(m)
     # Трава, цветы и камешки гуще у забора и стен, дорожку не трогают.

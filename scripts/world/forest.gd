@@ -15,6 +15,9 @@ extends MultiMeshInstance3D
 ## Деревья стоят на рельефе Landscape, а не на эллипсоидах.
 @export var on_landscape := false
 
+## Вырубка (x, z): здесь остаётся только редкая молодая поросль, чтобы не заслонять замок.
+@export var glade := Rect2()
+
 const VILLAGE := Rect2(-31, -13, 62, 50)
 
 
@@ -47,6 +50,10 @@ func _ready() -> void:
 				continue
 			placed += 1
 			var size := rng.randf_range(0.65, 1.25)
+			if glade.has_point(at):
+				if rng.randf() > 0.3:
+					continue
+				size *= 0.33
 			var turn := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(size, size * rng.randf_range(0.85, 1.2), size))
 			spots.append(Transform3D(turn, Vector3(at.x, y - 0.45, at.y)))
 	# Перемешиваем: на слабом качестве лес редеет равномерно.
