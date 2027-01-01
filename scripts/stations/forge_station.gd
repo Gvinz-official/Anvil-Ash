@@ -14,7 +14,8 @@ var _time := 0.0
 var _squeeze := 0.0
 
 @onready var _light: OmniLight3D = $FireLight
-@onready var _coals: ShaderMaterial = ($Coals as MeshInstance3D).mesh.surface_get_material(0)
+## Общий материал всех углей.
+@export var _coals: ShaderMaterial
 @onready var _haze: ShaderMaterial = ($Haze as MeshInstance3D).mesh.surface_get_material(0)
 @onready var _flames: GPUParticles3D = $Flames
 @onready var _burn_sparks: GPUParticles3D = $BurnSparks
@@ -25,6 +26,8 @@ var _squeeze := 0.0
 
 
 func _ready() -> void:
+	for mesh: MeshInstance3D in $Coals.find_children("*", "MeshInstance3D", true, false):
+		mesh.material_override = _coals
 	Graphics.changed.connect(_apply_quality)
 	_apply_quality()
 
@@ -54,6 +57,7 @@ func advance(delta: float) -> void:
 	# Угли чуть темнее реального жара, чтобы на них читался цвет заготовки.
 	_coals.set_shader_parameter("heat_color", HeatScale.get_color(lerpf(690.0, 1060.0, heat)))
 	_coals.set_shader_parameter("energy", lerpf(0.6, 0.42, heat))
+	_coals.set_shader_parameter("heat", heat)
 	_haze.set_shader_parameter("strength", lerpf(0.35, 1.0, heat))
 	_flames.amount_ratio = lerpf(0.35, 1.0, heat)
 	_animate_bellows(delta)

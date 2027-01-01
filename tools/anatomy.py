@@ -57,7 +57,7 @@ def face_field(nose=1.0, width=1.0, jaw=1.0, chin=1.0, cheek=0.0, age=0.0, seed=
         brow = 0.0115
         f = smin(f, capsule(q, (0.012, 1.6655, 0.0985), (0.068, 1.667, 0.074), brow, brow * 0.8), 0.018)
         f = carve(f, ellipsoid(q, (0.041, 1.639, 0.114), (0.028, 0.0155, 0.021)), 0.014)
-        f = carve(f, ellipsoid(q, (0.073 * width, 1.567, 0.074), (0.019, 0.026, 0.012)), 0.02 + 0.012 * hollow) if hollow > 0.2 else f
+        f = carve(f, ellipsoid(q, (0.073 * width + 0.011 * (1 - min(hollow, 1)), 1.567, 0.074), (0.019, 0.026, 0.012)), 0.02 + 0.012 * hollow) if hollow > 0.2 else f
         # Нос: спинка, кончик, крылья, ноздри.
         out = 0.008 * (nose - 1)
         f = smin(f, capsule(q, (0, 1.658, 0.0985), (0, 1.609, 0.126 + out), 0.0085, 0.0112), 0.012)

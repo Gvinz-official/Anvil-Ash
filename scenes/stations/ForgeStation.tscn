@@ -6,6 +6,7 @@
 [ext_resource type="AudioStream" path="res://assets/audio/loop_fire.wav" id="fire"]
 [ext_resource type="PackedScene" path="res://scenes/models/ForgeModel.tscn" id="model"]
 
+[ext_resource type="PackedScene" path="res://assets/models/forge_coals.glb" id="coal_model"]
 [ext_resource type="Shader" path="res://assets/shaders/coals.gdshader" id="coals"]
 [ext_resource type="Shader" path="res://assets/shaders/flame.gdshader" id="flame"]
 [ext_resource type="Shader" path="res://assets/shaders/heat_haze.gdshader" id="haze"]
@@ -22,12 +23,6 @@ size = Vector3(1.6, 1.0, 1.2)
 
 [sub_resource type="ShaderMaterial" id="coal_mat"]
 shader = ExtResource("coals")
-
-[sub_resource type="BoxMesh" id="coal_mesh"]
-material = SubResource("coal_mat")
-size = Vector3(1.1, 0.06, 0.7)
-subdivide_width = 56
-subdivide_depth = 38
 
 [sub_resource type="ShaderMaterial" id="flame_mat"]
 shader = ExtResource("flame")
@@ -93,6 +88,7 @@ size = Vector3(1.5, 1.05, 0.2)
 collision_layer = 3
 script = ExtResource("script")
 station_name = "Горн"
+_coals = SubResource("coal_mat")
 
 [node name="Model" parent="." instance=ExtResource("model")]
 
@@ -112,9 +108,7 @@ omni_attenuation = 0.8
 light_size = 0.25
 shadow_enabled = true
 
-[node name="Coals" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.02, 0)
-mesh = SubResource("coal_mesh")
+[node name="Coals" parent="." instance=ExtResource("coal_model")]
 
 [node name="Flames" type="GPUParticles3D" parent="."]
 cast_shadow = 0

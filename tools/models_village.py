@@ -342,7 +342,7 @@ def hat_guard_new(name):
 @builder
 def hair_bearded(name):
     m = Model(name, 349)
-    head(m, "brick", 0.95, beard="short", brow=1.15)
+    head(m, "brick", 0.95, beard="short", brow=1.15, look=dict(cheek=0.0))
     return m
 
 

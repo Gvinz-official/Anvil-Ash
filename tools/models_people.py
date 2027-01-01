@@ -113,15 +113,19 @@ def hat_straw(name):
     n = 60
     with m.bone(rig.rigid("Head")):
         ring = lambda r, y, wave=0.0: ellipse(r, r, y, n) + np.stack([np.zeros(n), wave * np.cos(np.arange(n) / n * TAU * 3 + 1), np.zeros(n)], 1)
-        m.loft([ring(0.118, 1.745), ring(0.2, 1.738, 0.006), ring(0.3, 1.742, 0.014), ring(0.305, 1.752, 0.014), ring(0.2, 1.758, 0.006), ring(0.128, 1.768)], "straw",
-               caps=False, vary=0.14, ring_tints=[0.7, 0.75, 0.8, 1.2, 1.05, 0.9])
-        m.loft([ring(0.128, 1.768), ring(0.132, 1.8), ring(0.122, 1.86), ring(0.1, 1.89), ring(0.05, 1.9)], "straw", vary=0.14, ring_tints=[0.85, 1, 1.05, 1.2, 1.1])
-        m.loft([ring(0.132, 1.772), ring(0.137, 1.776), ring(0.137, 1.8), ring(0.13, 1.804)], "cloth_red", caps=False)
-        for i in range(12):
-            a = i / 12 * TAU + 0.1
-            m.tube([(math.cos(a) * 0.29, 1.75 + 0.014 * math.cos(a * 3 + 1), math.sin(a) * 0.29), (math.cos(a) * 0.33, 1.742 + m.rand(0.015), math.sin(a + 0.05) * 0.33)], [0.005, 0.002], "straw", 3)
-        m.tube([(0.12, 1.79, 0.06), (0.15, 1.86, 0.06), (0.16, 1.95, 0.02)], [0.004, 0.005, 0.002], "leaf", 4)
-    head(m, "stone_light", 1.15, beard="full", covered=True, age=0.8)
+        # Посажена на голову: овал по черепу, чуть сдвинута на затылок; изнутри налобная лента.
+        seat = lambda p: p * [0.93, 1, 1.02] + [0, -0.05, -0.014] + np.stack([0 * p[:, 0], 0.07 * p[:, 2], 0 * p[:, 0]], 1)
+        with m.warp(seat):
+            m.loft([ring(0.118, 1.745), ring(0.2, 1.738, 0.006), ring(0.3, 1.742, 0.014), ring(0.305, 1.752, 0.014), ring(0.2, 1.758, 0.006), ring(0.128, 1.768)], "straw",
+                   caps=False, vary=0.14, ring_tints=[0.7, 0.75, 0.8, 1.2, 1.05, 0.9])
+            m.loft([ring(0.128, 1.768), ring(0.132, 1.8), ring(0.122, 1.86), ring(0.1, 1.89), ring(0.05, 1.9)], "straw", vary=0.14, ring_tints=[0.85, 1, 1.05, 1.2, 1.1])
+            m.loft([ring(0.132, 1.772), ring(0.137, 1.776), ring(0.137, 1.8), ring(0.13, 1.804)], "cloth_red", caps=False)
+            for i in range(12):
+                a = i / 12 * TAU + 0.1
+                m.tube([(math.cos(a) * 0.29, 1.75 + 0.014 * math.cos(a * 3 + 1), math.sin(a) * 0.29), (math.cos(a) * 0.33, 1.742 + m.rand(0.015), math.sin(a + 0.05) * 0.33)], [0.005, 0.002], "straw", 3)
+            padding(m, 1.755, "leather", 0.122, 0.122)
+            m.tube([(0.12, 1.79, 0.06), (0.15, 1.86, 0.06), (0.16, 1.95, 0.02)], [0.004, 0.005, 0.002], "leaf", 4)
+    head(m, "stone_light", 1.15, beard="full", covered=True, age=0.8, look=dict(cheek=-0.4))
     return m
 
 
@@ -162,6 +166,13 @@ def hat_shawl(name):
     return m
 
 
+def padding(m, y, mat, rx, rz, z=0.0):
+    """Подкладка убора: закрывает щель между краем и головой."""
+    n = 48
+    m.loft([ellipse(rx, rz, y + 0.012, n, (0, z)), ellipse(rx, rz, y, n, (0, z)), ellipse(0.1, 0.113, y + 0.004, n, (0, -0.012)), ellipse(0.088, 0.1, y + 0.03, n, (0, -0.012))],
+           mat, caps=False, both=True, ring_tints=[0.7, 0.8, 0.65, 0.4])
+
+
 def helmet_shape(m, y=1.7, band="iron", spike=True, mail=True):
     """Клёпаный шлем с наносником и кольчужной бармицей."""
     with m.bone(rig.drape):
@@ -186,6 +197,7 @@ def _helmet_shape(m, y, band, spike, mail):
         a = i / 16 * TAU + 0.2
         with m.at((0, 0, -0.006), (0, 90 - math.degrees(a), 0)):
             m.rivets([(0, y, 0.15)], 0.0065, "steel", "z", 1.2)
+    padding(m, y - 0.018, "leather", 0.131, 0.131, -0.006)
     m.lathe([(0.026, y + 0.166), (0.03, y + 0.172), (0.016, y + 0.184)] + ([(0.01, y + 0.21), (0.0, y + 0.245)] if spike else [(0.012, y + 0.196), (0.0, y + 0.2)]), 8, (0, 0, -0.006), mat=band, tint=1.25)
     m.extrude([(-0.02, 0.02), (-0.012, -0.03), (-0.019, -0.095), (0, -0.112), (0.019, -0.095), (0.012, -0.03), (0.02, 0.02)], 0.01, "steel", 0.003, (0, y, 0.146), (-3, 0, 0), tint=1.1)
     if mail:

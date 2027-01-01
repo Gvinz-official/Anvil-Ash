@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 
-from modelkit import Model, TAU, ellipse, vec
+from modelkit import Model, TAU, ellipse, euler, vec
 
 BUILDERS = {}
 
@@ -360,6 +360,64 @@ def forge(name):
         m.box((0.2, 0.9, 0.2), (x, 1.45, 0.42), "ash", bevel=0)
     m.box((0.8, 4.4, 0.8), (0, 4.1, 0), "ash", bevel=0)
     return m
+
+
+def _coal_height(x, z):
+    """Груда: ложбина под заготовку посередине, валики по сторонам, к камням угли осыпаются."""
+    side = np.clip((np.abs(z) - 0.06) / 0.11, 0, 1)
+    rim = np.minimum((0.57 - np.abs(x)) / 0.13, (0.385 - np.abs(z)) / 0.1).clip(0, 1)
+    ends = np.clip((np.abs(x) - 0.3) / 0.14, 0, 1)
+    bumps = 0.012 * np.sin(x * 17 + 2 * np.sin(z * 13)) * np.sin(z * 21 + 1.5)
+    return 0.99 + 0.038 * rim + 0.045 * np.maximum(side, ends) ** 1.5 * rim + bumps * rim
+
+
+@builder
+def forge_coals(name):
+    """Отдельные куски угля. В развёртке лежит не текстура, а номер куска и высота точки на нём — для coals.gdshader."""
+    m = Model(name, 9)
+    # Жар под кусками: сплошное дно, видное только в щелях.
+    u, w = np.meshgrid(np.linspace(-0.575, 0.575, 47), np.linspace(-0.385, 0.385, 31))
+    p = np.stack([u, np.maximum(_coal_height(u, w) - 0.042, 0.982), w], -1)
+    quad = np.concatenate([np.stack([p[:-1, :-1], p[1:, 1:], p[:-1, 1:]], 2), np.stack([p[:-1, :-1], p[1:, :-1], p[1:, 1:]], 2)]).reshape(-1, 3, 3)
+    m.add(quad, "ash", closed=False, uv=np.full((len(quad), 3, 2), (0.5, 0.0)))
+    ball = _round_cube(4)
+    for step, sink, low, high in ((0.043, 0.014, 0.029, 0.038), (0.058, -0.002, 0.021, 0.042)):
+        for x0 in np.arange(-0.54, 0.541, step):
+            for z0 in np.arange(-0.35, 0.351, step):
+                x, z = x0 + m.rand(step * 0.42), z0 + m.rand(step * 0.42)
+                if sink < 0 and (m.rng.random() < 0.18 or (abs(z) < 0.055 and abs(x) < 0.34)):
+                    continue
+                size = m.rng.uniform(low, high)
+                # Сколы: несколько плоскостей срезают ком.
+                q = ball.copy()
+                for _ in range(9):
+                    d = m.rng.normal(size=3)
+                    d /= np.linalg.norm(d)
+                    over = np.maximum(q @ d - m.rng.uniform(0.52, 0.86), 0)
+                    q = q - over[..., None] * d
+                q = q * (m.rng.uniform(0.85, 1.25), m.rng.uniform(0.62, 0.9), m.rng.uniform(0.8, 1.15))
+                turn = euler(*m.rng.uniform(0, 360, 3))
+                q = q @ turn.T * size
+                top = (q[..., 1] - q[..., 1].min()) / np.ptp(q[..., 1])
+                uv = np.stack([np.full(top.shape, m.rng.random()), top], -1)
+                m.add(q + vec(x, _coal_height(x, z) - sink, z), "ash", uv=uv)
+    return m
+
+
+def _round_cube(n):
+    """Шар из граней куба: треугольники почти одинаковые."""
+    t = np.linspace(-1, 1, n + 1)
+    u, v = np.meshgrid(t, t)
+    faces = []
+    for axis in range(3):
+        for s in (-1, 1):
+            p = np.insert(np.stack([u, v], -1), axis, s, -1)
+            quad = np.concatenate([np.stack([p[:-1, :-1], p[:-1, 1:], p[1:, 1:]], 2), np.stack([p[:-1, :-1], p[1:, 1:], p[1:, :-1]], 2)]).reshape(-1, 3, 3)
+            out = np.einsum("ij,ij->i", np.cross(quad[:, 1] - quad[:, 0], quad[:, 2] - quad[:, 0]), quad.mean(1))
+            quad[out < 0] = quad[out < 0][:, ::-1]
+            faces.append(quad)
+    p = np.concatenate(faces)
+    return p / np.linalg.norm(p, axis=-1, keepdims=True)
 
 
 def teardrop(length, width, n=16, tail=0.05):
