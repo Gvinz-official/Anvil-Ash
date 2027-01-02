@@ -29,7 +29,7 @@ func setup(order: OrderData, index: int, paper_size: Vector2) -> void:
 	_add_picture(SHEETS[index % SHEETS.size()], Vector2.ZERO, size)
 	_add_picture(NAIL, pivot_offset - Vector2(18, 18), Vector2(36, 36))
 	_add_text(order)
-	if order == Story.get_order():
+	if order == Story.get_order() or Renown.is_special(order):
 		_add_picture(SEAL, Vector2(size.x - 92, size.y - 176), Vector2(64, 64))
 	mouse_entered.connect(_lean.bind(0.0, HOVER_SCALE, 1))
 	mouse_exited.connect(_lean.bind(_tilt, 1.0, 0))
@@ -50,6 +50,10 @@ func _add_text(order: OrderData) -> void:
 		customer += ", сюжет"
 	elif Errands.is_errand_order(order):
 		customer += ", поручение"
+	elif order.id == Renown.FAIR_ID:
+		customer += ", ярмарка"
+	elif Renown.is_special(order):
+		customer += ", большой заказ"
 	rows.add_child(_wrapped(customer, 18, UIKit.INK_RED if is_story else UIKit.INK_MUTED))
 	var note := _wrapped("«%s»" % order.get_note(), 20 if size.x > 240.0 else 17, UIKit.INK)
 	note.size_flags_vertical = SIZE_EXPAND_FILL
@@ -60,11 +64,15 @@ func _add_text(order: OrderData) -> void:
 	if order.recipe.ingots > 1:
 		material += " ×%d" % order.recipe.ingots
 	rows.add_child(UIKit.label(material, 18, UIKit.INK_MUTED))
+	if order.wish:
+		rows.add_child(_wrapped("Просит: %s, +%d%%" % [Design.get_wish_text(order.recipe, order.wish), GameState.WISH_RATE * 100.0], 17, UIKit.INK_RED))
 	rows.add_child(UIKit.label("Качество от %d%%" % order.required_quality, 18, UIKit.INK_MUTED))
 	if order.days > 0:
 		rows.add_child(UIKit.label("Срок: %s" % order.get_deadline_text(), 18, UIKit.INK_MUTED))
 	var reward := "%d монет" % order.reward
-	if order.is_on_time():
+	if order.id == Renown.FAIR_ID:
+		reward = "До %d монет" % order.reward
+	elif order.is_on_time():
 		reward += ", в срок +%d" % roundi(order.reward * GameState.RUSH_RATE)
 	if order.recipe.is_unique_unsellable:
 		reward = "Не продаётся"

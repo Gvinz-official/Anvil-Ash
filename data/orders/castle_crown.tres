@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="OrderData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/order_data.gd" id="script"]
+[ext_resource type="Resource" path="res://data/recipes/crown.tres" id="recipe"]
+
+[resource]
+script = ExtResource("script")
+id = &"castle_crown"
+customer_name = "Гонец из замка"
+note = "Старый венец переплавили на стрелы. Князю нужен новый, и выбрали вас."
+recipe = ExtResource("recipe")
+required_quality = 85.0
+reward = 1500

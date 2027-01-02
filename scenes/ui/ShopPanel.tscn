@@ -189,18 +189,18 @@ theme_override_constants/h_separation = 26
 theme_override_constants/v_separation = 5
 columns = 5
 
-[node name="UpgradesTitle" type="Label" parent="Center/Panel/Rows/Pages/Supplies/Rows"]
+[node name="OresTitle" type="Label" parent="Center/Panel/Rows/Pages/Supplies/Rows"]
 layout_mode = 2
 theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 24
 theme_override_colors/font_color = Color(0.19, 0.11, 0.06, 1)
-text = "Улучшения кузницы"
+text = "Руда для плавильни во дворе"
 
-[node name="Upgrades" type="GridContainer" parent="Center/Panel/Rows/Pages/Supplies/Rows"]
+[node name="Ores" type="GridContainer" parent="Center/Panel/Rows/Pages/Supplies/Rows"]
 layout_mode = 2
-theme_override_constants/h_separation = 36
+theme_override_constants/h_separation = 26
 theme_override_constants/v_separation = 5
-columns = 4
+columns = 5
 
 [node name="Nails" type="Control" parent="Center/Panel/Rows/Pages/Supplies"]
 layout_mode = 2
@@ -249,6 +249,103 @@ texture = ExtResource("nail")
 expand_mode = 1
 
 [node name="Nail3" type="TextureRect" parent="Center/Panel/Rows/Pages/Supplies/Nails"]
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -2.0
+offset_top = -8.0
+offset_right = 34.0
+offset_bottom = 28.0
+mouse_filter = 2
+texture = ExtResource("nail")
+expand_mode = 1
+
+[node name="Workshop" type="PanelContainer" parent="Center/Panel/Rows/Pages"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_styles/panel = SubResource("sheet")
+
+[node name="Rows" type="VBoxContainer" parent="Center/Panel/Rows/Pages/Workshop"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="UpTitle" type="Label" parent="Center/Panel/Rows/Pages/Workshop/Rows"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.19, 0.11, 0.06, 1)
+text = "Улучшения кузницы"
+
+[node name="Upgrades" type="GridContainer" parent="Center/Panel/Rows/Pages/Workshop/Rows"]
+layout_mode = 2
+theme_override_constants/h_separation = 36
+theme_override_constants/v_separation = 5
+columns = 4
+
+[node name="ExpansionsTitle" type="Label" parent="Center/Panel/Rows/Pages/Workshop/Rows"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.19, 0.11, 0.06, 1)
+text = "Пристройки"
+
+[node name="Expansions" type="GridContainer" parent="Center/Panel/Rows/Pages/Workshop/Rows"]
+layout_mode = 2
+theme_override_constants/h_separation = 36
+theme_override_constants/v_separation = 5
+columns = 4
+
+[node name="Nails" type="Control" parent="Center/Panel/Rows/Pages/Workshop"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Nail0" type="TextureRect" parent="Center/Panel/Rows/Pages/Workshop/Nails"]
+layout_mode = 1
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = -34.0
+offset_top = -28.0
+offset_right = 2.0
+offset_bottom = 8.0
+mouse_filter = 2
+texture = ExtResource("nail")
+expand_mode = 1
+
+[node name="Nail1" type="TextureRect" parent="Center/Panel/Rows/Pages/Workshop/Nails"]
+layout_mode = 1
+anchor_left = 1.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 0.0
+offset_left = -2.0
+offset_top = -28.0
+offset_right = 34.0
+offset_bottom = 8.0
+mouse_filter = 2
+texture = ExtResource("nail")
+expand_mode = 1
+
+[node name="Nail2" type="TextureRect" parent="Center/Panel/Rows/Pages/Workshop/Nails"]
+layout_mode = 1
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 0.0
+anchor_bottom = 1.0
+offset_left = -34.0
+offset_top = -8.0
+offset_right = 2.0
+offset_bottom = 28.0
+mouse_filter = 2
+texture = ExtResource("nail")
+expand_mode = 1
+
+[node name="Nail3" type="TextureRect" parent="Center/Panel/Rows/Pages/Workshop/Nails"]
 layout_mode = 1
 anchor_left = 1.0
 anchor_top = 1.0

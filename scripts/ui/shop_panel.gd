@@ -2,7 +2,7 @@ class_name ShopPanel
 extends ModalPanel
 ## Окно прилавка: деревянная доска, на ней бумаги с заказами, витрина, металл и улучшения. Игра на паузе.
 
-const TABS: Array[String] = ["Заказы", "Витрина", "Металл и мастерская"]
+const TABS: Array[String] = ["Заказы", "Витрина", "Металл и руда", "Мастерская"]
 
 const PAPER_SIZE := Vector2(280, 440)
 ## Уже этого листы не делаем: лишние заходят краем друг на друга.
@@ -16,11 +16,14 @@ var _tab := 0
 @onready var _orders: Control = $Center/Panel/Rows/Pages/Orders
 @onready var _pages: Array[Control] = [
 	_orders, $Center/Panel/Rows/Pages/Shelf, $Center/Panel/Rows/Pages/Supplies,
+	$Center/Panel/Rows/Pages/Workshop,
 ]
 @onready var _batches: GridContainer = $Center/Panel/Rows/Pages/Shelf/Rows/Batches
 @onready var _batches_hint: Label = $Center/Panel/Rows/Pages/Shelf/Rows/BatchesHint
 @onready var _metals: GridContainer = $Center/Panel/Rows/Pages/Supplies/Rows/Metals
-@onready var _upgrades: GridContainer = $Center/Panel/Rows/Pages/Supplies/Rows/Upgrades
+@onready var _ores: GridContainer = $Center/Panel/Rows/Pages/Supplies/Rows/Ores
+@onready var _upgrades: GridContainer = $Center/Panel/Rows/Pages/Workshop/Rows/Upgrades
+@onready var _expansions: GridContainer = $Center/Panel/Rows/Pages/Workshop/Rows/Expansions
 @onready var _footer: HBoxContainer = $Center/Panel/Rows/Footer
 @onready var _paper: AudioStreamPlayer = $Paper
 @onready var _coin: AudioStreamPlayer = $Coin
@@ -42,7 +45,7 @@ func close() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if visible and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact")):
+	if visible and (event.is_action_pressed("ui_cancel") or event is InputEventKey and event.is_action_pressed("interact")):
 		get_viewport().set_input_as_handled()
 		close()
 
@@ -77,7 +80,13 @@ func _refresh() -> void:
 		_add_metal_row(metal)
 	UIKit.clear(_upgrades)
 	for upgrade in GameState.UPGRADES:
-		_add_upgrade_row(upgrade)
+		_add_upgrade_row(upgrade, _upgrades)
+	UIKit.clear(_expansions)
+	for upgrade in GameState.EXPANSIONS:
+		_add_upgrade_row(upgrade, _expansions)
+	UIKit.clear(_ores)
+	for ore in GameState.ORES:
+		_add_ore_row(ore)
 
 	UIKit.clear(_footer)
 	_footer.add_child(_make_sign(
@@ -129,7 +138,7 @@ func _add_batch_row(recipe: CraftRecipe) -> void:
 	if GameState.jobs.has(recipe.id):
 		_batches.add_child(UIKit.label("Савва куёт, будет утром", 17, UIKit.INK_MUTED))
 		return
-	if GameState.jobs.size() >= GameState.MAX_JOBS:
+	if GameState.jobs.size() >= GameState.get_max_jobs():
 		_batches.add_child(UIKit.label("у Саввы полны руки", 17, UIKit.INK_MUTED))
 		return
 	var buy := _make_ink_button(
@@ -152,17 +161,34 @@ func _add_metal_row(metal: MetalData) -> void:
 		_metals.add_child(buy)
 
 
-func _add_upgrade_row(upgrade: UpgradeData) -> void:
+func _add_ore_row(ore: OreData) -> void:
+	_ores.add_child(UIKit.label(ore.display_name, 18, UIKit.INK))
+	_ores.add_child(UIKit.label(ore.note, 17, UIKit.INK_MUTED))
+	_ores.add_child(UIKit.label("есть: %d" % GameState.ore.get(ore.id, 0), 17, UIKit.INK))
+	for count: int in [1, SmelterStation.BATCH]:
+		var buy := _make_ink_button("%d шт. за %d" % [count, ore.price * count], _on_buy_ore.bind(ore, count))
+		buy.disabled = GameState.money < ore.price * count
+		_ores.add_child(buy)
+
+
+func _on_buy_ore(ore: OreData, count: int) -> void:
+	GameState.buy_ore(ore, count)
+	_coin.play()
+	_refresh()
+
+
+func _add_upgrade_row(upgrade: UpgradeData, grid: GridContainer) -> void:
 	var level := GameState.get_upgrade(upgrade.id)
-	_upgrades.add_child(UIKit.label(upgrade.title, 18, UIKit.INK))
-	_upgrades.add_child(UIKit.label(upgrade.description, 17, UIKit.INK_MUTED))
-	_upgrades.add_child(UIKit.label("уровень %d из %d" % [level, upgrade.get_max_level()], 17, UIKit.INK))
+	var is_single := upgrade.get_max_level() == 1
+	grid.add_child(UIKit.label(upgrade.title, 18, UIKit.INK))
+	grid.add_child(UIKit.label(upgrade.description, 17, UIKit.INK_MUTED))
+	grid.add_child(UIKit.label("" if is_single else "уровень %d из %d" % [level, upgrade.get_max_level()], 17, UIKit.INK))
 	if level >= upgrade.get_max_level():
-		_upgrades.add_child(UIKit.label("лучше не бывает", 17, UIKit.INK_GREEN))
+		grid.add_child(UIKit.label("построено" if is_single else "лучше не бывает", 17, UIKit.INK_GREEN))
 		return
-	var buy := _make_ink_button("Улучшить за %d" % upgrade.prices[level], _on_buy_upgrade.bind(upgrade))
+	var buy := _make_ink_button(("Построить за %d" if is_single else "Улучшить за %d") % upgrade.prices[level], _on_buy_upgrade.bind(upgrade))
 	buy.disabled = not GameState.can_buy_upgrade(upgrade)
-	_upgrades.add_child(buy)
+	grid.add_child(buy)
 
 
 func _on_tab(index: int) -> void:

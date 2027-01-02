@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MetalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/metal_data.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+id = &"silver"
+display_name = "Серебро"
+price = 32
+note = "для колец и браслетов; дешевле выплавить самому"
+is_hardenable = false
+base_color = Color(0.82, 0.82, 0.85, 1)
+optimal_temp_min = 550.0
+optimal_temp_max = 760.0
+max_temp = 860.0
+melting_temp = 962.0

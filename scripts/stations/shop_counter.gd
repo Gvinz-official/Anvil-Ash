@@ -52,13 +52,18 @@ func _deliver(player: Player) -> void:
 		return
 	var item := player.release()
 	var quality := item.get_quality()
+	if Renown.is_special(order):
+		item.queue_free()
+		_coin.play()
+		GameState.complete_special(quality, item)
+		return
 	if order == Story.get_order():
 		item.queue_free()
-		var payment := GameState.complete_order(quality)
+		var payment := GameState.complete_order(quality, item)
 		_coin.play()
 		_message = "%s: заказ принят. Качество %d%%, +%d монет" % [order.customer_name, quality, payment]
 		return
-	_lay_out(item, GameState.hand_over(quality))
+	_lay_out(item, GameState.hand_over(quality, item))
 	_message = "Качество %d%%. %s" % [quality, _get_waiting_text()]
 
 
@@ -100,14 +105,14 @@ func _get_refusal(item: Workpiece, order: OrderData) -> String:
 	if item.recipe != order.recipe:
 		return "Заказ другой: %s" % order.recipe.item_name
 	if not item.is_tested:
-		return "Сначала проверьте изделие на тест-стенде"
+		return "Украшение ещё не закончено: %s" % item.get_status() if item.recipe.is_jewelry() else "Сначала проверьте изделие на тест-стенде"
 	if item.get_quality() < order.required_quality:
 		return "Не приняли: качество %d%%, нужно %d%%" % [item.get_quality(), order.required_quality]
 	if order == Story.get_order():
 		var visitor: Visitor = get_tree().get_first_node_in_group("visitor")
 		if visitor and not visitor.is_here():
 			return "%s уже дома. Отдадите утром" % order.customer_name
-	elif GameState.pickups.size() >= GameState.MAX_PICKUPS:
+	elif not Renown.is_special(order) and GameState.pickups.size() >= GameState.MAX_PICKUPS:
 		return "Прилавок занят: подождите, пока заберут готовое"
 	return ""
 

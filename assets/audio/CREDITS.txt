@@ -1,0 +1,8 @@
+Записанные звуки: CC0 1.0 (общественное достояние), https://creativecommons.org/publicdomain/zero/1.0/
+Взяты из сборника game-sound-effects 0.2.6 (npm), обработаны: обрезаны, сведены, выровнены по громкости.
+
+Kenney (kenney.nl): hammer_hot_*, anvil_ring, hammer_cold, test_ring, hit_armor, metal_click, wood_knock, crack, paper, coin,
+  step_*, step_ground_*, pick_hit
+Авторы OpenGameArt (opengameart.org): hammer_hot_*, anvil_ring, crack, whoosh, hiss, loop_fire, thunder, pour
+
+Остальные звуки и голоса синтезирует tools/generate_audio.py.

@@ -41,7 +41,16 @@ def thump(f, decay, d):
     return np.sin(2 * np.pi * f * x * np.exp(-x * 6)) * np.exp(-x * decay)
 
 
+# Эти звуки записаны вживую (assets/audio/CREDITS.txt), скрипт их не трогает.
+RECORDED = {
+    "hammer_hot_1", "hammer_hot_2", "hammer_hot_3", "anvil_ring", "hammer_cold", "test_ring", "hit_armor", "metal_click", "wood_knock", "crack",
+    "paper", "coin", "whoosh", "hiss", "loop_fire", "thunder", "step_1", "step_2", "step_3",
+}
+
+
 def save(name, y, peak=0.85):
+    if name in RECORDED:
+        return
     y = y / np.abs(y).max() * peak
     with wave.open(str(OUT / f"{name}.wav"), "wb") as w:
         w.setnchannels(1)
@@ -158,3 +167,37 @@ save("thunder", rumble * envelope * np.minimum((length - t(length)) * 2, 1), 0.8
 rng = np.random.default_rng(31)
 save("ui_hover", metal([2100, 3900], [70, 95], 0.09, 0.25, 200), 0.35)
 save("ui_select", metal([880, 2180, 4050], [16, 24, 38], 0.35, 0.5, 90) + 0.5 * thump(150, 30, 0.35), 0.6)
+
+
+# Голоса: слоги из гортанного тона и трёх формант. Слов нет, только интонация.
+rng = np.random.default_rng(47)
+VOWELS = {"a": (760, 1250, 2550), "o": (500, 900, 2450), "e": (480, 1850, 2550), "u": (340, 760, 2350), "y": (390, 1500, 2400)}
+SYLLABLES = [("m", "a"), ("b", "o"), ("n", "e"), ("d", "a"), ("r", "u"), ("s", "y")]
+
+
+def syllable(consonant, vowel, pitch, size, d=0.2):
+    x = t(d)
+    f0 = pitch * (1.06 - 0.16 * x / d) * (1 + 0.012 * np.sin(2 * np.pi * 27 * x))
+    phase = 2 * np.pi * np.cumsum(f0) / RATE
+    formants = [f * size for f in VOWELS[vowel]]
+    y = np.zeros(len(x))
+    for k in range(1, int(5200 / pitch)):
+        f = k * pitch
+        gain = sum(a / (1 + ((f - c) / w) ** 2) for c, w, a in zip(formants, (90, 120, 200), (1, 0.55, 0.22)))
+        y += np.sin(k * phase + k * k * 0.4) * gain / k ** 0.55
+    y = y / np.abs(y).max() + 0.05 * band(noise(d), 1500, 5000)
+    start = 0.045
+    opening = np.clip((x - start) / 0.035, 0, 1)
+    if consonant in "mnr":
+        hum = band(np.sin(phase) + 0.4 * np.sin(2 * phase), 60, 600)
+        y = y * opening + hum * 0.4 * (1 - opening) * np.clip(x / 0.02, 0, 1)
+    elif consonant == "s":
+        y = y * opening + band(noise(d), 3500, 8500) * 0.25 * (1 - opening) * np.clip(x / 0.02, 0, 1)
+    else:
+        y = y * opening + band(noise(d), 200, 2500) * 0.5 * np.exp(-np.abs(x - start) * 260)
+    return y * np.clip((d - x) / 0.07, 0, 1) ** 1.4
+
+
+for kind, pitch, size in (("man", 112, 1.0), ("woman", 205, 1.16), ("child", 290, 1.34)):
+    for i, (consonant, vowel) in enumerate(SYLLABLES, 1):
+        save(f"voice_{kind}_{i}", syllable(consonant, vowel, pitch, size), 0.5)

@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="CraftRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/craft_recipe.gd" id="script"]
+[ext_resource type="Resource" path="res://data/metals/steel.tres" id="metal"]
+[ext_resource type="Script" path="res://scripts/resources/forge_shape.gd" id="shape_script"]
+[ext_resource type="Script" path="res://scripts/resources/assembly_part.gd" id="part_script"]
+
+[sub_resource type="Resource" id="shape"]
+script = ExtResource("shape_script")
+start_size = Vector3(0.28, 0.01, 0.28)
+end_size = Vector3(0.36, 0.008, 0.36)
+bend_degrees = 170.0
+bend_down = true
+cross_bend_degrees = 170.0
+is_mail = true
+
+[sub_resource type="Resource" id="part0"]
+script = ExtResource("part_script")
+id = &"collar"
+display_name = "кожаная кайма"
+shape = 2
+size = Vector3(0.254, 0.034, 0)
+color = Color(0.2, 0.11, 0.06, 1)
+metallic = 0
+target = Vector3(0, 0.017, 0)
+slot = &"grip"
+
+[resource]
+script = ExtResource("script")
+id = &"mail_coif"
+item_name = "Кольчужный капюшон"
+category = 2
+metal_type = ExtResource("metal")
+hit_zones_count = 6
+shape = SubResource("shape")
+assembly_parts = Array[ExtResource("part_script")]([SubResource("part0")])
+base_price = 170
+required_reputation = 7
+ingots = 2
+trial = 3

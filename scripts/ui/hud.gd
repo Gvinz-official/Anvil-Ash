@@ -13,7 +13,8 @@ var _toast_tween: Tween
 @onready var _errands: Label = $Order/Margin/Rows/Errands
 @onready var _status: Label = $Bottom/Status
 @onready var _gauge: HeatGauge = $Bottom/Gauge
-@onready var _power: ProgressBar = $Bottom/Power
+@onready var _power: PowerGauge = $Bottom/Power
+@onready var _polish: PolishGauge = $Bottom/Polish
 @onready var _prompt: Label = $Bottom/Prompt
 @onready var _toast: PanelContainer = $Toast
 
@@ -31,14 +32,17 @@ func _ready() -> void:
 	_refresh()
 
 
-func show_state(prompt: String, status: String, item: Workpiece) -> void:
-	_prompt.text = prompt
+func show_state(prompt: String, status: String, item: Workpiece, gauge := Vector3.ZERO) -> void:
+	_prompt.text = Controls.describe(prompt)
 	_prompt.visible = not prompt.is_empty()
 	# Прицел загорается на станции, с которой можно что-то сделать.
 	_crosshair.color = UIKit.ACCENT if prompt else Color(1, 1, 1, 0.7)
 	_crosshair.scale = Vector2.ONE * (1.6 if prompt else 1.0)
-	_status.text = status if status else _get_goal(item)
-	_gauge.show_item(item)
+	_status.text = Controls.describe(status if status else _get_goal(item))
+	if gauge != Vector3.ZERO:
+		_gauge.show_window(gauge.x, Vector2(gauge.y, gauge.z))
+	else:
+		_gauge.show_item(item)
 	var stages := item.get_stage_summary() if item else ""
 	if _stages.text != stages:
 		_stages.text = stages
@@ -49,13 +53,16 @@ func set_crosshair_visible(value: bool) -> void:
 	_crosshair.visible = value
 
 
-func set_power(value: float) -> void:
-	_power.modulate.a = 1.0 if value > 0.0 else 0.0
-	_power.value = value
+func set_power(value: float, window := Vector2(0.0, 1.0)) -> void:
+	_power.show_power(value, window)
+
+
+func set_polish(values: PackedFloat32Array, cursor: float) -> void:
+	_polish.show_polish(values, cursor)
 
 
 func show_toast(text: String) -> void:
-	($Toast/Margin/Text as Label).text = text
+	($Toast/Margin/Text as Label).text = Controls.describe(text)
 	if _toast_tween:
 		_toast_tween.kill()
 	_toast_tween = create_tween()
@@ -76,6 +83,11 @@ func _get_goal(item: Workpiece) -> String:
 		return "Уже поздно. Лежанка в углу, у окна"
 	if GameState.board.is_empty():
 		return "Заказы на сегодня кончились. Можно отдохнуть на лежанке"
+	for order in GameState.board:
+		if order.id == Renown.FAIR_ID:
+			return "Сегодня ярмарка! Условия состязания у прилавка"
+		if Renown.is_special(order):
+			return "Замок прислал заказ, он на доске у прилавка"
 	return "Выберите заказ у прилавка"
 
 

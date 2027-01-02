@@ -19,6 +19,7 @@ edge_bevel = 0.7
 [sub_resource type="Resource" id="part0"]
 script = ExtResource("part_script")
 id = &"grip"
+slot = &"grip"
 display_name = "рукоять"
 shape = 1
 size = Vector3(0.13, 0.034, 0)
@@ -38,3 +39,6 @@ needs_tempering = false
 hit_zones_count = 5
 shape = SubResource("shape")
 assembly_parts = Array[ExtResource("part_script")]([SubResource("part0")])
+techniques = Array[int]([0, 1, 2, 2, 1])
+mark_at = Vector2(0.36, 0.5)
+mark_size = 0.014

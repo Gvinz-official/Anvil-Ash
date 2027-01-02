@@ -171,7 +171,7 @@ func heal(amount: float) -> void:
 
 func _update_guard(delta: float) -> void:
 	_broken_left = maxf(_broken_left - delta, 0.0)
-	var wants := Input.is_action_pressed("block") and _broken_left <= 0.0 and _swing_left <= 0.0
+	var wants := (Input.is_action_pressed("block") or Input.is_action_pressed("bellows")) and _broken_left <= 0.0 and _swing_left <= 0.0
 	if wants and not is_blocking:
 		_block_time = 0.0
 		_charging = false
@@ -290,7 +290,7 @@ func _play_impact(stream: AudioStream, pitch: float) -> void:
 func _get_grip_offset() -> Vector3:
 	for part in weapon.assembly_parts:
 		if part.id == &"grip":
-			return Vector3(-part.target.x, 0.0, 0.0)
+			return Vector3(-part.target.x, 0.0, -part.target.z if weapon.hold_turn else 0.0)
 	return Vector3.ZERO
 
 
@@ -298,7 +298,9 @@ func _make_item(recipe: CraftRecipe, offset: Vector3) -> Workpiece:
 	var item: Workpiece = WORKPIECE.instantiate()
 	item.setup(recipe)
 	item.finish()
-	item.position = offset
+	# Топор и копьё держат поперёк: боёк смотрит вперёд.
+	item.rotation.y = deg_to_rad(recipe.hold_turn)
+	item.position = offset.rotated(Vector3.UP, item.rotation.y)
 	# Это не заготовка в кузнице, подсказки её учитывать не должны.
 	item.remove_from_group("workpieces")
 	return item

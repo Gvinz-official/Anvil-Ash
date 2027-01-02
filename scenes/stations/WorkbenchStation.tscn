@@ -4,6 +4,21 @@
 [ext_resource type="PackedScene" path="res://scenes/models/WorkbenchModel.tscn" id="model"]
 [ext_resource type="Material" path="res://assets/materials/mat.tres" id="mat"]
 
+[ext_resource type="PackedScene" path="res://assets/models/graver.glb" id="graver"]
+[ext_resource type="AudioStream" path="res://assets/audio/loop_carve.wav" id="loop_carve"]
+
+[sub_resource type="StandardMaterial3D" id="guide_mat"]
+albedo_color = Color(0.3, 0.75, 1, 0.7)
+shading_mode = 0
+transparency = 1
+no_depth_test = true
+
+[sub_resource type="TorusMesh" id="guide_mesh"]
+inner_radius = 0.004
+outer_radius = 0.006
+rings = 20
+ring_segments = 4
+
 [sub_resource type="BoxShape3D" id="shape"]
 size = Vector3(2.0, 0.9, 0.8)
 
@@ -39,3 +54,18 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 [node name="ReachCollision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -0.48)
 shape = SubResource("reach")
+
+[node name="Graver" parent="." instance=ExtResource("graver")]
+visible = false
+
+[node name="Guide" type="MeshInstance3D" parent="."]
+visible = false
+cast_shadow = 0
+mesh = SubResource("guide_mesh")
+material_override = SubResource("guide_mat")
+
+[node name="CarveSound" type="AudioStreamPlayer3D" parent="."]
+position = Vector3(0, 1, 0)
+stream = ExtResource("loop_carve")
+volume_db = -8.0
+

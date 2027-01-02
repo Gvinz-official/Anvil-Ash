@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="CraftRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/craft_recipe.gd" id="script"]
+[ext_resource type="Resource" path="res://data/metals/mild.tres" id="metal"]
+[ext_resource type="Script" path="res://scripts/resources/forge_shape.gd" id="shape_script"]
+[ext_resource type="Script" path="res://scripts/resources/assembly_part.gd" id="part_script"]
+
+[sub_resource type="Resource" id="shape"]
+script = ExtResource("shape_script")
+start_size = Vector3(0.08, 0.035, 0.055)
+end_size = Vector3(0.085, 0.028, 0.075)
+
+[sub_resource type="Resource" id="part0"]
+script = ExtResource("part_script")
+id = &"shackle"
+display_name = "дужка"
+shape = 5
+size = Vector3(0.056, 0.05, 0.01)
+color = Color(0.45, 0.46, 0.48, 1)
+metallic = 0.7
+target = Vector3(0, 0.014, -0.0575)
+slot = &"fittings"
+
+[sub_resource type="Resource" id="part1"]
+script = ExtResource("part_script")
+id = &"key"
+display_name = "ключ"
+shape = 6
+size = Vector3(0.08, 0, 0)
+color = Color(0.55, 0.45, 0.25, 1)
+metallic = 0.6
+target = Vector3(0.095, 0.005, 0.012)
+slot = &"fittings"
+
+[resource]
+script = ExtResource("script")
+id = &"lock"
+item_name = "Замок с ключом"
+category = 0
+metal_type = ExtResource("metal")
+hit_zones_count = 3
+shape = SubResource("shape")
+techniques = Array[int]([0, 3, 0])
+assembly_parts = Array[ExtResource("part_script")]([SubResource("part0"), SubResource("part1")])
+base_price = 70
+required_reputation = 3
+work_scale = 0.7
+punch_size = 0.014
+mark_at = Vector2(0.24, 0.5)
+mark_size = 0.014

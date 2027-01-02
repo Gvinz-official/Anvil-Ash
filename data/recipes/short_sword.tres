@@ -17,10 +17,13 @@ width_profile = PackedFloat32Array(0.32, 0.32, 0.32, 1, 1, 0.98, 0.95, 0.9, 0.82
 edge_bevel = 0.85
 fuller = 0.55
 fuller_range = Vector2(0.27, 0.74)
+tang = 0.27
+display_name = "Прямой"
 
 [sub_resource type="Resource" id="part0"]
 script = ExtResource("part_script")
 id = &"guard"
+slot = &"fittings"
 display_name = "гарда"
 shape = 0
 size = Vector3(0.022, 0.028, 0.17)
@@ -31,6 +34,7 @@ target = Vector3(-0.136, 0.007, 0)
 [sub_resource type="Resource" id="part1"]
 script = ExtResource("part_script")
 id = &"grip"
+slot = &"grip"
 display_name = "рукоять"
 shape = 1
 size = Vector3(0.13, 0.034, 0)
@@ -41,12 +45,43 @@ target = Vector3(-0.213, 0.007, 0)
 [sub_resource type="Resource" id="part2"]
 script = ExtResource("part_script")
 id = &"pommel"
+slot = &"fittings"
 display_name = "навершие"
 shape = 3
 size = Vector3(0.052, 0, 0)
 color = Color(0.6, 0.48, 0.26, 1)
 metallic = 0.5
 target = Vector3(-0.3, 0.007, 0)
+
+[sub_resource type="Resource" id="shape1"]
+script = ExtResource("shape_script")
+start_size = Vector3(0.42, 0.03, 0.05)
+end_size = Vector3(0.64, 0.014, 0.06)
+bend_degrees = 0.0
+bend_start = 0
+bend_down = false
+cross_bend_degrees = 0.0
+width_profile = PackedFloat32Array(0.32, 0.32, 0.32, 0.9, 0.8, 0.82, 0.98, 1.15, 1.0, 0.62, 0.05)
+edge_bevel = 0.85
+fuller = 0.55
+fuller_range = Vector2(0.27, 0.74)
+tang = 0.27
+display_name = "Листовидный"
+
+[sub_resource type="Resource" id="shape2"]
+script = ExtResource("shape_script")
+start_size = Vector3(0.42, 0.03, 0.05)
+end_size = Vector3(0.64, 0.014, 0.06)
+bend_degrees = 0.0
+bend_start = 0
+bend_down = false
+cross_bend_degrees = 0.0
+width_profile = PackedFloat32Array(0.32, 0.32, 0.32, 1.1, 1.0, 0.88, 0.76, 0.64, 0.5, 0.32, 0.05)
+edge_bevel = 0.85
+fuller = 0.55
+fuller_range = Vector2(0.27, 0.74)
+tang = 0.27
+display_name = "Сужающийся"
 
 [resource]
 script = ExtResource("script")
@@ -62,3 +97,8 @@ hit_zones_count = 6
 shape = SubResource("shape")
 assembly_parts = Array[ExtResource("part_script")]([SubResource("part0"), SubResource("part1"), SubResource("part2")])
 trial = 1
+forms = Array[ExtResource("shape_script")]([SubResource("shape"), SubResource("shape1"), SubResource("shape2")])
+techniques = Array[int]([1, 1, 0, 0, 1, 1])
+engrave_range = Vector2(0.33, 0.8)
+mark_at = Vector2(0.3, 0.5)
+mark_size = 0.016

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/upgrade_data.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+id = &"second_forge"
+title = "Вторая жаровня"
+description = "Савва успевает четыре партии в день вместо двух"
+prices = PackedInt32Array(380)

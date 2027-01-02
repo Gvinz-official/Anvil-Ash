@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/expansions.gd" id="script"]
+[ext_resource type="PackedScene" path="res://assets/models/shop_sign.glb" id="shop_sign"]
+[ext_resource type="PackedScene" path="res://assets/models/second_forge.glb" id="second_forge"]
+[ext_resource type="PackedScene" path="res://assets/models/vitrine.glb" id="vitrine"]
+[ext_resource type="PackedScene" path="res://assets/models/cup.glb" id="cup"]
+[ext_resource type="PackedScene" path="res://assets/models/cup_shelf.glb" id="cup_shelf"]
+[ext_resource type="PackedScene" path="res://assets/models/court_banner.glb" id="court_banner"]
+
+[sub_resource type="BoxShape3D" id="shape"]
+size = Vector3(1.5, 0.75, 0.66)
+
+[node name="Expansions" type="Node3D"]
+script = ExtResource("script")
+
+[node name="Sign" parent="." instance=ExtResource("shop_sign")]
+position = Vector3(0, 2.98, 4.32)
+
+[node name="SecondForge" parent="." instance=ExtResource("second_forge")]
+position = Vector3(5.35, 0, 7.1)
+
+[node name="Body" type="StaticBody3D" parent="SecondForge"]
+
+[node name="Collision" type="CollisionShape3D" parent="SecondForge/Body"]
+position = Vector3(0.17, 0.37, 0)
+shape = SubResource("shape")
+
+[node name="Glow" type="OmniLight3D" parent="SecondForge"]
+position = Vector3(0.55, 0.95, 0)
+light_color = Color(1, 0.55, 0.28, 1)
+light_energy = 0.8
+omni_range = 2.2
+
+[node name="Vitrine" parent="." instance=ExtResource("vitrine")]
+position = Vector3(4.9, 2.0, 3.3)
+rotation = Vector3(0, -1.5708, 0)
+
+[node name="CupShelf" parent="." instance=ExtResource("cup_shelf")]
+position = Vector3(2.4, 1.95, 3.92)
+rotation = Vector3(0, 3.1416, 0)
+
+[node name="Cups" type="Node3D" parent="CupShelf"]
+
+[node name="Cup0" parent="CupShelf/Cups" instance=ExtResource("cup")]
+position = Vector3(-0.4, 0.018, 0.1)
+
+[node name="Cup1" parent="CupShelf/Cups" instance=ExtResource("cup")]
+position = Vector3(-0.2, 0.018, 0.1)
+
+[node name="Cup2" parent="CupShelf/Cups" instance=ExtResource("cup")]
+position = Vector3(0.0, 0.018, 0.1)
+
+[node name="Cup3" parent="CupShelf/Cups" instance=ExtResource("cup")]
+position = Vector3(0.2, 0.018, 0.1)
+
+[node name="Cup4" parent="CupShelf/Cups" instance=ExtResource("cup")]
+position = Vector3(0.4, 0.018, 0.1)
+
+[node name="CourtBanner" parent="." instance=ExtResource("court_banner")]
+position = Vector3(-2.35, 2.85, 4.18)
+

@@ -32,6 +32,8 @@ func open(page: StringName) -> void:
 	_back.text = "Назад"
 	if page == &"Settings":
 		(_body.get_node("Settings") as MenuSettings).refresh()
+	elif page == &"Controls":
+		(_body.get_node("Controls") as MenuControls).refresh()
 	_back.grab_focus()
 
 

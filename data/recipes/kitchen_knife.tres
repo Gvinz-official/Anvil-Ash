@@ -15,10 +15,13 @@ bend_down = false
 cross_bend_degrees = 0.0
 width_profile = PackedFloat32Array(0.4, 0.4, 0.4, 1, 1, 1, 0.95, 0.85, 0.6, 0.1)
 edge_bevel = 0.8
+tang = 0.3
+display_name = "Поварской"
 
 [sub_resource type="Resource" id="part0"]
 script = ExtResource("part_script")
 id = &"bolster"
+slot = &"fittings"
 display_name = "больстер"
 shape = 0
 size = Vector3(0.016, 0.022, 0.034)
@@ -29,12 +32,39 @@ target = Vector3(-0.072, 0.005, 0)
 [sub_resource type="Resource" id="part1"]
 script = ExtResource("part_script")
 id = &"grip"
+slot = &"grip"
 display_name = "рукоять"
 shape = 1
 size = Vector3(0.095, 0.03, 0)
 color = Color(0.34, 0.2, 0.11, 1)
 metallic = 0.0
 target = Vector3(-0.128, 0.005, 0)
+
+[sub_resource type="Resource" id="shape1"]
+script = ExtResource("shape_script")
+start_size = Vector3(0.22, 0.025, 0.045)
+end_size = Vector3(0.34, 0.01, 0.05)
+bend_degrees = 0.0
+bend_start = 0
+bend_down = false
+cross_bend_degrees = 0.0
+width_profile = PackedFloat32Array(0.4, 0.4, 0.4, 1, 1.15, 1.25, 1.25, 1.1, 0.75, 0.12)
+edge_bevel = 0.8
+tang = 0.3
+display_name = "Разделочный"
+
+[sub_resource type="Resource" id="shape2"]
+script = ExtResource("shape_script")
+start_size = Vector3(0.22, 0.025, 0.045)
+end_size = Vector3(0.34, 0.01, 0.05)
+bend_degrees = 0.0
+bend_start = 0
+bend_down = false
+cross_bend_degrees = 0.0
+width_profile = PackedFloat32Array(0.4, 0.4, 0.4, 0.8, 0.75, 0.68, 0.6, 0.5, 0.34, 0.08)
+edge_bevel = 0.8
+tang = 0.3
+display_name = "Овощной"
 
 [resource]
 script = ExtResource("script")
@@ -48,3 +78,8 @@ needs_tempering = false
 hit_zones_count = 3
 shape = SubResource("shape")
 assembly_parts = Array[ExtResource("part_script")]([SubResource("part0"), SubResource("part1")])
+forms = Array[ExtResource("shape_script")]([SubResource("shape"), SubResource("shape1"), SubResource("shape2")])
+techniques = Array[int]([1, 0, 1])
+engrave_range = Vector2(0.4, 0.82)
+mark_at = Vector2(0.36, 0.5)
+mark_size = 0.014

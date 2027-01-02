@@ -26,3 +26,5 @@ metal_type = ExtResource("metal")
 base_price = 30
 required_reputation = 1
 hit_zones_count = 4
+techniques = Array[int]([0, 3, 1, 1])
+mark_at = Vector2(0.12, 0.5)

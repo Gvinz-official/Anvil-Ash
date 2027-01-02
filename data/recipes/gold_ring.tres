@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="CraftRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/craft_recipe.gd" id="script"]
+[ext_resource type="Resource" path="res://data/metals/gold.tres" id="metal"]
+[ext_resource type="Script" path="res://scripts/resources/forge_shape.gd" id="shape_script"]
+[ext_resource type="Script" path="res://scripts/resources/assembly_part.gd" id="part_script"]
+
+[sub_resource type="Resource" id="shape"]
+script = ExtResource("shape_script")
+start_size = Vector3(0.05, 0.007, 0.007)
+end_size = Vector3(0.085, 0.0055, 0.0023)
+bend_degrees = 356.0
+
+[sub_resource type="Resource" id="part0"]
+script = ExtResource("part_script")
+id = &"gem"
+display_name = "камень"
+shape = 7
+size = Vector3(0.011, 0, 0)
+color = Color(0.75, 0.02, 0.06, 1)
+metallic = 0
+target = Vector3(0, 0.003, 0.0168)
+turn = Vector3(90, 0, 0)
+slot = &"gem"
+
+[resource]
+script = ExtResource("script")
+id = &"gold_ring"
+item_name = "Золотое кольцо с камнем"
+category = 4
+metal_type = ExtResource("metal")
+hit_zones_count = 3
+shape = SubResource("shape")
+techniques = Array[int]([1, 2, 1])
+assembly_parts = Array[ExtResource("part_script")]([SubResource("part0")])
+base_price = 260
+required_reputation = 9
+work_scale = 0.28
+needs_polish = true
+mark_size = 0.0026

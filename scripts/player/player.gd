@@ -12,6 +12,13 @@ const STEPS: Array[AudioStream] = [
 	preload("res://assets/audio/step_2.wav"),
 	preload("res://assets/audio/step_3.wav"),
 ]
+const GROUND_STEPS: Array[AudioStream] = [
+	preload("res://assets/audio/step_ground_1.wav"),
+	preload("res://assets/audio/step_ground_2.wav"),
+	preload("res://assets/audio/step_ground_3.wav"),
+]
+## Стены кузницы: внутри шаги по доскам, снаружи по земле.
+const INDOORS := Rect2(-5.0, -4.0, 10.0, 8.0)
 ## Горячее этого заготовку держат клещами.
 const TONGS_TEMP := 60.0
 
@@ -158,15 +165,22 @@ func thrust_carried(on_hit: Callable) -> Tween:
 	return tween
 
 
-## Полоса силы замаха; 0 прячет её.
-func set_power(value: float) -> void:
-	_hud.set_power(value)
+## Полоса силы замаха; 0 прячет её. window — какая сила нужна приёму.
+func set_power(value: float, window := Vector2(0.0, 1.0)) -> void:
+	_hud.set_power(value, window)
+
+
+## Шкала полировки; пустой массив прячет её.
+func set_polish(values: PackedFloat32Array, cursor: float) -> void:
+	_hud.set_polish(values, cursor)
 
 
 func carry(item: Workpiece) -> void:
 	carried = item
 	_carry_slot.add_child(item)
-	item.transform = Transform3D.IDENTITY
+	# Мелкую вещь подносят ближе к глазам.
+	var closeness := 1.0 - item.recipe.work_scale
+	item.transform = Transform3D(Basis.IDENTITY, Vector3(-0.12, 0.1, 0.3) * closeness)
 
 
 func release() -> Workpiece:
@@ -198,7 +212,7 @@ func _update_target(delta: float) -> void:
 			item = station.workpiece
 		if status.is_empty() and GameState.active_order and _is_world_empty():
 			status = "Возьмите заготовку на стеллаже у горна"
-	_hud.show_state(prompt, status.strip_edges(), item)
+	_hud.show_state(prompt, status.strip_edges(), item, station.get_gauge() if station else Vector3.ZERO)
 
 
 ## Нет ни одной заготовки ни в руках, ни на станциях.
@@ -214,7 +228,8 @@ func _update_steps(delta: float) -> void:
 	var before := int(_walked / STEP_LENGTH)
 	_walked += pace * delta
 	if int(_walked / STEP_LENGTH) != before:
-		_steps.stream = STEPS.pick_random()
+		var is_inside := INDOORS.has_point(Vector2(global_position.x, global_position.z))
+		_steps.stream = (STEPS if is_inside else GROUND_STEPS).pick_random()
 		_steps.pitch_scale = randf_range(0.9, 1.1)
 		_steps.play()
 	var bob := sin(_walked / STEP_LENGTH * TAU) * 0.02 * minf(pace / speed, 1.0)

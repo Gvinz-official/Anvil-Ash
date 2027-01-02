@@ -65,7 +65,7 @@ func _add_item(id: StringName) -> void:
 	var section: int = _sections[id]
 	var item: Workpiece = WORKPIECE.instantiate()
 	item.setup(GameState.get_recipe(id))
-	item.finish()
+	item.finish(GameState.certified.get(id, 100.0))
 	_slot.add_child(item)
 	# Товар уже не заготовка: ни подсказки, ни стеллаж его не считают.
 	item.remove_from_group("workpieces")

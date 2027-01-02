@@ -8,6 +8,7 @@
 [sub_resource type="Resource" id="part0"]
 script = ExtResource("part_script")
 id = &"guard"
+slot = &"fittings"
 display_name = "гарда"
 shape = 0
 size = Vector3(0.022, 0.026, 0.13)
@@ -18,6 +19,7 @@ target = Vector3(-0.1, 0.007, 0)
 [sub_resource type="Resource" id="part1"]
 script = ExtResource("part_script")
 id = &"grip"
+slot = &"grip"
 display_name = "рукоять"
 shape = 1
 size = Vector3(0.11, 0.032, 0)
@@ -28,6 +30,7 @@ target = Vector3(-0.166, 0.007, 0)
 [sub_resource type="Resource" id="part2"]
 script = ExtResource("part_script")
 id = &"pommel"
+slot = &"fittings"
 display_name = "навершие"
 shape = 3
 size = Vector3(0.046, 0, 0)
@@ -46,6 +49,36 @@ width_profile = PackedFloat32Array(0.35, 0.35, 0.35, 1, 1, 0.97, 0.92, 0.84, 0.7
 edge_bevel = 0.85
 fuller = 0.4
 fuller_range = Vector2(0.27, 0.62)
+tang = 0.27
+display_name = "Прямой"
+
+[sub_resource type="Resource" id="shape1"]
+script = ExtResource("shape_script")
+start_size = Vector3(0.3, 0.03, 0.05)
+end_size = Vector3(0.48, 0.014, 0.055)
+bend_degrees = 0.0
+bend_down = false
+cross_bend_degrees = 0.0
+width_profile = PackedFloat32Array(0.35, 0.35, 0.35, 0.8, 0.78, 0.9, 1.12, 1.1, 0.8, 0.42, 0.04)
+edge_bevel = 0.85
+fuller = 0.4
+fuller_range = Vector2(0.27, 0.62)
+tang = 0.27
+display_name = "Листовидный"
+
+[sub_resource type="Resource" id="shape2"]
+script = ExtResource("shape_script")
+start_size = Vector3(0.3, 0.03, 0.05)
+end_size = Vector3(0.48, 0.014, 0.055)
+bend_degrees = 0.0
+bend_down = false
+cross_bend_degrees = 0.0
+width_profile = PackedFloat32Array(0.35, 0.35, 0.35, 0.75, 0.66, 0.58, 0.5, 0.42, 0.32, 0.2, 0.04)
+edge_bevel = 0.85
+fuller = 0.4
+fuller_range = Vector2(0.27, 0.62)
+tang = 0.27
+display_name = "Стилет"
 
 [resource]
 script = ExtResource("script")
@@ -62,3 +95,8 @@ trial = 1
 strike_reach = 2.2
 strike_damage = 30.0
 strike_charge = 0.38
+forms = Array[ExtResource("shape_script")]([SubResource("shape"), SubResource("shape1"), SubResource("shape2")])
+techniques = Array[int]([1, 0, 0, 0, 1])
+engrave_range = Vector2(0.34, 0.74)
+mark_at = Vector2(0.305, 0.5)
+mark_size = 0.014

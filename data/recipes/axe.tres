@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="CraftRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/craft_recipe.gd" id="script"]
+[ext_resource type="Resource" path="res://data/metals/steel.tres" id="metal"]
+[ext_resource type="Script" path="res://scripts/resources/forge_shape.gd" id="shape_script"]
+[ext_resource type="Script" path="res://scripts/resources/assembly_part.gd" id="part_script"]
+
+[sub_resource type="Resource" id="shape"]
+script = ExtResource("shape_script")
+display_name = "Боевой"
+start_size = Vector3(0.12, 0.036, 0.06)
+end_size = Vector3(0.17, 0.034, 0.13)
+tang = 0.34
+width_profile = PackedFloat32Array(0.55, 0.55, 0.5, 0.55, 0.75, 1.0)
+thickness_profile = PackedFloat32Array(1, 1, 1, 0.72, 0.42, 0.14)
+
+[sub_resource type="Resource" id="shape1"]
+script = ExtResource("shape_script")
+display_name = "Широкий"
+start_size = Vector3(0.12, 0.036, 0.06)
+end_size = Vector3(0.17, 0.034, 0.13)
+tang = 0.34
+width_profile = PackedFloat32Array(0.5, 0.5, 0.42, 0.55, 0.9, 1.3)
+thickness_profile = PackedFloat32Array(1, 1, 1, 0.72, 0.42, 0.14)
+
+[sub_resource type="Resource" id="shape2"]
+script = ExtResource("shape_script")
+display_name = "Узкий"
+start_size = Vector3(0.12, 0.036, 0.06)
+end_size = Vector3(0.17, 0.034, 0.13)
+tang = 0.34
+width_profile = PackedFloat32Array(0.55, 0.55, 0.5, 0.5, 0.58, 0.7)
+thickness_profile = PackedFloat32Array(1, 1, 1, 0.72, 0.42, 0.14)
+
+[sub_resource type="Resource" id="part0"]
+script = ExtResource("part_script")
+id = &"grip"
+display_name = "топорище"
+shape = 4
+size = Vector3(0.52, 0.036, 0)
+color = Color(0.42, 0.28, 0.16, 1)
+metallic = 0
+target = Vector3(-0.058, 0.017, 0.19)
+turn = Vector3(0, 90, 0)
+
+[sub_resource type="Resource" id="part1"]
+script = ExtResource("part_script")
+id = &"wedge"
+display_name = "клин"
+shape = 3
+size = Vector3(0.03, 0, 0)
+color = Color(0.55, 0.45, 0.25, 1)
+metallic = 0.5
+target = Vector3(-0.058, 0.034, -0.045)
+slot = &"fittings"
+
+[resource]
+script = ExtResource("script")
+id = &"axe"
+item_name = "Боевой топор"
+category = 1
+metal_type = ExtResource("metal")
+hit_zones_count = 4
+shape = SubResource("shape")
+forms = Array[ExtResource("shape_script")]([SubResource("shape"), SubResource("shape1"), SubResource("shape2")])
+techniques = Array[int]([3, 1, 4, 0])
+assembly_parts = Array[ExtResource("part_script")]([SubResource("part0"), SubResource("part1")])
+base_price = 135
+required_reputation = 4
+needs_tempering = true
+engrave_range = Vector2(0.42, 0.9)
+mark_at = Vector2(0.4, 0.5)
+mark_size = 0.02
+trial = 1
+strike_reach = 2.5
+strike_damage = 50.0
+strike_charge = 0.68
+hold_turn = -90.0

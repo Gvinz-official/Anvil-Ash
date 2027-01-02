@@ -12,6 +12,12 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if visible and Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# С геймпада по кнопкам ходят выделением, поэтому что-то всегда должно быть выделено.
+	if visible and Controls.uses_gamepad and get_viewport().gui_get_focus_owner() == null:
+		for button: BaseButton in find_children("*", "BaseButton", true, false):
+			if button.is_visible_in_tree() and not button.disabled:
+				button.grab_focus()
+				break
 
 
 func show_modal() -> void:

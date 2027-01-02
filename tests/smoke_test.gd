@@ -27,8 +27,8 @@ func _ready() -> void:
 	_check(atmosphere.current_preset.id == &"morning", "игра начинается утром")
 	_test_kindling(player, stations)
 	_test_metal(player, rack)
-	GameState.metal = {&"iron": 99, &"mild": 99, &"steel": 99}
-	rack.interact(player)
+	GameState.metal = {&"iron": 99, &"mild": 99, &"steel": 99, &"silver": 99, &"gold": 99}
+	_use_rack(rack, player)
 	_check(player.carried == null, "без заказа стеллаж ничего не выдаёт")
 
 	_check(GameState.board.size() == 3, "на доске три заказа")
@@ -44,7 +44,7 @@ func _ready() -> void:
 			"температуры %s упорядочены" % recipe.id
 		)
 
-		rack.interact(player)
+		_use_rack(rack, player)
 		var item := player.carried
 		_check(item != null and item.recipe == recipe, "заготовка %s выдана" % recipe.id)
 		for station_name: String in ROUTE:
@@ -53,7 +53,7 @@ func _ready() -> void:
 			_check(station.workpiece == item and player.carried == null, "%s: положить" % station_name)
 			station.interact(player)
 			_check(station.workpiece == null and player.carried == item, "%s: взять" % station_name)
-		rack.interact(player)
+		_use_rack(rack, player)
 		_check(player.carried == null, "заготовка возвращена")
 
 	await _test_forging(player, stations)
@@ -66,6 +66,14 @@ func _ready() -> void:
 	_test_customers(world, player, stations)
 	await _test_rest(world, player, stations)
 	_test_upgrades()
+	_test_techniques()
+	_test_looks()
+	_test_engraving(player, stations)
+	_test_smelting(player, stations)
+	_test_saved_items(world, player, stations)
+	_test_renown(world, player, stations)
+	_test_tutorial(world, player, stations)
+	_test_controls()
 	_test_sky(world)
 	await _test_destruction(world, player)
 	_test_menus(world)
@@ -263,22 +271,22 @@ func _test_metal(player: Player, rack: MaterialRack) -> void:
 	GameState.active_order = order
 	GameState.money = 0
 	GameState.metal = {metal.id: 2}
-	rack.interact(player)
+	_use_rack(rack, player)
 	_check(GameState.metal[metal.id] == 0 and player.carried != null, "шлем берёт два слитка")
-	_check(GameState._get_saved_metal()[metal.id] == 2, "начатая работа не теряет металл при выходе")
-	rack.interact(player)
+	_check(GameState._collect_items().size() == 1, "начатая работа попадает в сохранение")
+	_use_rack(rack, player)
 	_check(GameState.metal[metal.id] == 2 and GameState.money == 0, "нетронутую заготовку возвращают")
-	rack.interact(player)
+	_use_rack(rack, player)
 	player.carried.zones[0] = 0.5
-	rack.interact(player)
+	_use_rack(rack, player)
 	_check(GameState.metal[metal.id] == 0 and GameState.money == metal.price, "начатое — в лом за полцены")
-	rack.interact(player)
+	_use_rack(rack, player)
 	_check(player.carried == null and GameState.metal[metal.id] == 2, "нехватку докупают")
 	_check(GameState.money == -metal.price, "в долг, если монет мало")
 	_check(not GameState.can_buy_metal(metal, 1), "впрок в долг не дают")
-	rack.interact(player)
+	_use_rack(rack, player)
 	_check(player.carried != null, "с долгом можно работать")
-	rack.interact(player)
+	_use_rack(rack, player)
 	GameState.money = 100
 	GameState.buy_metal(metal, GameState.METAL_PACK)
 	_check(GameState.money == 100 - GameState.get_metal_cost(metal, 5) and GameState.metal[metal.id] == 7, "связка")
@@ -367,7 +375,7 @@ func _test_forging(player: Player, stations: Node) -> void:
 
 	for order in STATIC_ORDERS:
 		GameState.active_order = order
-		rack.interact(player)
+		_use_rack(rack, player)
 		var item := player.carried
 		var low := item.recipe.get_optimal_temp_min()
 		var high := item.recipe.get_optimal_temp_max()
@@ -391,18 +399,17 @@ func _test_forging(player: Player, stations: Node) -> void:
 		for zone in item.zones.size():
 			while not item.is_zone_done(zone) and hits < 100:
 				item.temperature = (low + high) * 0.5
-				var needed := (1.0 - item.zones[zone]) / Workpiece.GAIN_PER_HIT
-				item.strike(item.get_zone_point(zone), clampf(needed, 0.15, 1.0))
+				_strike_well(item, zone)
 				hits += 1
 		_check(item.is_forged() and item.stage_scores["forging"] > 95.0, "аккуратная ковка — высокая оценка")
 		var good: float = item.stage_scores["forging"]
 		item.strike(item.get_zone_point(0), 1.0)
 		_check(item.stage_scores["forging"] < good, "лишний удар снижает оценку")
 		_check(item.strike(Vector3(1, 0, 0), 1.0).zone == -1, "удар мимо")
-		rack.interact(player)
+		_use_rack(rack, player)
 
 	# Удар кнопкой мыши: замах, отпускание, анимация молота.
-	rack.interact(player)
+	_use_rack(rack, player)
 	var hot := player.carried
 	anvil.interact(player)
 	hot.temperature = 1000.0
@@ -421,9 +428,9 @@ func _test_forging(player: Player, stations: Node) -> void:
 	_check(hot.is_cracked, "холодный металл трескается")
 	anvil.interact(player)
 	_check(player.carried == hot, "заготовка снята с наковальни")
-	rack.interact(player)
+	_use_rack(rack, player)
 
-	rack.interact(player)
+	_use_rack(rack, player)
 	var burnt := player.carried
 	forge.interact(player)
 	forge.set_pumping(true)
@@ -431,7 +438,7 @@ func _test_forging(player: Player, stations: Node) -> void:
 	_check(burnt.is_scrap(), "сильный перегрев даёт брак")
 	forge.set_pumping(false)
 	forge.interact(player)
-	rack.interact(player)
+	_use_rack(rack, player)
 
 
 ## Правила закалки, отпуска и испытания на отдельных заготовках.
@@ -517,7 +524,7 @@ func _test_full_cycle(player: Player, stations: Node) -> void:
 	for order in _orders_for_all_recipes():
 		GameState.active_order = order
 		var money := GameState.money
-		rack.interact(player)
+		_use_rack(rack, player)
 		var item := player.carried
 		var metal := item.recipe.metal_type
 		item.temperature = 1000.0
@@ -539,6 +546,10 @@ func _test_full_cycle(player: Player, stations: Node) -> void:
 			_check(item.is_tempered, "отпуск в горне")
 			item.temperature = 100.0
 
+		item.temperature = 20.0
+		if item.recipe.needs_polish:
+			_check(not item.get_assembly_blocker().is_empty(), "%s: сначала полировка" % order.id)
+			_polish_on_wheel(player, stations)
 		var bench: WorkbenchStation = stations.get_node("WorkbenchStation")
 		bench.drift_strength = 0.0
 		bench.interact(player)
@@ -548,23 +559,26 @@ func _test_full_cycle(player: Player, stations: Node) -> void:
 		_check(item.is_assembled == not item.recipe.assembly_parts.is_empty(), "%s: сборка" % order.id)
 		bench.interact(player)
 
-		shop.interact(player)
-		_check(player.carried == item, "непроверенное не принимают")
-		stand.interact(player)
-		for i in Workpiece.TEST_HITS:
-			stand.test(player)
-			await get_tree().create_timer(0.55).timeout
+		if item.recipe.is_jewelry():
+			_check(not item.get_test_blocker().is_empty(), "%s: украшение не бьют" % order.id)
+		else:
+			shop.interact(player)
+			_check(player.carried == item, "непроверенное не принимают")
+			stand.interact(player)
+			for i in Workpiece.TEST_HITS:
+				stand.test(player)
+				await get_tree().create_timer(0.55).timeout
 		_check(item.is_tested, "%s: проверено на стенде" % order.id)
 		if stand.workpiece:
 			stand.interact(player)
 		_check(player.carried == item, "изделие в руках после стенда")
 		if order.recipe.trial != CraftRecipe.Trial.NONE:
 			await _test_bout(player, stand)
-		_check(GameState.certified.has(order.recipe.id), "%s: образец принят" % order.id)
+		_check(GameState.certified.has(order.recipe.id) != order.recipe.is_jewelry(), "%s: образец принят" % order.id)
 
 		var scores := item.stage_scores.duplicate()
-		item.stage_scores["forging"] = 0.0
-		item.stage_scores["quenching"] = 0.0
+		for stage: String in item.stage_scores:
+			item.stage_scores[stage] = 0.0
 		shop.interact(player)
 		_check(player.carried == item and GameState.money == money, "низкое качество не принимают")
 		item.stage_scores = scores
@@ -636,6 +650,7 @@ func _orders_for_all_recipes() -> Array[OrderData]:
 	var orders: Array[OrderData] = []
 	for recipe in GameState.RECIPES:
 		var order := OrderGenerator.new().generate([recipe], 0, [])
+		order.wish = {}
 		_check(order.reward > 0 and order.required_quality <= 90.0, "заказ на %s" % recipe.id)
 		orders.append(order)
 	return orders
@@ -667,10 +682,10 @@ func _test_shop(player: Player, stations: Node) -> void:
 
 	GameState.reputation = 0
 	_check(GameState.get_unlocked_recipes().size() == 3, "без репутации три рецепта")
-	GameState.reputation = 6
+	GameState.reputation = 11
 	GameState.start_next_day()
 	_check(GameState.board.size() == GameState.BOARD_SIZE and not GameState.shop_open, "новый день")
-	_check(GameState.get_unlocked_recipes().size() == GameState.RECIPES.size(), "все рецепты открыты")
+	_check(GameState.get_unlocked_recipes().size() == GameState.RECIPES.size() - 1, "все рецепты открыты")
 
 	stations.get_node("ShopCounter").interact(player)
 	var panel: ShopPanel = get_tree().get_first_node_in_group("shop_panel")
@@ -916,7 +931,7 @@ func _test_errands(world: Node, player: Player, stations: Node) -> void:
 				_check(GameState.active_order == order and order in GameState.board, "%s: на доске" % errand.id)
 				GameState.start_next_day()
 				_check(GameState.board.size() == GameState.BOARD_SIZE + 1 and GameState.board.count(order) == 1, "поручение остаётся наутро")
-				stations.get_node("MaterialRack").interact(player)
+				_use_rack(stations.get_node("MaterialRack"), player)
 				var item := player.carried
 				receiver.interact(player)
 				_finish_talk(panel, true)
@@ -1216,10 +1231,10 @@ func _test_legend(player: Player, stations: Node) -> void:
 	GameState.start_next_day()
 	_check(GameState.board.count(legend) == 1 and GameState.board.size() == 3, "он остаётся до конца")
 
-	rack.interact(player)
+	_use_rack(rack, player)
 	var item := player.carried
 	stations.get_node("QuenchOil").interact(player)
-	rack.interact(player)
+	_use_rack(rack, player)
 	_check(player.carried == null, "второй слиток не выдают")
 	stations.get_node("QuenchOil").interact(player)
 	_check(GameState.legend_attempts == 1, "попытка посчитана")
@@ -1280,8 +1295,7 @@ func _forged(recipe: CraftRecipe) -> Workpiece:
 func _forge_all(item: Workpiece) -> void:
 	for zone in item.zones.size():
 		while not item.is_zone_done(zone):
-			var needed := (1.0 - item.zones[zone]) / Workpiece.GAIN_PER_HIT
-			item.strike(item.get_zone_point(zone), clampf(needed, 0.15, 1.0))
+			_strike_well(item, zone)
 
 
 func _quench(item: Workpiece, temperature: float, medium: MetalData.QuenchMedium) -> bool:
@@ -1310,3 +1324,314 @@ func _check(condition: bool, label: String) -> void:
 	if not condition:
 		_failures += 1
 		printerr("FAIL: ", label)
+
+
+## Стеллаж открывает эскиз, если у вещи есть что выбрать; здесь его сразу подтверждают.
+func _use_rack(rack: MaterialRack, player: Player) -> void:
+	rack.interact(player)
+	var panel: DesignPanel = get_tree().get_first_node_in_group("design_panel")
+	if panel.visible:
+		panel.confirm()
+
+
+## Удар, которого просит приём: верная сила и верный жар.
+func _strike_well(item: Workpiece, zone: int) -> void:
+	var recipe := item.recipe
+	var technique := recipe.get_technique(zone)
+	var window: Vector2 = CraftRecipe.POWER_WINDOWS[technique]
+	var needed := (1.0 - item.zones[zone]) / Workpiece.GAIN_PER_HIT
+	item.temperature = (recipe.get_optimal_temp_min() + recipe.get_optimal_temp_max()) * 0.5
+	if technique == CraftRecipe.Technique.WELD:
+		item.temperature = recipe.get_weld_temp()
+	item.strike(item.get_zone_point(zone), clampf(needed, window.x, window.y))
+
+
+func _polish_on_wheel(player: Player, stations: Node) -> void:
+	var wheel: GrindstoneStation = stations.get_node("Grindstone")
+	wheel.interact(player)
+	wheel.set_process(false)
+	var item := wheel.workpiece
+	for spot in Workpiece.POLISH_SPOTS:
+		wheel.set_spot((spot + 0.5) / Workpiece.POLISH_SPOTS)
+		wheel.set_pressing(true)
+		for i in 100:
+			if item.polish[spot] >= 1.0:
+				break
+			wheel.advance(0.02)
+	_check(item.stage_scores.get("polishing", 0.0) > 90.0, "%s: полировка без лишнего" % item.recipe.id)
+	wheel.set_process(true)
+	wheel.interact(player)
+	_check(player.carried == item, "вещь снята с круга")
+
+
+## Приёмы: вытяжка любит средний удар, пробивка полный, сварка белый жар.
+func _test_techniques() -> void:
+	var axe := GameState.get_recipe(&"axe")
+	for recipe in GameState.RECIPES:
+		_check(recipe.techniques.is_empty() or recipe.techniques.size() == recipe.hit_zones_count, "%s: приём на каждую зону" % recipe.id)
+	var gains := {}
+	for power: float in [0.3, 1.0]:
+		var item := (load("res://scenes/Workpiece.tscn") as PackedScene).instantiate() as Workpiece
+		item.setup(axe)
+		add_child(item)
+		for zone in 3:
+			item.temperature = axe.get_weld_temp()
+			item.strike(item.get_zone_point(zone), power)
+			gains["%d %.1f" % [zone, power]] = item.zones[zone]
+		if power == 1.0:
+			item.zones[2] = 0.0
+			item.temperature = axe.get_optimal_temp_min()
+			item.strike(item.get_zone_point(2), power)
+			_check(item.zones[2] < gains["2 1.0"] * 0.5, "без белого жара шов не схватывается")
+		item.free()
+	_check(gains["0 1.0"] > gains["0 0.3"] * 1.5, "пробивают полным ударом")
+	_check(gains["1 0.3"] > gains["1 1.0"] * 1.5, "вытягивают несильным")
+
+
+## Процент виден: ниже 50 вещь кривая, от 90 безупречная.
+func _test_looks() -> void:
+	_check(Workpiece.get_flaw(30.0) >= Workpiece.get_flaw(49.0) and Workpiece.get_flaw(49.0) > 0.4, "ниже 50% кривая")
+	_check(Workpiece.get_flaw(60.0) > Workpiece.get_flaw(80.0) and Workpiece.get_flaw(80.0) > 0.0, "между ними — постепенно")
+	_check(Workpiece.get_flaw(90.0) == 0.0, "от 90% идеальная")
+	for recipe in GameState.RECIPES:
+		var boxes: Array[AABB] = []
+		for quality: float in [95.0, 35.0]:
+			var item := (load("res://scenes/Workpiece.tscn") as PackedScene).instantiate() as Workpiece
+			item.setup(recipe)
+			add_child(item)
+			item.finish(quality)
+			boxes.append(item.get_bounds())
+			_check(item.is_tested and is_finite(item.get_full_bounds().size.length()), "%s: вид при %d%%" % [recipe.id, quality])
+			item.free()
+		_check(not boxes[0].is_equal_approx(boxes[1]), "%s: кривая вещь отличается от ровной" % recipe.id)
+
+
+func _test_engraving(player: Player, stations: Node) -> void:
+	var bench: WorkbenchStation = stations.get_node("WorkbenchStation")
+	var recipe := GameState.get_recipe(&"kitchen_knife")
+	var item := (load("res://scenes/Workpiece.tscn") as PackedScene).instantiate() as Workpiece
+	item.setup(recipe)
+	item.style = {&"engraving": 1}
+	player.carry(item)
+	item.zones.fill(1.0)
+	item.stage_scores["forging"] = 80.0
+	item.stage_scores["quenching"] = 80.0
+	item.is_quenched = true
+	_check(not item.is_engraved(), "узор ещё не вырезан")
+	bench.interact(player)
+	for part in recipe.assembly_parts:
+		item.place_part(part.target)
+	bench._clear_held()
+	_check(bench._can_engrave(), "собранный нож можно гравировать")
+	bench.carve(bench._get_engraving_point(0.0) + Vector3(0, 0, 0.3), 0.1)
+	_check(item.engraving_progress == 0.0, "мимо линии резец не режет")
+	for i in 400:
+		if item.is_engraved():
+			break
+		bench.carve(bench._get_engraving_point(minf(item.engraving_progress + 0.03, 1.0)), 0.05)
+	_check(item.is_engraved() and item.engraving_quality > 0.9, "ровная рука — чистый узор")
+	bench.interact(player)
+	var order := OrderData.new()
+	order.recipe = recipe
+	order.reward = 100
+	order.wish = {&"engraving": 1}
+	_check(GameState.get_payment(order, 70.0, item) >= 143, "за узор и угаданное пожелание доплачивают")
+	item.style = {&"engraving": 2}
+	_check(GameState.get_payment(order, 70.0, item) < 125, "не тот узор — без доплаты за пожелание")
+	player.release().free()
+
+
+## Руда: жила на день, плавка в окне, перегрев, слитки на стеллаже.
+func _test_smelting(player: Player, stations: Node) -> void:
+	var vein: OreVein = stations.get_node("OreVein")
+	GameState.ore = {}
+	GameState.vein_day = 0
+	var left := GameState.get_vein_left()
+	for i in left * OreVein.HITS_PER_CHUNK + 5:
+		vein.chip()
+	var mined := 0
+	for count: int in GameState.ore.values():
+		mined += count
+	_check(mined == left and GameState.get_vein_left() == 0, "жила отдаёт %d кусков в день" % left)
+
+	var smelter: SmelterStation = stations.get_node("Smelter")
+	var gold: OreData = GameState.ORES[2]
+	GameState.ore = {gold.id: 3}
+	smelter._ore = gold
+	smelter.interact(player)
+	_check(smelter.state == SmelterStation.State.MELTING and GameState.ore[gold.id] == 0, "руда загружена")
+	smelter.advance(20.0)
+	_check(smelter.progress == 0.0, "без мехов золото не плавится")
+	for i in 2000:
+		if smelter.state == SmelterStation.State.READY:
+			break
+		smelter.set_pumping(smelter.temperature < (gold.melt_min + gold.melt_max) * 0.5)
+		smelter.advance(0.05)
+	_check(smelter.state == SmelterStation.State.READY and smelter.purity == 1.0, "плавка в окне — чистый металл")
+	var before: int = GameState.metal.get(&"gold", 0)
+	smelter.collect()
+	_check(GameState.metal[&"gold"] == before + 3 and smelter.state == SmelterStation.State.EMPTY, "три слитка на стеллаже")
+	GameState.ore = {gold.id: 3}
+	smelter.load_ore(gold)
+	for i in 400:
+		smelter.set_pumping(smelter.state == SmelterStation.State.MELTING)
+		smelter.advance(0.05)
+	_check(smelter.purity < 1.0, "перегрев выжигает металл")
+	smelter.collect()
+	GameState.ore = {}
+
+
+## Начатая вещь переживает сохранение: форма, жар, детали, место.
+func _test_saved_items(world: Node, player: Player, stations: Node) -> void:
+	var barrel: Station = stations.get_node("QuenchWater")
+	var first := _forged(GameState.get_recipe(&"dagger"))
+	first.style = {&"form": 1, &"grip": 1}
+	first.is_quenched = true
+	first.is_tempered = true
+	first.temperature = 20.0
+	for part in first.recipe.assembly_parts:
+		first.place_part(part.target + Vector3(0, 0, 0.004))
+	remove_child(first)
+	player.carry(first)
+	var second := _forged(GameState.get_recipe(&"horseshoe"))
+	second.zones[1] = 0.4
+	second.temperature = 20.0
+	remove_child(second)
+	barrel.place(second)
+	var file := ConfigFile.new()
+	file.set_value("progress", "items", GameState._collect_items())
+	var copy := ConfigFile.new()
+	_check(copy.parse(file.encode_to_text()) == OK, "состояние записывается в файл")
+	var quality := first.get_quality()
+	player.release().free()
+	barrel.take().free()
+	GameState.pending_items = copy.get_value("progress", "items")
+	world.restore_items()
+	_check(player.carried != null and player.carried.recipe.id == &"dagger", "кинжал снова в руках")
+	_check(player.carried.is_assembled and is_equal_approx(player.carried.get_quality(), quality), "собран, качество то же")
+	_check(player.carried.style == {&"form": 1, &"grip": 1}, "эскиз сохранён")
+	_check(barrel.workpiece != null and is_equal_approx(barrel.workpiece.zones[1], 0.4), "подкова в бочке, ковка на том же месте")
+	_check(GameState.pending_items.is_empty(), "второй раз не раздают")
+	player.release().free()
+	barrel.take().free()
+
+
+## Ярмарка и заказы замка, пристройки и награды видны в мире.
+func _test_renown(world: Node, player: Player, stations: Node) -> void:
+	var panel: StoryPanel = world.get_node("StoryPanel")
+	var expansions: Node3D = stations.get_node("Expansions")
+	var day := GameState.day
+	var chapter := Story.index
+	GameState.day = Renown.FAIR_PERIOD
+	GameState.reputation = 8
+	_check(Renown.is_fair_day() and Renown.get_order().id == Renown.FAIR_ID, "на шестой день ярмарка")
+	GameState._fill_board()
+	_check(Renown.get_order() in GameState.board, "условия на доске")
+	_deliver_special(player, stations, Renown.get_order())
+	_finish_talk(panel, true)
+	_check(not Renown.is_fair_day() and Renown.cups == 1, "идеальная работа берёт кубок")
+	_check(expansions.get_node("CupShelf").visible, "кубок стоит на полке")
+
+	Story.index = Story.CHAPTERS.size()
+	for i in Renown.COMMISSIONS.size():
+		GameState.day += 1
+		if Renown.is_fair_day():
+			GameState.day += 1
+		var order := Renown.get_order()
+		_check(order == Renown.COMMISSIONS[i], "замок: заказ %d" % (i + 1))
+		var money := GameState.money
+		_deliver_special(player, stations, order)
+		_finish_talk(panel, true)
+		_check(GameState.money >= money + order.reward and Renown.get_order() != order, "замок заплатил, следующий завтра")
+	_check(Renown.is_court_smith() and expansions.get_node("CourtBanner").visible, "знамя придворного кузнеца")
+	var file := ConfigFile.new()
+	Renown.write_save(file)
+	Renown.reset()
+	_check(not expansions.get_node("CourtBanner").visible, "новая игра без знамени")
+	Renown.read_save(file)
+	_check(Renown.is_court_smith(), "слава сохраняется")
+	Renown.reset()
+	for upgrade in GameState.EXPANSIONS:
+		GameState.upgrades[upgrade.id] = 1
+	GameState.upgraded.emit()
+	_check(expansions.get_node("Sign").visible and expansions.get_node("SecondForge").visible and expansions.get_node("Vitrine").visible, "пристройки видны")
+	_check(GameState.get_max_jobs() > 2, "вторая жаровня — больше партий")
+	GameState.upgrades = {}
+	GameState.upgraded.emit()
+	Story.index = chapter
+	GameState.day = day
+	GameState.money = 0
+	GameState.reputation = 0
+	GameState.active_order = null
+	GameState._fill_board()
+
+
+func _deliver_special(player: Player, stations: Node, order: OrderData) -> void:
+	GameState.active_order = order
+	var item := _forged(order.recipe)
+	remove_child(item)
+	player.carry(item)
+	item.style = order.wish.duplicate()
+	item.engraving_progress = 1.0
+	item.temperature = 20.0
+	item.finish()
+	for stage: String in Workpiece.STAGE_WEIGHTS:
+		item.stage_scores[stage] = 100.0
+	stations.get_node("ShopCounter").interact(player)
+	_check(player.carried == null, "%s: особый заказ принят" % order.id)
+
+
+## Обучение: шаг следует из того, что происходит, вплоть до прилавка.
+func _test_tutorial(world: Node, player: Player, stations: Node) -> void:
+	var tutorial: Tutorial = world.get_node("Tutorial")
+	var target := func() -> String: return tutorial.get_step()[1]
+	GameState.active_order = null
+	_check(target.call() == "ShopCounter", "обучение: сначала заказ")
+	GameState.active_order = STATIC_ORDERS[2]
+	GameState.metal[&"steel"] = 9
+	_check(target.call() == "MaterialRack", "обучение: за заготовкой")
+	_use_rack(stations.get_node("MaterialRack"), player)
+	var item := player.carried
+	_check(target.call() == "ForgeStation", "обучение: греть")
+	item.temperature = item.recipe.get_optimal_temp_max() - 10.0
+	_check(target.call() == "AnvilStation", "обучение: ковать")
+	_forge_all(item)
+	item.temperature = 850.0
+	_check(target.call() == "QuenchOil", "обучение: закалить")
+	_quench(item, 850.0, MetalData.QuenchMedium.OIL)
+	_check(target.call() == "ForgeStation", "обучение: отпустить")
+	item.is_tempered = true
+	item.temperature = 20.0
+	_check(target.call() == "WorkbenchStation", "обучение: собрать")
+	for part in item.recipe.assembly_parts:
+		item.place_part(part.target)
+	_check(target.call() == "TestStand", "обучение: испытать")
+	item.is_tested = true
+	_check(target.call() == "ShopCounter", "обучение: сдать")
+	player.release().free()
+	GameState.active_order = null
+
+
+## Переназначение клавиш и подсказки под геймпад.
+func _test_controls() -> void:
+	_check(Controls.describe("[E] Взять") == "[E] Взять" and Controls.describe("Держите ЛКМ") == "Держите ЛКМ", "обычные подсказки")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_F
+	key.pressed = true
+	Controls.rebind(&"interact", Controls.clean(key))
+	_check(Controls.describe("[E] Взять") == "[F] Взять", "подсказка знает новую клавишу")
+	_check(InputMap.event_is_action(key, &"interact"), "новая клавиша работает")
+	key.physical_keycode = KEY_SPACE
+	Controls.rebind(&"interact", Controls.clean(key))
+	_check(Controls.get_key_name(&"bellows") == "F", "занятая клавиша меняется местами")
+	Controls.reset()
+	_check(Controls.get_key_name(&"interact") == "E" and Controls.get_key_name(&"bellows") == "Пробел", "можно вернуть как было")
+	var pad := InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_A
+	pad.pressed = true
+	_check(InputMap.event_is_action(pad, &"interact"), "кнопка A работает")
+	Controls._input(pad)
+	_check(Controls.describe("[E] Взять   [Пробел] Меха") == "[A] Взять   [X] Меха", "подсказки геймпада")
+	key.physical_keycode = KEY_W
+	Controls._input(key)
+	_check(not Controls.uses_gamepad, "снова клавиатура")

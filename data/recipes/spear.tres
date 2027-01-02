@@ -1,0 +1,75 @@
+[gd_resource type="Resource" script_class="CraftRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/craft_recipe.gd" id="script"]
+[ext_resource type="Resource" path="res://data/metals/steel.tres" id="metal"]
+[ext_resource type="Script" path="res://scripts/resources/forge_shape.gd" id="shape_script"]
+[ext_resource type="Script" path="res://scripts/resources/assembly_part.gd" id="part_script"]
+
+[sub_resource type="Resource" id="shape"]
+script = ExtResource("shape_script")
+display_name = "Лавровый лист"
+start_size = Vector3(0.22, 0.026, 0.035)
+end_size = Vector3(0.34, 0.013, 0.055)
+tang = 0.3
+edge_bevel = 0.85
+width_profile = PackedFloat32Array(0.4, 0.4, 0.4, 0.34, 0.75, 1, 0.92, 0.72, 0.42, 0.04)
+
+[sub_resource type="Resource" id="shape1"]
+script = ExtResource("shape_script")
+display_name = "Ромб"
+start_size = Vector3(0.22, 0.026, 0.035)
+end_size = Vector3(0.34, 0.013, 0.055)
+tang = 0.3
+edge_bevel = 0.85
+width_profile = PackedFloat32Array(0.4, 0.4, 0.4, 0.36, 1.1, 0.9, 0.68, 0.46, 0.24, 0.04)
+
+[sub_resource type="Resource" id="shape2"]
+script = ExtResource("shape_script")
+display_name = "Шило"
+start_size = Vector3(0.22, 0.026, 0.035)
+end_size = Vector3(0.34, 0.013, 0.055)
+tang = 0.3
+edge_bevel = 0.85
+width_profile = PackedFloat32Array(0.4, 0.4, 0.4, 0.36, 0.5, 0.48, 0.42, 0.34, 0.22, 0.04)
+
+[sub_resource type="Resource" id="part0"]
+script = ExtResource("part_script")
+id = &"grip"
+display_name = "древко"
+shape = 4
+size = Vector3(1.1, 0.032, 0)
+color = Color(0.42, 0.28, 0.16, 1)
+metallic = 0.0
+target = Vector3(-0.63, 0.007, 0)
+
+[sub_resource type="Resource" id="part1"]
+script = ExtResource("part_script")
+id = &"collar"
+display_name = "втулка"
+shape = 4
+size = Vector3(0.06, 0.038, 0)
+color = Color(0.55, 0.45, 0.25, 1)
+metallic = 0.6
+target = Vector3(-0.085, 0.007, 0)
+slot = &"fittings"
+
+[resource]
+script = ExtResource("script")
+id = &"spear"
+item_name = "Копьё"
+category = 1
+metal_type = ExtResource("metal")
+hit_zones_count = 4
+shape = SubResource("shape")
+forms = Array[ExtResource("shape_script")]([SubResource("shape"), SubResource("shape1"), SubResource("shape2")])
+techniques = Array[int]([1, 1, 0, 1])
+assembly_parts = Array[ExtResource("part_script")]([SubResource("part0"), SubResource("part1")])
+base_price = 120
+required_reputation = 5
+needs_tempering = true
+mark_at = Vector2(0.42, 0.5)
+mark_size = 0.012
+trial = 1
+strike_reach = 3.2
+strike_damage = 36.0
+strike_charge = 0.5

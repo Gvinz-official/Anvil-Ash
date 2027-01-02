@@ -39,11 +39,11 @@ func set_goal(goal: String, squad: String) -> void:
 
 
 func set_prompt(text: String) -> void:
-	_prompt.text = text
+	_prompt.text = Controls.describe(text)
 
 
 func show_message(text: String, time: float = MESSAGE_TIME) -> void:
-	_message.text = text
+	_message.text = Controls.describe(text)
 	if _message_tween:
 		_message_tween.kill()
 	_message_tween = create_tween()

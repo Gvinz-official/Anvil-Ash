@@ -7,6 +7,8 @@ signal shop_open_changed(is_open: bool)
 signal board_changed
 signal stock_changed
 signal metal_changed
+signal ore_changed
+signal upgraded
 signal legend_changed
 ## Заказчик расплатился и забрал вещь.
 signal pickup_collected(pickup: Pickup)
@@ -33,6 +35,15 @@ const BONUS_RATE := 0.25
 const RUSH_RATE := 0.2
 ## Сколько готовых вещей могут ждать заказчиков на прилавке.
 const MAX_PICKUPS := 2
+## Доплата за угаданное пожелание и за чистую гравировку.
+const WISH_RATE := 0.25
+const ENGRAVING_RATE := 0.2
+## Сколько кусков руды жила отдаёт за день.
+const VEIN_CHUNKS := 5
+## Что дают пристройки: партий в день, темп продаж, цена на полке.
+const SECOND_FORGE_JOBS := 2
+const SIGN_SPEED := 1.6
+const VITRINE_RATE := 1.25
 
 const RECIPES: Array[CraftRecipe] = [
 	preload("res://data/recipes/horseshoe.tres"),
@@ -43,11 +54,28 @@ const RECIPES: Array[CraftRecipe] = [
 	preload("res://data/recipes/sickle.tres"),
 	preload("res://data/recipes/round_shield.tres"),
 	preload("res://data/recipes/short_sword.tres"),
+	preload("res://data/recipes/candlestick.tres"),
+	preload("res://data/recipes/lock.tres"),
+	preload("res://data/recipes/axe.tres"),
+	preload("res://data/recipes/spear.tres"),
+	preload("res://data/recipes/mail_coif.tres"),
+	preload("res://data/recipes/silver_ring.tres"),
+	preload("res://data/recipes/bracelet.tres"),
+	preload("res://data/recipes/gold_ring.tres"),
+	preload("res://data/recipes/pendant.tres"),
+	preload("res://data/recipes/crown.tres"),
 ]
 const METALS: Array[MetalData] = [
 	preload("res://data/metals/iron.tres"),
 	preload("res://data/metals/mild.tres"),
 	preload("res://data/metals/steel.tres"),
+	preload("res://data/metals/silver.tres"),
+	preload("res://data/metals/gold.tres"),
+]
+const ORES: Array[OreData] = [
+	preload("res://data/ores/iron_ore.tres"),
+	preload("res://data/ores/silver_ore.tres"),
+	preload("res://data/ores/gold_ore.tres"),
 ]
 const START_METAL := {&"iron": 5, &"mild": 1, &"steel": 1}
 ## Связка слитков дешевле, чем поштучно.
@@ -61,10 +89,16 @@ const UPGRADES: Array[UpgradeData] = [
 	preload("res://data/upgrades/barrels.tres"),
 	preload("res://data/upgrades/vise.tres"),
 ]
+## Пристройки: покупаются один раз, и кузница меняется на глазах.
+const EXPANSIONS: Array[UpgradeData] = [
+	preload("res://data/upgrades/sign.tres"),
+	preload("res://data/upgrades/second_forge.tres"),
+	preload("res://data/upgrades/vitrine.tres"),
+]
 const LEGEND_ORDER: OrderData = preload("res://data/orders/star_blade.tres")
 const SAVED_KEYS: Array[String] = [
 	"money", "reputation", "day", "certified", "stock", "legend_quality", "legend_attempts",
-	"upgrades", "jobs", "fire_day",
+	"upgrades", "jobs", "fire_day", "ore", "vein_day", "vein_left", "sketches", "emblem", "tutorial_done",
 ]
 
 
@@ -106,6 +140,24 @@ var pickups: Array[Pickup] = []
 var fire_day: int = 0
 ## id металла -> слитков на стеллаже.
 var metal: Dictionary = START_METAL.duplicate()
+## id руды -> сколько кусков.
+var ore: Dictionary = {}
+var vein_day: int = 0
+var vein_left: int = VEIN_CHUNKS
+## id рецепта -> последний эскиз игрока.
+var sketches: Dictionary = {}
+## Клеймо мастера: номер из Design.EMBLEMS.
+var emblem: int = 0
+## Первый заказ сдан или обучение пропущено.
+var tutorial_done := false
+## Переключатель в настройках.
+var tutorial_enabled: bool:
+	get:
+		return not tutorial_done
+	set(value):
+		tutorial_done = not value
+## Начатые вещи из сохранения ждут, пока мир откроется (ForgeWorld).
+var pending_items: Array = []
 ## id улучшения -> купленный уровень.
 var upgrades: Dictionary = {}
 ## Качество легендарного клинка; 0 — ещё не выкован.
@@ -153,7 +205,7 @@ func advance_shop(delta: float) -> void:
 	if not shop_open or stock.is_empty() or not has_buyers():
 		return
 	_sell_timer += delta
-	if _sell_timer >= SELL_INTERVAL:
+	if _sell_timer >= SELL_INTERVAL / (SIGN_SPEED if get_upgrade(&"sign") else 1.0):
 		_sell_timer = 0.0
 		# Деревни рядом нет только в тестах: там продаём сразу.
 		if send_buyer.is_valid():
@@ -193,16 +245,20 @@ func get_recipe(id: StringName) -> CraftRecipe:
 
 
 func get_unlocked_recipes() -> Array[CraftRecipe]:
-	return RECIPES.filter(func(r: CraftRecipe) -> bool: return r.required_reputation <= reputation)
+	return RECIPES.filter(func(r: CraftRecipe) -> bool: return r.required_reputation <= reputation and not r.is_commission_only)
 
 
-## Плата с доплатами: за безупречную работу и за срок.
-func get_payment(order: OrderData, quality: float) -> int:
+## Плата с доплатами: за безупречную работу, срок, пожелание и узор.
+func get_payment(order: OrderData, quality: float, item: Workpiece = null) -> int:
 	var payment := order.reward
 	if quality >= BONUS_QUALITY:
 		payment += roundi(order.reward * BONUS_RATE)
 	if order.is_on_time():
 		payment += roundi(order.reward * RUSH_RATE)
+	if item and not order.wish.is_empty() and order.is_wish_met(item.style):
+		payment += roundi(order.reward * WISH_RATE)
+	if item and item.is_engraved():
+		payment += roundi(order.reward * ENGRAVING_RATE * item.engraving_quality)
 	return payment
 
 
@@ -211,9 +267,9 @@ func _get_gained(quality: float) -> int:
 
 
 ## Сюжетный заказ отдают гостю из рук в руки. Возвращает полученную сумму.
-func complete_order(quality: float) -> int:
+func complete_order(quality: float, item: Workpiece = null) -> int:
 	var order := active_order
-	var payment := get_payment(order, quality)
+	var payment := get_payment(order, quality, item)
 	earn(payment, _get_gained(quality))
 	day_orders += 1
 	var chapter := Story.get_chapter()
@@ -227,11 +283,20 @@ func complete_order(quality: float) -> int:
 	return payment
 
 
+## Заказ замка или ярмарки: судят сразу.
+func complete_special(quality: float, item: Workpiece) -> void:
+	var order := active_order
+	day_orders += 1
+	_close_active_order()
+	get_tree().call_group("story_panel", "show_pages", Renown.complete(order, quality, item))
+	save_game()
+
+
 ## Обычный заказ остаётся на прилавке: заказчик придёт сам и тогда заплатит.
-func hand_over(quality: float) -> Pickup:
+func hand_over(quality: float, item: Workpiece = null) -> Pickup:
 	var pickup := Pickup.new()
 	pickup.order = active_order
-	pickup.payment = get_payment(active_order, quality)
+	pickup.payment = get_payment(active_order, quality, item)
 	pickup.gained = _get_gained(quality)
 	pickups.append(pickup)
 	_close_active_order()
@@ -251,6 +316,7 @@ func collect(pickup: Pickup) -> void:
 func _close_active_order() -> void:
 	board.erase(active_order)
 	active_order = null
+	tutorial_done = true
 	board_changed.emit()
 
 
@@ -285,7 +351,7 @@ func needs_bout(recipe: CraftRecipe, quality: float) -> bool:
 
 ## Испытанное изделие становится образцом для партии.
 func certify(recipe: CraftRecipe, quality: float, bout_won: bool = false) -> void:
-	if recipe.is_unique_unsellable or quality < CERTIFY_QUALITY:
+	if recipe.is_unique_unsellable or recipe.is_jewelry() or quality < CERTIFY_QUALITY:
 		return
 	if needs_bout(recipe, quality) and not bout_won:
 		notified.emit("Стенд пройден. Для партии нужна боевая проверка: [E] у стенда с вещью в руках")
@@ -328,6 +394,39 @@ func _add_metal(type: MetalData, count: int) -> void:
 	save_game()
 
 
+## Слитки из плавильни ложатся на стеллаж.
+func add_ingots(type: MetalData, count: int) -> void:
+	metal[type.id] = metal.get(type.id, 0) + count
+	metal_changed.emit()
+	save_game()
+
+
+func buy_ore(type: OreData, count: int) -> void:
+	if money < type.price * count:
+		return
+	money -= type.price * count
+	ore[type.id] = ore.get(type.id, 0) + count
+	ore_changed.emit()
+	save_game()
+
+
+func take_ore(type: OreData, count: int) -> void:
+	ore[type.id] = maxi(ore.get(type.id, 0) - count, 0)
+	ore_changed.emit()
+
+
+func get_vein_left() -> int:
+	return vein_left if vein_day == day else VEIN_CHUNKS
+
+
+func mine(type: OreData) -> void:
+	vein_left = get_vein_left() - 1
+	vein_day = day
+	ore[type.id] = ore.get(type.id, 0) + 1
+	ore_changed.emit()
+	save_game()
+
+
 func take_metal(recipe: CraftRecipe) -> void:
 	if recipe.is_unique_unsellable:
 		return
@@ -366,6 +465,7 @@ func buy_upgrade(upgrade: UpgradeData) -> void:
 	var level := get_upgrade(upgrade.id)
 	money -= upgrade.prices[level]
 	upgrades[upgrade.id] = level + 1
+	upgraded.emit()
 	save_game()
 
 
@@ -374,13 +474,18 @@ func get_batch_cost(recipe: CraftRecipe) -> int:
 
 
 func get_shelf_price(recipe: CraftRecipe) -> int:
-	return roundi(recipe.base_price * SHELF_PRICE_RATE * certified.get(recipe.id, 0.0) / 100.0)
+	return roundi(recipe.base_price * SHELF_PRICE_RATE * certified.get(recipe.id, 0.0) / 100.0
+		* (VITRINE_RATE if get_upgrade(&"vitrine") else 1.0))
+
+
+func get_max_jobs() -> int:
+	return MAX_JOBS + (SECOND_FORGE_JOBS if get_upgrade(&"second_forge") else 0)
 
 
 func can_buy_batch(recipe: CraftRecipe) -> bool:
 	return (
 		certified.has(recipe.id) and not stock.has(recipe.id) and not jobs.has(recipe.id)
-		and jobs.size() < MAX_JOBS and money >= get_batch_cost(recipe)
+		and jobs.size() < get_max_jobs() and money >= get_batch_cost(recipe)
 	)
 
 
@@ -446,9 +551,12 @@ func save_game() -> void:
 	for pickup in pickups:
 		file.set_value("progress", "money", file.get_value("progress", "money") + pickup.payment)
 		file.set_value("progress", "reputation", file.get_value("progress", "reputation") + pickup.gained)
-	file.set_value("progress", "metal", _get_saved_metal())
+	file.set_value("progress", "metal", metal)
+	file.set_value("progress", "items", pending_items if pending_items else _collect_items())
+	file.set_value("progress", "active_order", _save_order(active_order))
 	file.set_value("progress", "hour", Clock.hour)
 	Story.write_save(file)
+	Renown.write_save(file)
 	Errands.write_save(file)
 	file.set_value("settings", "mouse_sensitivity", mouse_sensitivity)
 	file.set_value("settings", "invert_mouse", invert_mouse)
@@ -462,14 +570,55 @@ func save_game() -> void:
 	file.save(SAVE_PATH)
 
 
-## Начатая работа не сохраняется, поэтому её металл возвращается на стеллаж.
-func _get_saved_metal() -> Dictionary:
-	var total := metal.duplicate()
+## Начатые вещи: что это, где лежат и в каком состоянии.
+func _collect_items() -> Array:
+	var result := []
 	for item: Workpiece in get_tree().get_nodes_in_group("workpieces"):
-		if not (item.is_queued_for_deletion() or item.is_scrap() or item.recipe.is_unique_unsellable):
-			var id := item.recipe.metal_type.id
-			total[id] = total.get(id, 0) + item.recipe.ingots
-	return total
+		if item.is_queued_for_deletion() or item.is_scrap():
+			continue
+		var station := item.get_parent().get_parent() as Station
+		result.append({"recipe": item.recipe.id, "station": station.name if station else &"", "state": item.get_state()})
+	return result
+
+
+func find_recipe(id: StringName) -> CraftRecipe:
+	return LEGEND_ORDER.recipe if id == LEGEND_ORDER.recipe.id else get_recipe(id)
+
+
+func _save_order(order: OrderData) -> Dictionary:
+	if order == null:
+		return {}
+	# Сюжетные заказы, поручения и заказы замка лежат в данных игры, их узнают по id.
+	return {
+		"id": order.id, "recipe": order.recipe.id, "customer": order.customer_name, "note": order.note,
+		"quality": order.required_quality, "reward": order.reward, "days": order.days,
+		"posted": order.posted_day, "wish": order.wish,
+	}
+
+
+func _load_order(saved: Dictionary) -> OrderData:
+	if saved.is_empty():
+		return null
+	for order in board:
+		if order.id == saved["id"]:
+			return order
+	var recipe := find_recipe(saved["recipe"])
+	if recipe == null or not String(saved["id"]).begins_with("%s_" % saved["recipe"]):
+		return null
+	var order := OrderData.new()
+	order.id = saved["id"]
+	order.recipe = recipe
+	order.customer_name = saved["customer"]
+	order.note = saved["note"]
+	order.required_quality = saved["quality"]
+	order.reward = saved["reward"]
+	order.days = saved["days"]
+	order.posted_day = saved["posted"]
+	order.wish = saved["wish"]
+	if board.size() >= BOARD_SIZE:
+		board.pop_back()
+	board.append(order)
+	return order
 
 
 func load_game() -> void:
@@ -488,9 +637,15 @@ func load_game() -> void:
 	for key: String in SAVED_KEYS:
 		set(key, file.get_value("progress", key, get(key)))
 	metal = file.get_value("progress", "metal", metal)
+	pending_items = file.get_value("progress", "items", [])
+	# Кто уже сдавал заказы до появления обучения, в нём не нуждается.
+	tutorial_done = file.get_value("progress", "tutorial_done", reputation > 0)
 	Story.read_save(file)
+	Renown.read_save(file)
 	Errands.read_save(file)
+	active_order = null
 	_fill_board()
+	active_order = _load_order(file.get_value("progress", "active_order", {}))
 	board_changed.emit()
 	stock_changed.emit()
 	legend_changed.emit()
@@ -506,6 +661,12 @@ func reset_progress() -> void:
 	legend_attempts = 0
 	metal = START_METAL.duplicate()
 	upgrades = {}
+	ore = {}
+	vein_day = 0
+	sketches = {}
+	tutorial_done = false
+	pending_items = []
+	Renown.reset()
 	Clock.set_hour(Clock.MORNING)
 	certified.clear()
 	stock.clear()
@@ -533,6 +694,9 @@ func _fill_board() -> void:
 		board.append(Story.get_order())
 	if active_order and active_order not in board and not Errands.is_errand_order(active_order):
 		board.append(active_order)
+	var special := Renown.get_order()
+	if special and special not in board:
+		board.append(special)
 	while board.size() < BOARD_SIZE:
 		board.append(_generator.generate(get_unlocked_recipes(), reputation, board))
 	board.append_array(Errands.get_active_orders())

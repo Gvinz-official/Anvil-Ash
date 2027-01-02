@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="CraftRecipe" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/craft_recipe.gd" id="script"]
+[ext_resource type="Resource" path="res://data/metals/gold.tres" id="metal"]
+[ext_resource type="Script" path="res://scripts/resources/forge_shape.gd" id="shape_script"]
+[ext_resource type="Script" path="res://scripts/resources/assembly_part.gd" id="part_script"]
+
+[sub_resource type="Resource" id="shape"]
+script = ExtResource("shape_script")
+start_size = Vector3(0.36, 0.018, 0.018)
+end_size = Vector3(0.53, 0.05, 0.004)
+bend_degrees = 350.0
+flat_base = true
+thickness_profile = PackedFloat32Array(0.5, 1.0, 0.5, 0.8, 0.5, 1.0, 0.5, 0.8, 0.5, 1.0, 0.5, 0.8, 0.5, 1.0, 0.5, 0.8, 0.5, 1.0, 0.5, 0.8, 0.5, 1.0, 0.5, 0.8, 0.5)
+
+[sub_resource type="Resource" id="part0"]
+script = ExtResource("part_script")
+id = &"gem0"
+display_name = "камень 1 из 3"
+shape = 7
+size = Vector3(0.018, 0, 0)
+color = Color(0.75, 0.02, 0.06, 1)
+metallic = 0
+target = Vector3(0.0, 0.014, 0.0898)
+turn = Vector3(90, 0, 0)
+slot = &"gem"
+
+[sub_resource type="Resource" id="part1"]
+script = ExtResource("part_script")
+id = &"gem1"
+display_name = "камень 2 из 3"
+shape = 7
+size = Vector3(0.018, 0, 0)
+color = Color(0.75, 0.02, 0.06, 1)
+metallic = 0
+target = Vector3(-0.0577, 0.014, 0.0688)
+turn = Vector3(90, -40, 0)
+slot = &"gem"
+
+[sub_resource type="Resource" id="part2"]
+script = ExtResource("part_script")
+id = &"gem2"
+display_name = "камень 3 из 3"
+shape = 7
+size = Vector3(0.018, 0, 0)
+color = Color(0.75, 0.02, 0.06, 1)
+metallic = 0
+target = Vector3(0.0577, 0.014, 0.0688)
+turn = Vector3(90, 40, 0)
+slot = &"gem"
+
+[resource]
+script = ExtResource("script")
+id = &"crown"
+item_name = "Княжеский венец"
+category = 4
+metal_type = ExtResource("metal")
+hit_zones_count = 6
+shape = SubResource("shape")
+techniques = Array[int]([1, 2, 2, 2, 2, 1])
+assembly_parts = Array[ExtResource("part_script")]([SubResource("part0"), SubResource("part1"), SubResource("part2")])
+base_price = 900
+required_reputation = 0
+ingots = 3
+work_scale = 0.8
+needs_polish = true
+is_commission_only = true
+mark_size = 0.0035

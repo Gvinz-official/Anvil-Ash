@@ -13,6 +13,8 @@ const LOOKS := {
 	"Купец": [Color(0.42, 0.14, 0.2), PersonLook.Headwear.CAP, PersonLook.Outfit.ROBE],
 	"Караульный": [Color(0.24, 0.27, 0.36), PersonLook.Headwear.GUARD_NEW, PersonLook.Outfit.TUNIC],
 	"Оруженосец": [Color(0.36, 0.3, 0.14), PersonLook.Headwear.SAVVA, PersonLook.Outfit.TUNIC],
+	"Знатная дама": [Color(0.3, 0.1, 0.28), PersonLook.Headwear.SCARF, PersonLook.Outfit.ROBE],
+	"Жених": [Color(0.16, 0.3, 0.42), PersonLook.Headwear.SAVVA, PersonLook.Outfit.TUNIC],
 	"Ополченец": [Color(0.33, 0.26, 0.19), PersonLook.Headwear.GUARD, PersonLook.Outfit.TUNIC],
 }
 const LINES: Array[String] = [

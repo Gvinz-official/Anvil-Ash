@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="OrderData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/order_data.gd" id="script"]
+[ext_resource type="Resource" path="res://data/recipes/short_sword.tres" id="recipe"]
+
+[resource]
+script = ExtResource("script")
+id = &"castle_sword"
+customer_name = "Гонец из замка"
+note = "Парадный меч для зала. Серебряная отделка и плетёный узор, так решил совет."
+recipe = ExtResource("recipe")
+required_quality = 85.0
+reward = 560
+wish = {&"engraving": 2, &"fittings": 3}

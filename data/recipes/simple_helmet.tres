@@ -18,6 +18,7 @@ target = Vector3(0, 0.017, 0)
 [sub_resource type="Resource" id="part1"]
 script = ExtResource("part_script")
 id = &"rivet_1"
+slot = &"fittings"
 display_name = "заклёпка 1 из 4"
 shape = 3
 size = Vector3(0.018, 0, 0)
@@ -28,6 +29,7 @@ target = Vector3(-0.1169, 0.018, 0.0521)
 [sub_resource type="Resource" id="part2"]
 script = ExtResource("part_script")
 id = &"rivet_2"
+slot = &"fittings"
 display_name = "заклёпка 2 из 4"
 shape = 3
 size = Vector3(0.018, 0, 0)
@@ -38,6 +40,7 @@ target = Vector3(-0.0479, 0.018, 0.1187)
 [sub_resource type="Resource" id="part3"]
 script = ExtResource("part_script")
 id = &"rivet_3"
+slot = &"fittings"
 display_name = "заклёпка 3 из 4"
 shape = 3
 size = Vector3(0.018, 0, 0)
@@ -48,6 +51,7 @@ target = Vector3(0.0479, 0.018, 0.1187)
 [sub_resource type="Resource" id="part4"]
 script = ExtResource("part_script")
 id = &"rivet_4"
+slot = &"fittings"
 display_name = "заклёпка 4 из 4"
 shape = 3
 size = Vector3(0.018, 0, 0)
@@ -77,3 +81,4 @@ base_price = 90
 hit_zones_count = 6
 assembly_parts = Array[ExtResource("part_script")]([SubResource("part0"), SubResource("part1"), SubResource("part2"), SubResource("part3"), SubResource("part4")])
 trial = 3
+

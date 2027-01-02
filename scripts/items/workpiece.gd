@@ -5,6 +5,8 @@ extends Node3D
 
 const SHADER := preload("res://assets/shaders/hot_metal.gdshader")
 const HOLE_MESH := preload("res://assets/models/nail_hole.tres")
+const ENGRAVING_MAP := preload("res://assets/textures/engraving.png")
+const MARK_MAP := preload("res://assets/textures/marks.png")
 const HOLE_MATERIAL := preload("res://assets/materials/ash.tres")
 const ROOM_TEMPERATURE := 20.0
 ## Доля разницы температур, теряемая за секунду на воздухе и набираемая в горне.
@@ -38,8 +40,25 @@ const STAGE_WEIGHTS := {
 	"forging": 0.5,
 	"quenching": 0.3,
 	"tempering": 0.2,
+	"polishing": 0.2,
 	"assembly": 0.3,
 }
+## Сколько процентов прибавляет полировка там, где она не обязательна.
+const POLISH_BONUS := 6.0
+## На столько участков вдоль длины делится полировка.
+const POLISH_SPOTS := 8
+## С этого качества вещь выглядит безупречно, ниже CROOKED_QUALITY — откровенно кривой.
+const PERFECT_QUALITY := 90.0
+const CROOKED_QUALITY := 50.0
+const CROOKED_FLAW := 0.55
+## Насколько криво сидит плохо поставленная деталь, градусы.
+const PART_TILT := 16.0
+## Что переживает сохранение (см. get_state).
+const STATE_KEYS: Array[String] = [
+	"temperature", "zones", "stress", "burn", "overwork", "is_melted", "is_cracked", "is_quenched",
+	"is_tempered", "is_tested", "test_hits", "stage_scores", "style", "polish", "overgrind",
+	"engraving_progress", "engraving_quality", "_temper_peak", "_hit_quality_sum", "_hit_count", "_seed",
+]
 ## Ошибка посадки детали, при которой оценка падает до 0; дальше деталь не встаёт.
 const FIT_TOLERANCE := 0.03
 ## Горячее этого рукоять обгорает, заклёпки отпускает.
@@ -52,6 +71,9 @@ class StrikeResult:
 	var heat := 0.0
 	var overworked := false
 	var cracked := false
+	var technique := CraftRecipe.Technique.SHAPE
+	## Насколько сила удара подошла приёму, 0..1.
+	var power_fit := 1.0
 	## Этим ударом закончена вся поковка.
 	var completed := false
 
@@ -79,6 +101,14 @@ var is_tested: bool = false
 var test_hits: int = 0
 ## Оценка каждого пройденного этапа, 0..100. Ключ — имя этапа.
 var stage_scores: Dictionary = {}
+## Выбор из эскиза: ключ Design -> номер варианта; &"engraving" -> номер узора, 0 — без него.
+var style: Dictionary = {}
+## Сколько отполировано на каждом участке, 0..1.
+var polish: PackedFloat32Array = []
+## Снятый с готовых мест лишний металл.
+var overgrind: float = 0.0
+var engraving_progress: float = 0.0
+var engraving_quality: float = 1.0
 
 var _builder := ForgeMeshBuilder.new()
 var _material := ShaderMaterial.new()
@@ -93,6 +123,11 @@ var _parts: Array[MeshInstance3D] = []
 var _part_scores: PackedFloat32Array = []
 var _hit_quality_sum: float = 0.0
 var _hit_count: int = 0
+var _seed: float = randf()
+## Качество вещи с витрины: её никто не ковал по этапам; -1 — обычная.
+var _look_quality := -1.0
+## Состояние из сохранения, которое применят при появлении в мире.
+var _saved_parts: Array = []
 
 @onready var _mesh: MeshInstance3D = $Mesh
 @onready var _glow: OmniLight3D = $Glow
@@ -103,10 +138,26 @@ func setup(new_recipe: CraftRecipe) -> void:
 	recipe = new_recipe
 	zones.resize(recipe.hit_zones_count)
 	zones.fill(0.0)
+	polish.resize(POLISH_SPOTS)
+	polish.fill(0.0)
+
+
+func get_shape() -> ForgeShape:
+	if style.has(Design.FORM) and style[Design.FORM] < recipe.forms.size():
+		return recipe.forms[style[Design.FORM]]
+	return recipe.shape
 
 
 func _ready() -> void:
 	_material.shader = SHADER
+	_material.set_shader_parameter("engraving_map", ENGRAVING_MAP)
+	_material.set_shader_parameter("mark_map", MARK_MAP)
+	_material.set_shader_parameter("engraving_range", recipe.engrave_range)
+	_material.set_shader_parameter("mark_at", recipe.mark_at)
+	_material.set_shader_parameter("mark_size", recipe.mark_size)
+	for saved: Array in _saved_parts:
+		_attach_part(saved[0], saved[1])
+	is_assembled = get_next_part() == null and not _parts.is_empty()
 	_rebuild_mesh()
 	_update_glow()
 
@@ -166,6 +217,8 @@ func end_quench() -> void:
 	stage_scores["quenching"] = _pending_quench_score * completeness
 	stage_scores.erase("tempering")
 	_pending_quench_score = -1.0
+	_clear_finish()
+	_refresh_look()
 
 
 func advance(delta: float) -> void:
@@ -222,6 +275,18 @@ func get_zone_point(zone: int) -> Vector3:
 	return _builder.zone_points[zone]
 
 
+## Осевая линия верхней поверхности: по ней режут узор и ведут вещь по кругу.
+func get_surface_line() -> PackedVector3Array:
+	return _builder.line
+
+
+## Точка осевой линии, u — доля длины.
+func get_line_point(u: float) -> Vector3:
+	var x := clampf(u, 0.0, 1.0) * ForgeMeshBuilder.SEGMENTS
+	var i := mini(int(x), ForgeMeshBuilder.SEGMENTS - 1)
+	return _builder.line[i].lerp(_builder.line[i + 1], x - i)
+
+
 ## Габариты изделия в его координатах.
 func get_bounds() -> AABB:
 	return _mesh.get_aabb()
@@ -238,7 +303,7 @@ func get_full_bounds() -> AABB:
 ## Ближайшая зона под точкой удара или -1, если это промах.
 func find_zone(local_point: Vector3) -> int:
 	var best := -1
-	var best_distance := HIT_RADIUS
+	var best_distance := HIT_RADIUS * recipe.work_scale
 	for i in zones.size():
 		var distance := _flat_distance(local_point, get_zone_point(i))
 		if distance < best_distance:
@@ -267,8 +332,13 @@ func strike(local_point: Vector3, power: float) -> StrikeResult:
 		return result
 
 	clear_parts()
+	_clear_finish()
 	var was_forged := is_forged()
-	var miss := _flat_distance(local_point, get_zone_point(result.zone)) / HIT_RADIUS
+	result.technique = recipe.get_technique(result.zone)
+	result.power_fit = get_power_fit(result.technique, power)
+	if result.technique == CraftRecipe.Technique.WELD:
+		result.heat *= get_weld_heat()
+	var miss := _flat_distance(local_point, get_zone_point(result.zone)) / (HIT_RADIUS * recipe.work_scale)
 	result.accuracy = minf(1.0 - miss + HAMMER_BONUS * GameState.get_upgrade(&"hammer"), 1.0)
 	if temperature < recipe.get_optimal_temp_min():
 		stress += STRESS_PER_COLD_HIT * power * (1.0 - result.heat)
@@ -278,20 +348,38 @@ func strike(local_point: Vector3, power: float) -> StrikeResult:
 			return result
 
 	var gain := GAIN_PER_HIT * power * result.heat * lerpf(0.4, 1.0, result.accuracy)
+	var is_special := result.technique != CraftRecipe.Technique.SHAPE
+	if is_special:
+		gain = GAIN_PER_HIT * result.heat * lerpf(0.4, 1.0, result.accuracy) * lerpf(0.3, 1.0, result.power_fit)
 	var value := zones[result.zone] + gain
 	# Небольшой перебор прощаем, иначе последний удар невозможно рассчитать.
-	if value > 1.1:
+	if value > 1.1 and (not is_special or is_zone_done(result.zone)):
 		overwork += value - 1.0
 		result.overworked = true
 	zones[result.zone] = 1.0 if value >= 0.95 else value
 	if not was_forged:
-		_hit_quality_sum += 0.5 * result.accuracy + 0.5 * result.heat
+		if is_special:
+			_hit_quality_sum += 0.4 * result.accuracy + 0.3 * result.heat + 0.3 * result.power_fit
+		else:
+			_hit_quality_sum += 0.5 * result.accuracy + 0.5 * result.heat
 		_hit_count += 1
 	if is_forged():
 		result.completed = not was_forged
 		_update_scores()
 	_rebuild_mesh()
 	return result
+
+
+## Подходит ли сила удара приёму: 1 внутри окна, дальше падает.
+static func get_power_fit(technique: CraftRecipe.Technique, power: float) -> float:
+	var window := CraftRecipe.POWER_WINDOWS[technique]
+	var outside := maxf(window.x - power, power - window.y)
+	return clampf(1.0 - outside / 0.3, 0.0, 1.0)
+
+
+## Схватится ли шов при таком жаре: 1 — сваривается намертво.
+func get_weld_heat() -> float:
+	return clampf(inverse_lerp(recipe.get_weld_temp() - 120.0, recipe.get_weld_temp(), temperature), 0.0, 1.0)
 
 
 func get_status() -> String:
@@ -325,16 +413,59 @@ func needs_quench() -> bool:
 func get_quality() -> float:
 	var total := 0.0
 	var weights := 0.0
+	if _look_quality >= 0.0:
+		return _look_quality
 	for stage: String in STAGE_WEIGHTS:
 		if stage == "quenching" and not recipe.metal_type.is_hardenable:
 			continue
 		if stage == "tempering" and not recipe.needs_tempering:
 			continue
+		if stage == "polishing" and not recipe.needs_polish:
+			continue
 		if stage == "assembly" and recipe.assembly_parts.is_empty():
 			continue
 		total += STAGE_WEIGHTS[stage] * stage_scores.get(stage, 0.0)
 		weights += STAGE_WEIGHTS[stage]
-	return total / weights
+	var quality := total / weights
+	if not recipe.needs_polish:
+		quality = minf(quality + POLISH_BONUS * stage_scores.get("polishing", 0.0) / 100.0, 100.0)
+	return quality
+
+
+## Качество уже сделанной части работы: по нему вещь выглядит ровной или кривой.
+func get_look_quality() -> float:
+	if _look_quality >= 0.0:
+		return _look_quality
+	if stage_scores.is_empty():
+		return 100.0 * _hit_quality_sum / _hit_count if _hit_count else 100.0
+	var total := 0.0
+	var weights := 0.0
+	for stage: String in stage_scores:
+		if stage == "polishing" and not recipe.needs_polish:
+			continue
+		total += STAGE_WEIGHTS[stage] * stage_scores[stage]
+		weights += STAGE_WEIGHTS[stage]
+	var bonus: float = 0.0 if recipe.needs_polish else POLISH_BONUS * stage_scores.get("polishing", 0.0) / 100.0
+	return total / weights + bonus if weights > 0.0 else 100.0
+
+
+## Изъяны формы и поверхности, 0..1.
+static func get_flaw(quality: float) -> float:
+	if quality >= PERFECT_QUALITY:
+		return 0.0
+	if quality >= CROOKED_QUALITY:
+		return CROOKED_FLAW * pow(inverse_lerp(PERFECT_QUALITY, CROOKED_QUALITY, quality), 1.3)
+	return lerpf(1.0, CROOKED_FLAW, clampf(inverse_lerp(15.0, CROOKED_QUALITY, quality), 0.0, 1.0))
+
+
+## Как вещь выглядит, словами.
+func get_look_name() -> String:
+	var quality := get_look_quality()
+	if quality >= PERFECT_QUALITY:
+		return "безупречная работа"
+	if quality >= 75.0:
+		return "добротная работа"
+	return "простая работа" if quality >= CROOKED_QUALITY else "кривая работа"
 
 
 ## Запас прочности, 0..1: его съедают скрытые трещины, перегар и хрупкость.
@@ -371,6 +502,8 @@ func get_stage_summary() -> String:
 		stages.append(["quenching", "Закалка"])
 	if recipe.needs_tempering:
 		stages.append(["tempering", "Отпуск"])
+	if recipe.needs_polish:
+		stages.append(["polishing", "Полировка"])
 	if not recipe.assembly_parts.is_empty():
 		stages.append(["assembly", "Сборка"])
 	var lines: PackedStringArray = []
@@ -383,6 +516,20 @@ func get_stage_summary() -> String:
 			lines.append("[color=#ffad4d]%s — сейчас[/color]" % stage[1])
 		else:
 			lines.append("[color=#a89a86]%s[/color]" % stage[1])
+	if not recipe.needs_polish and is_forged():
+		if stage_scores.has("polishing"):
+			lines.append("[color=#99d973]Полировка +%d%%[/color]" % (POLISH_BONUS * stage_scores["polishing"] / 100.0))
+		else:
+			lines.append("[color=#a89a86]Полировка по желанию[/color]")
+	if get_engraving() > 0 and is_forged():
+		if is_engraved():
+			lines.append("[color=#99d973]Узор %d%%[/color]" % (engraving_quality * 100.0))
+		else:
+			lines.append("[color=#a89a86]Узор: %s[/color]" % Design.ENGRAVINGS[get_engraving()])
+	if recipe.is_jewelry():
+		if is_tested:
+			lines.append("[color=#99d973]Готово, итог %d%%[/color]" % get_quality())
+		return "\n".join(lines)
 	if is_tested:
 		lines.append("[color=#99d973]Испытано, итог %d%%[/color]" % get_quality())
 	else:
@@ -395,6 +542,8 @@ func get_stage_summary() -> String:
 func get_test_blocker() -> String:
 	if is_scrap():
 		return "Это брак"
+	if recipe.is_jewelry():
+		return "Украшение не бьют, его оценивают на глаз"
 	if not is_forged():
 		return "Сначала докуйте изделие"
 	if needs_quench():
@@ -418,9 +567,98 @@ func get_assembly_blocker() -> String:
 		return "Сначала закалите в бочке"
 	if recipe.needs_tempering and not is_tempered:
 		return "Сначала отпустите в горне"
+	if recipe.needs_polish and not stage_scores.has("polishing"):
+		return "Сначала отполируйте на круге"
 	if temperature > COLD_TEMP:
 		return "Дайте остыть"
 	return ""
+
+
+## Почему изделие нельзя полировать; пустая строка — можно.
+func get_polish_blocker() -> String:
+	if is_scrap():
+		return "Это брак"
+	if not is_forged():
+		return "Сначала закончите ковку"
+	if needs_quench():
+		return "Сначала закалите в бочке"
+	if recipe.needs_tempering and not is_tempered:
+		return "Сначала отпустите в горне"
+	if temperature > COLD_TEMP:
+		return "Дайте остыть"
+	if stage_scores.has("polishing"):
+		return "Отполировано"
+	return ""
+
+
+## Круг снимает металл в точке u (0..1 вдоль длины). Возвращает true, если место уже блестит.
+func grind(u: float, amount: float) -> bool:
+	var spot := clampi(int(u * POLISH_SPOTS), 0, POLISH_SPOTS - 1)
+	var was_done := polish[spot] >= 1.0
+	if was_done:
+		overgrind += amount
+	polish[spot] = minf(polish[spot] + amount, 1.0)
+	# Соседей круг тоже задевает, но не доводит до блеска.
+	for near: int in [spot - 1, spot + 1]:
+		if near >= 0 and near < POLISH_SPOTS and polish[near] < 0.5:
+			polish[near] = minf(polish[near] + amount * 0.2, 0.5)
+	_apply_polish()
+	if get_polish_progress() >= 1.0:
+		stage_scores["polishing"] = clampf(100.0 - 22.0 * overgrind, 20.0, 100.0)
+		_refresh_look()
+		_check_jewel()
+	return was_done
+
+
+func get_polish_progress() -> float:
+	var total := 0.0
+	for value in polish:
+		total += value
+	return total / POLISH_SPOTS
+
+
+func get_engraving() -> int:
+	return style.get(&"engraving", 0)
+
+
+func is_engraved() -> bool:
+	return engraving_progress >= 1.0
+
+
+## Почему нельзя резать узор; пустая строка — можно.
+func get_engraving_blocker() -> String:
+	if get_engraving() == 0 or is_engraved():
+		return "Узора нет"
+	return get_assembly_blocker() if recipe.assembly_parts else get_polish_blocker().replace("Отполировано", "")
+
+
+## Резец прошёл до доли progress; error — насколько он ушёл от линии, 0..1.
+func engrave(progress: float, error: float) -> void:
+	var step := progress - engraving_progress
+	if step <= 0.0:
+		return
+	engraving_quality = (engraving_quality * engraving_progress + (1.0 - error) * step) / progress
+	engraving_progress = 1.0 if progress >= 0.99 else progress
+	_apply_look()
+
+
+func _clear_finish() -> void:
+	if engraving_progress <= 0.0 and get_polish_progress() <= 0.0:
+		return
+	polish.fill(0.0)
+	overgrind = 0.0
+	engraving_progress = 0.0
+	engraving_quality = 1.0
+	stage_scores.erase("polishing")
+	_apply_polish()
+	_apply_look()
+
+
+## Украшение готово, как только пройдены все этапы: на стенде его не бьют.
+func _check_jewel() -> void:
+	if recipe.is_jewelry() and stage_scores.has("polishing") and (is_assembled or recipe.assembly_parts.is_empty()):
+		is_tested = true
+		_apply_look()
 
 
 ## Следующая деталь по рецепту или null, если всё собрано.
@@ -434,25 +672,35 @@ func get_next_part() -> AssemblyPart:
 func place_part(local_point: Vector3) -> float:
 	var part := get_next_part()
 	var distance := _flat_distance(local_point, part.target)
-	if distance > FIT_TOLERANCE:
+	var tolerance := FIT_TOLERANCE * recipe.work_scale
+	if distance > tolerance:
 		return -1.0
-	var instance := part.create_instance()
 	var spot := Vector2(local_point.x, local_point.z)
 	if part.shape == AssemblyPart.Shape.RIVET and part.target.x != 0.0:
 		# Заклёпка съезжает вдоль обода, но не висит в воздухе.
 		spot = spot.normalized() * Vector2(part.target.x, part.target.z).length()
-	instance.position = Vector3(spot.x, part.target.y, spot.y)
-	add_child(instance)
-	_parts.append(instance)
-	var score := 100.0 * (1.0 - distance / FIT_TOLERANCE)
-	_part_scores.append(score)
+	var score := 100.0 * (1.0 - distance / tolerance)
+	_attach_part(Vector3(spot.x, part.target.y, spot.y), score)
 	if get_next_part() == null:
 		is_assembled = true
 		var total := 0.0
 		for value in _part_scores:
 			total += value
 		stage_scores["assembly"] = total / _part_scores.size()
+		_refresh_look()
+		_check_jewel()
 	return score
+
+
+## Плохо посаженная деталь ещё и сидит косо.
+func _attach_part(place: Vector3, score: float) -> void:
+	var instance := get_next_part().create_instance(style)
+	instance.position = place
+	var tilt := deg_to_rad(PART_TILT) * (1.0 - score / 100.0) * (1.0 if _parts.size() % 2 == 0 else -1.0)
+	instance.basis = Basis.from_euler(Vector3(tilt * 0.4, tilt, 0.0)) * instance.basis
+	add_child(instance)
+	_parts.append(instance)
+	_part_scores.append(score)
 
 
 func clear_parts() -> void:
@@ -464,20 +712,47 @@ func clear_parts() -> void:
 	is_tested = false
 	test_hits = 0
 	stage_scores.erase("assembly")
+	_apply_look()
 
 
 func is_legendary() -> bool:
 	return recipe.category == CraftRecipe.Category.LEGENDARY
 
 
-## Сразу готовое изделие без изъянов; вызывать после setup() и до add_child().
-func finish() -> void:
+## Всё, что нужно, чтобы вернуться к начатой работе.
+func get_state() -> Dictionary:
+	var state := {}
+	for key in STATE_KEYS:
+		state[key] = get(key)
+	var parts := []
+	for i in _parts.size():
+		parts.append([_parts[i].position, _part_scores[i]])
+	state["parts"] = parts
+	return state.duplicate(true)
+
+
+## Вызывать после setup() и до add_child().
+func set_state(state: Dictionary) -> void:
+	for key in STATE_KEYS:
+		if state.has(key):
+			set(key, state[key])
+	_saved_parts = state.get("parts", [])
+
+
+## Сразу готовое изделие; вызывать после setup() и до add_child().
+func finish(quality := 100.0) -> void:
+	_look_quality = quality
+	_seed = randf()
+	polish.fill(1.0 if quality >= PERFECT_QUALITY else 0.0)
 	zones.fill(1.0)
 	is_quenched = recipe.metal_type.is_hardenable
 	is_tempered = recipe.needs_tempering
 	while get_next_part():
 		place_part(get_next_part().target)
 	is_tested = true
+	if is_node_ready():
+		_rebuild_mesh()
+		_refresh_look()
 
 
 ## Удар на тест-стенде. false — изделие не выдержало.
@@ -489,6 +764,7 @@ func test_hit() -> bool:
 	# Легендарный клинок признаёт только почти безупречную работу.
 	if test_hits >= TEST_HITS and (not is_legendary() or get_quality() >= LEGEND_QUALITY):
 		is_tested = true
+		_apply_look()
 	return true
 
 
@@ -500,7 +776,7 @@ func _get_next_step() -> String:
 			"воде" if metal.quench_medium == MetalData.QuenchMedium.WATER else "масле",
 		]
 	if temperature > COLD_TEMP and not metal.is_hardenable:
-		return "ковка %d%%. Железо не калят, остудите в бочке или на воздухе" % stage_scores["forging"]
+		return "ковка %d%%. Такой металл не калят, остудите в бочке или на воздухе" % stage_scores["forging"]
 	if recipe.needs_tempering and not is_tempered:
 		var tint := ""
 		if _temper_peak >= recipe.metal_type.temper_temp_min:
@@ -509,12 +785,16 @@ func _get_next_step() -> String:
 			stage_scores["quenching"], metal.temper_temp_min, metal.temper_temp_max, tint
 		]
 	if not recipe.assembly_parts.is_empty() and not is_assembled:
+		if recipe.needs_polish and not stage_scores.has("polishing"):
+			return "отполируйте на точильном круге"
 		return "соберите на верстаке: деталей %d из %d" % [_parts.size(), recipe.assembly_parts.size()]
+	if recipe.is_jewelry():
+		return "%s, качество %d%%" % [get_look_name(), get_quality()] if is_tested else "отполируйте на точильном круге"
 	if not is_tested:
 		return "готово, проверьте на тест-стенде"
 	if is_legendary():
 		return "руны горят, клинку место на крюках у стены"
-	return "проверено, качество %d%%" % get_quality()
+	return "проверено, %s, качество %d%%" % [get_look_name(), get_quality()]
 
 
 func _finish_tempering() -> void:
@@ -525,6 +805,7 @@ func _finish_tempering() -> void:
 	stage_scores["tempering"] = 100.0 * clampf(
 		1.0 - inverse_lerp(recipe.metal_type.temper_temp_max, HARDENING_TEMP, _temper_peak), 0.0, 1.0
 	)
+	_refresh_look()
 
 
 func _lose_hardening() -> void:
@@ -533,6 +814,7 @@ func _lose_hardening() -> void:
 	is_tested = false
 	test_hits = 0
 	_temper_peak = 0.0
+	_clear_finish()
 	stage_scores.erase("quenching")
 	stage_scores.erase("tempering")
 
@@ -549,9 +831,37 @@ func _flat_distance(a: Vector3, b: Vector3) -> float:
 
 
 func _rebuild_mesh() -> void:
-	_mesh.mesh = _builder.build(recipe.shape, zones)
+	_builder.flaw = get_flaw(get_look_quality())
+	_builder.flaw_seed = _seed
+	_builder.techniques = recipe.techniques
+	_mesh.mesh = _builder.build(get_shape(), zones)
 	_mesh.material_override = _material
-	_show_nail_holes()
+	_show_holes()
+	_apply_polish()
+	_apply_look()
+
+
+## Качество изменилось — вещь стала ровнее или кривее.
+func _refresh_look() -> void:
+	if is_node_ready() and not is_cracked and absf(get_flaw(get_look_quality()) - _builder.flaw) > 0.01:
+		_rebuild_mesh()
+	_apply_look()
+
+
+func _apply_polish() -> void:
+	_material.set_shader_parameter("polish", polish)
+
+
+func _apply_look() -> void:
+	var shape := get_shape()
+	_material.set_shader_parameter("flaw", _builder.flaw)
+	_material.set_shader_parameter("is_mail", shape.is_mail)
+	_material.set_shader_parameter("surface_size", Vector2(shape.end_size.x, shape.end_size.z))
+	_material.set_shader_parameter("engraving", get_engraving() - 1)
+	_material.set_shader_parameter("engraving_progress", engraving_progress)
+	_material.set_shader_parameter("engraving_quality", engraving_quality)
+	# Клеймо ставят только на проверенную работу.
+	_material.set_shader_parameter("mark", GameState.emblem if is_tested and not shape.is_mail else -1)
 
 
 ## Лопнувшее изделие лежит кусками, которые едва держатся вместе; мелкий осколок отлетает.
@@ -576,7 +886,7 @@ func _show_crack() -> void:
 func burst() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	var pieces := Fracture.shatter(_builder.build(recipe.shape, zones), 9, rng)
+	var pieces := Fracture.shatter(_builder.build(get_shape(), zones), 9, rng)
 	Debris.burst(_get_debris_parent(), pieces, _mesh.global_transform, _material.duplicate(), global_position, 1.8)
 
 
@@ -584,20 +894,30 @@ func _get_debris_parent() -> Node:
 	return get_tree().get_first_node_in_group("forge_world")
 
 
-func _show_nail_holes() -> void:
+func _show_holes() -> void:
 	for hole in _holes:
 		hole.queue_free()
 	_holes.clear()
-	if not is_forged():
-		return
-	for point in _builder.hole_points:
-		var hole := MeshInstance3D.new()
-		hole.mesh = HOLE_MESH
-		hole.material_override = HOLE_MATERIAL
-		hole.position = point
-		hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_mesh.add_child(hole)
-		_holes.append(hole)
+	for i in zones.size():
+		if recipe.get_technique(i) == CraftRecipe.Technique.PUNCH and is_zone_done(i):
+			_add_hole(get_zone_point(i), recipe.punch_size)
+	if is_forged():
+		for point in _builder.hole_points:
+			_add_hole(point, 0.0)
+
+
+## size 0 — отверстие под гвоздь как есть.
+func _add_hole(point: Vector3, size: float) -> void:
+	var hole := MeshInstance3D.new()
+	hole.mesh = HOLE_MESH
+	hole.material_override = HOLE_MATERIAL
+	hole.position = point
+	hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if size > 0.0:
+		var width := HOLE_MESH.get_aabb().size.x
+		hole.scale = Vector3(size / width, 1.0, size / width)
+	_mesh.add_child(hole)
+	_holes.append(hole)
 
 
 func _update_glow() -> void:
@@ -606,14 +926,16 @@ func _update_glow() -> void:
 	var color := recipe.metal_type.base_color
 	var is_awake := is_legendary() and is_tested
 	if is_quenched and recipe.needs_tempering and _temper_peak > 0.0 and not is_awake:
-		color = HeatScale.get_temper_color(_temper_peak)
+		# Полировка снимает цвета побежалости.
+		color = HeatScale.get_temper_color(_temper_peak).lerp(color, get_polish_progress())
 	# Раскалённый металл светит сам и почти не отражает чужой свет.
 	_material.set_shader_parameter("albedo", color.darkened(minf(glow * 1.6, 0.9)))
 	_material.set_shader_parameter("emission", heat_color)
 	_material.set_shader_parameter("emission_energy", 0.8 + glow * 0.45)
 	_glow.visible = glow > 0.0
 	_glow.light_color = heat_color
-	_glow.light_energy = glow * 0.4
+	# Мелочь рассматривают вплотную, там тот же свет заливал бы всё красным.
+	_glow.light_energy = glow * 0.4 * lerpf(0.1, 1.0, recipe.work_scale)
 	if glow <= 0.0 and is_awake:
 		_glow.visible = true
 		_glow.light_color = LEGEND_GLOW

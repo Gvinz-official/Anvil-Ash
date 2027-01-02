@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MetalData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/metal_data.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+id = &"gold"
+display_name = "Золото"
+price = 80
+note = "для украшений; дешевле выплавить самому"
+is_hardenable = false
+base_color = Color(0.95, 0.62, 0.16, 1)
+optimal_temp_min = 560.0
+optimal_temp_max = 840.0
+max_temp = 950.0
+melting_temp = 1064.0

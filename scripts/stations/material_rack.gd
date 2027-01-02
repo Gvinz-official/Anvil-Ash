@@ -40,15 +40,26 @@ func interact(player: Player) -> void:
 		item.queue_free()
 		GameState.return_workpiece(item)
 	elif GameState.active_order and not _is_legend_taken():
-		if GameState.active_order == GameState.LEGEND_ORDER:
-			GameState.legend_attempts += 1
 		if GameState.get_missing_metal(GameState.active_order.recipe):
 			GameState.buy_missing_metal(GameState.active_order.recipe)
 			return
-		GameState.take_metal(GameState.active_order.recipe)
-		var item := workpiece_scene.instantiate() as Workpiece
-		item.setup(GameState.active_order.recipe)
-		player.carry(item)
+		var order := GameState.active_order
+		var panel: DesignPanel = get_tree().get_first_node_in_group("design_panel")
+		if panel and not Design.get_options(order.recipe).is_empty():
+			panel.open(order, _give.bind(player, order.recipe))
+		else:
+			_give({}, player, order.recipe)
+
+
+func _give(style: Dictionary, player: Player, recipe: CraftRecipe) -> void:
+	if recipe.is_unique_unsellable:
+		GameState.legend_attempts += 1
+	GameState.take_metal(recipe)
+	var item := workpiece_scene.instantiate() as Workpiece
+	item.setup(recipe)
+	item.style = style
+	player.carry(item)
+	GameState.save_game()
 
 
 func _get_return_prompt(item: Workpiece) -> String:

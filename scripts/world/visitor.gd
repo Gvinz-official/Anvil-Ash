@@ -174,6 +174,7 @@ func _follow_player(delta: float, in_scene: bool) -> void:
 		_turning = false
 	if distance < GREET_DISTANCE and not _has_greeted and not in_scene and error < 0.9:
 		_has_greeted = true
+		Voice.exclaim(station_name, self)
 		_wave_left = WAVE_TIME
 
 

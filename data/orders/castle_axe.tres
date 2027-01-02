@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="OrderData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/order_data.gd" id="script"]
+[ext_resource type="Resource" path="res://data/recipes/axe.tres" id="recipe"]
+
+[resource]
+script = ExtResource("script")
+id = &"castle_axe"
+customer_name = "Гонец из замка"
+note = "Замок помнит, кто ковал в осаду. Караульной нужен топор, достойный стен."
+recipe = ExtResource("recipe")
+required_quality = 75.0
+reward = 320

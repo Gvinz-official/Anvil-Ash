@@ -11,10 +11,14 @@ var _window := Vector2.ZERO
 
 
 func show_item(item: Workpiece) -> void:
-	_window = item.get_target_window() if item else Vector2.ZERO
+	show_window(item.temperature if item else 0.0, item.get_target_window() if item else Vector2.ZERO)
+
+
+func show_window(temperature: float, window: Vector2) -> void:
+	_window = window
+	_temperature = temperature
 	visible = _window != Vector2.ZERO
 	if visible:
-		_temperature = item.temperature
 		queue_redraw()
 
 

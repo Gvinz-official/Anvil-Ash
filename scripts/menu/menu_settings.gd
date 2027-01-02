@@ -20,7 +20,9 @@ func _ready() -> void:
 	_add_slider("Угол обзора", GameState, &"fov", 60.0, 100.0, 1.0, func(v: float) -> String: return "%d°" % v)
 	_add_toggle("Полный экран", Graphics, &"fullscreen")
 	_add_toggle("Вертикальная синхронизация", Graphics, &"vsync")
-	_add_heading("Мышь")
+	_add_heading("Игра")
+	_add_toggle("Обучение", GameState, &"tutorial_enabled")
+	_add_heading("Мышь и стик")
 	_add_slider("Чувствительность", GameState, &"mouse_sensitivity", 0.2, 3.0, 0.05, _percent)
 	_add_toggle("Перевернуть по вертикали", GameState, &"invert_mouse")
 

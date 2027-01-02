@@ -13,11 +13,20 @@ extends Resource
 @export var days: int = 0
 ## Записка, когда срок уже вышел; пусто — прежняя.
 @export var late_note: String
+## Пожелание к виду вещи: ключ Design -> номер варианта. За него доплачивают.
+@export var wish: Dictionary = {}
 ## Погода и время главы, если она их задаёт (StoryChapter.sets_mood).
 @export var atmosphere: AtmospherePreset
 
 ## В какой день заказ появился; у сюжетных это начало главы.
 var posted_day: int = 1
+
+
+func is_wish_met(style: Dictionary) -> bool:
+	for key: StringName in wish:
+		if style.get(key, 0) != wish[key]:
+			return false
+	return true
 
 
 func get_days_left() -> int:

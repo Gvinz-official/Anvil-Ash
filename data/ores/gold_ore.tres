@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="OreData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ore_data.gd" id="script"]
+[ext_resource type="Resource" path="res://data/metals/gold.tres" id="metal"]
+
+[resource]
+script = ExtResource("script")
+id = &"gold_ore"
+display_name = "Золотая руда"
+metal = ExtResource("metal")
+price = 32
+note = "плавится при 1070–1190 °C"
+color = Color(0.8, 0.55, 0.18, 1)
+melt_min = 1070.0
+melt_max = 1190.0
+vein_weight = 1.2

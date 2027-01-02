@@ -16,6 +16,14 @@ const RAISE_TILT := 0.3
 const BAR_PITCH := 52.0
 const SHEET_PITCH := 40.0
 const DOME_HEIGHT := 0.13
+## Цвет метки и совет для каждого приёма (CraftRecipe.Technique).
+const TECHNIQUE_COLORS: Array[Color] = [
+	Color(0.0, 0.2, 0.9), Color(0.0, 0.55, 0.75), Color(0.45, 0.1, 0.8), Color(0.85, 0.05, 0.05), Color(0.95, 0.55, 0.0),
+]
+const TECHNIQUE_HINTS: Array[String] = [
+	"бейте по метке", "частые удары вполсилы", "ровный удар чуть сильнее среднего",
+	"бейте со всего маху", "нужен белый жар и крепкий удар",
+]
 const HITSTOP_TIME := 0.03
 const HOT_HITS: Array[AudioStream] = [
 	preload("res://assets/audio/hammer_hot_1.wav"),
@@ -42,12 +50,26 @@ func _process(delta: float) -> void:
 		return
 	if _charge >= 0.0:
 		_charge = minf(_charge + delta / (CHARGE_TIME * (1.0 - CHARGE_BONUS * GameState.get_upgrade(&"hammer"))), 1.0)
-	_player.set_power(maxf(_charge, 0.0))
+	_player.set_power(maxf(_charge, 0.0), CraftRecipe.POWER_WINDOWS[_get_aimed_technique()])
 	if not _is_swinging():
-		var raise := HOVER_HEIGHT + RAISE_HEIGHT * maxf(_charge, 0.0)
+		var raise := (HOVER_HEIGHT + RAISE_HEIGHT * maxf(_charge, 0.0)) * _hammer.scale.x
 		_hammer.position = _aim_position() + Vector3.UP * raise
 		_hammer.rotation.z = -RAISE_TILT * maxf(_charge, 0.0)
 	_update_markers()
+
+
+func _get_aimed_technique() -> CraftRecipe.Technique:
+	var zone := workpiece.find_zone(Vector3(aim.x, 0.0, aim.y)) if workpiece else -1
+	return workpiece.recipe.get_technique(zone) if zone >= 0 and not workpiece.is_zone_done(zone) else CraftRecipe.Technique.SHAPE
+
+
+func get_status() -> String:
+	var technique := _get_aimed_technique()
+	if workpiece == null or technique == CraftRecipe.Technique.SHAPE or _feedback:
+		return super()
+	return "%s: %s\n%s" % [
+		CraftRecipe.TECHNIQUE_NAMES[technique].capitalize(), TECHNIQUE_HINTS[technique], workpiece.get_status()
+	]
 
 
 func get_prompt(player: Player) -> String:
@@ -72,7 +94,7 @@ func swing(power: float) -> void:
 	)
 	_swing.parallel().tween_property(_hammer, "rotation:z", 0.0, 0.07)
 	_swing.tween_callback(_impact.bind(power))
-	_swing.tween_property(_hammer, "position", _aim_position() + Vector3.UP * HOVER_HEIGHT, 0.14)
+	_swing.tween_property(_hammer, "position", _aim_position() + Vector3.UP * HOVER_HEIGHT * _hammer.scale.x, 0.14)
 
 
 func _impact(power: float) -> void:
@@ -86,14 +108,16 @@ func _impact(power: float) -> void:
 
 ## Камера встаёт так, чтобы изделие крупно лежало на наковальне.
 func _get_view() -> Transform3D:
-	var shape := workpiece.recipe.shape
+	var shape := workpiece.get_shape()
 	var footprint := shape.get_footprint()
 	var height := DOME_HEIGHT if shape.is_sheet() else 0.0
-	aim_limit = Vector2(footprint.x * 0.5 + 0.06, maxf(footprint.y * 0.5, 0.05) + 0.05)
+	var scale_factor := workpiece.recipe.work_scale
+	aim_limit = Vector2(footprint.x * 0.5 + 0.06 * scale_factor, maxf(footprint.y * 0.5, 0.05 * scale_factor) + 0.05 * scale_factor)
 	return _frame(
 		Vector3.UP * height * 0.4,
 		Vector3(footprint.x, height, footprint.y),
-		SHEET_PITCH if shape.is_sheet() else BAR_PITCH
+		SHEET_PITCH if shape.is_sheet() else BAR_PITCH,
+		Vector2(0.62, 0.6), 0.62 * scale_factor
 	)
 
 
@@ -102,9 +126,9 @@ func _update_tongs() -> void:
 	var bounds := workpiece.get_bounds()
 	var grip := workpiece.get_zone_point(0)
 	# У дуги левый край — это изгиб, а держать надо за конец.
-	var shape := workpiece.recipe.shape
+	var shape := workpiece.get_shape()
 	var is_curved := shape.bend_degrees != 0.0 and not shape.is_sheet()
-	var edge := grip.x - 0.03 if is_curved else bounds.position.x + 0.015
+	var edge := grip.x - 0.03 * workpiece.recipe.work_scale if is_curved else bounds.position.x + 0.015 * workpiece.recipe.work_scale
 	_tongs.position = _slot.position + Vector3(edge, 0.012, grip.z)
 
 
@@ -119,6 +143,10 @@ func _describe(result: Workpiece.StrikeResult) -> String:
 		return "Форма готова!"
 	if result.heat < 0.5:
 		return "Металл остыл — может треснуть!"
+	if result.technique == CraftRecipe.Technique.WELD and workpiece.get_weld_heat() < 0.5:
+		return "Шов не схватился: для сварки грейте до %d °C" % workpiece.recipe.get_weld_temp()
+	if result.power_fit < 0.5:
+		return "%s: %s" % [CraftRecipe.TECHNIQUE_NAMES[result.technique].capitalize(), TECHNIQUE_HINTS[result.technique]]
 	if result.overworked:
 		return "Перебор: бейте слабее по готовым местам"
 	if result.accuracy > 0.75:
@@ -172,6 +200,10 @@ func _aim_position() -> Vector3:
 
 
 func _on_workpiece_placed(item: Workpiece) -> void:
+	# Для тонкой работы берут маленький молоток и щипцы.
+	var tool_scale := lerpf(1.0, item.recipe.work_scale, 0.85)
+	_hammer.scale = Vector3.ONE * tool_scale
+	_tongs.scale = Vector3.ONE * tool_scale
 	_hammer.visible = true
 	_hammer.rotation.z = 0.0
 	_tongs.visible = true
@@ -201,8 +233,8 @@ func _update_markers() -> void:
 	for i in _markers.size():
 		var marker := _markers[i]
 		marker.visible = not workpiece.is_zone_done(i) and not workpiece.is_scrap()
-		marker.position = workpiece.get_zone_point(i) + Vector3.UP * 0.004
-		var color := Color(0.0, 0.2, 0.9).lerp(Color(0.0, 0.5, 0.1), workpiece.zones[i])
-		marker.scale = Vector3.ONE * (1.35 if i == aimed else 1.0)
+		marker.position = workpiece.get_zone_point(i) + Vector3.UP * 0.004 * workpiece.recipe.work_scale
+		var color := TECHNIQUE_COLORS[workpiece.recipe.get_technique(i)].lerp(Color(0.0, 0.5, 0.1), workpiece.zones[i])
+		marker.scale = Vector3.ONE * workpiece.recipe.work_scale * (1.35 if i == aimed else 1.0)
 		color.a = 1.0 if i == aimed else 0.8
 		(marker.material_override as StandardMaterial3D).albedo_color = color

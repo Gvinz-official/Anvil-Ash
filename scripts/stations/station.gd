@@ -34,6 +34,11 @@ func get_status() -> String:
 	return workpiece.get_status() if workpiece else ""
 
 
+## Шкала жара самой станции: температура, низ и верх окна; ноль — шкалы нет.
+func get_gauge() -> Vector3:
+	return Vector3.ZERO
+
+
 ## Каждый физический кадр, пока игрок смотрит на станцию.
 func while_targeted(_player: Player, _delta: float) -> void:
 	pass

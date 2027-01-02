@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/menu/menu_controls.gd" id="controls"]
 [ext_resource type="Script" path="res://scripts/menu/menu_pages.gd" id="script"]
 [ext_resource type="Script" path="res://scripts/menu/menu_settings.gd" id="settings"]
 [ext_resource type="Theme" path="res://assets/ui/theme.tres" id="theme"]
@@ -45,78 +46,9 @@ script = ExtResource("settings")
 [node name="Controls" type="GridContainer" parent="Margin/Rows/Body"]
 layout_mode = 2
 theme_override_constants/h_separation = 20
-theme_override_constants/v_separation = 12
-columns = 2
-
-[node name="Key0" type="Label" parent="Margin/Rows/Body/Controls"]
-layout_mode = 2
-size_flags_horizontal = 0
-theme_type_variation = &"Key"
-text = "W A S D"
-
-[node name="Text0" type="Label" parent="Margin/Rows/Body/Controls"]
-layout_mode = 2
-text = "ходить"
-
-[node name="Key1" type="Label" parent="Margin/Rows/Body/Controls"]
-layout_mode = 2
-size_flags_horizontal = 0
-theme_type_variation = &"Key"
-text = "Мышь"
-
-[node name="Text1" type="Label" parent="Margin/Rows/Body/Controls"]
-layout_mode = 2
-text = "смотреть по сторонам"
-
-[node name="Key2" type="Label" parent="Margin/Rows/Body/Controls"]
-layout_mode = 2
-size_flags_horizontal = 0
-theme_type_variation = &"Key"
-text = "E"
-
-[node name="Text2" type="Label" parent="Margin/Rows/Body/Controls"]
-layout_mode = 2
-text = "взять, положить, поговорить, открыть доску"
-
-[node name="Key3" type="Label" parent="Margin/Rows/Body/Controls"]
-layout_mode = 2
-size_flags_horizontal = 0
-theme_type_variation = &"Key"
-text = "ЛКМ"
-
-[node name="Text3" type="Label" parent="Margin/Rows/Body/Controls"]
-layout_mode = 2
-text = "держать — замах, отпустить — удар; поставить деталь"
-
-[node name="Key4" type="Label" parent="Margin/Rows/Body/Controls"]
-layout_mode = 2
-size_flags_horizontal = 0
-theme_type_variation = &"Key"
-text = "Пробел"
-
-[node name="Text4" type="Label" parent="Margin/Rows/Body/Controls"]
-layout_mode = 2
-text = "качать меха, разобрать сборку, поднять щит"
-
-[node name="Key5" type="Label" parent="Margin/Rows/Body/Controls"]
-layout_mode = 2
-size_flags_horizontal = 0
-theme_type_variation = &"Key"
-text = "ПКМ"
-
-[node name="Text5" type="Label" parent="Margin/Rows/Body/Controls"]
-layout_mode = 2
-text = "поднять щит в бою"
-
-[node name="Key6" type="Label" parent="Margin/Rows/Body/Controls"]
-layout_mode = 2
-size_flags_horizontal = 0
-theme_type_variation = &"Key"
-text = "Esc"
-
-[node name="Text6" type="Label" parent="Margin/Rows/Body/Controls"]
-layout_mode = 2
-text = "пауза, назад"
+theme_override_constants/v_separation = 8
+columns = 3
+script = ExtResource("controls")
 
 [node name="Question" type="Label" parent="Margin/Rows/Body"]
 custom_minimum_size = Vector2(440, 0)

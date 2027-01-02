@@ -1,5 +1,11 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/tutorial.gd" id="tutorial"]
+[ext_resource type="PackedScene" path="res://scenes/stations/GrindstoneStation.tscn" id="Grindstone"]
+[ext_resource type="PackedScene" path="res://scenes/stations/SmelterStation.tscn" id="Smelter"]
+[ext_resource type="PackedScene" path="res://scenes/stations/OreVein.tscn" id="OreVein"]
+[ext_resource type="PackedScene" path="res://scenes/world/Expansions.tscn" id="Expansions"]
+[ext_resource type="PackedScene" path="res://scenes/ui/DesignPanel.tscn" id="design_panel"]
 [ext_resource type="PackedScene" path="res://scenes/stations/Bed.tscn" id="Bed"]
 [ext_resource type="PackedScene" path="res://scenes/stations/GoodsShelf.tscn" id="GoodsShelf"]
 [ext_resource type="PackedScene" path="res://scenes/effects/LooseBucket.tscn" id="loose_bucket"]
@@ -272,6 +278,19 @@ position = Vector3(-4.42, 0, 2.87)
 [node name="GoodsShelf" parent="Stations" instance=ExtResource("GoodsShelf")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.68, 0, -0.3)
 
+[node name="Grindstone" parent="Stations" instance=ExtResource("Grindstone")]
+position = Vector3(2.3, 0, -1.1)
+
+[node name="Smelter" parent="Stations" instance=ExtResource("Smelter")]
+position = Vector3(8.2, 0, 4.6)
+rotation = Vector3(0, -0.785, 0)
+
+[node name="OreVein" parent="Stations" instance=ExtResource("OreVein")]
+position = Vector3(-9.6, 0, 4.5)
+rotation = Vector3(0, 1.3, 0)
+
+[node name="Expansions" parent="Stations" instance=ExtResource("Expansions")]
+
 [node name="Visitor" parent="Stations" instance=ExtResource("Visitor")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0, 3.2)
 
@@ -279,6 +298,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0, 3.2)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.5)
 
 [node name="ShopPanel" parent="." instance=ExtResource("shop_panel")]
+
+[node name="Tutorial" type="CanvasLayer" parent="."]
+script = ExtResource("tutorial")
+
+[node name="DesignPanel" parent="." instance=ExtResource("design_panel")]
 
 [node name="MainMenu" parent="." instance=ExtResource("main_menu")]
 

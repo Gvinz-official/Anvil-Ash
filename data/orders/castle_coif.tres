@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="OrderData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/order_data.gd" id="script"]
+[ext_resource type="Resource" path="res://data/recipes/mail_coif.tres" id="recipe"]
+
+[resource]
+script = ExtResource("script")
+id = &"castle_coif"
+customer_name = "Гонец из замка"
+note = "Капитану Руте нужна голова на плечах. Капюшон из лучших колец."
+recipe = ExtResource("recipe")
+required_quality = 80.0
+reward = 420

@@ -1,6 +1,7 @@
 extends Node3D
 ## Корень игры: загружает сохранение, показывает главное меню и первую сцену.
 
+const WORKPIECE := preload("res://scenes/Workpiece.tscn")
 const SORTIE := preload("res://scenes/sortie/Sortie.tscn")
 const SORTIE_MOOD := preload("res://data/atmosphere/sortie.tres")
 ## Поле боя стоит далеко от кузницы и делит с ней небо и свет.
@@ -92,11 +93,34 @@ func _return_to_menu() -> void:
 func _start_game() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	Clock.is_running = true
+	restore_items()
 	var story_panel: StoryPanel = $StoryPanel
 	if Story.is_sortie_pending():
 		story_panel.show_pages(Story.get_chapter().before_sortie)
 	elif Story.get_chapter() and not Story.intro_seen:
 		story_panel.show_morning()
+
+
+## Возвращает начатые вещи туда, где их оставили: на станции или в руки.
+func restore_items() -> void:
+	var player: Player = $Player
+	for saved: Dictionary in GameState.pending_items:
+		var recipe := GameState.find_recipe(saved["recipe"])
+		if recipe == null:
+			continue
+		var item: Workpiece = WORKPIECE.instantiate()
+		item.setup(recipe)
+		item.set_state(saved["state"])
+		var station := $Stations.get_node_or_null(NodePath(saved["station"])) as Station if saved["station"] else null
+		# За станцией с крупным планом игрок бы сразу «прилип», поэтому вещь отдают в руки.
+		if station and not station is FocusStation and station.workpiece == null:
+			station.place(item)
+		elif player.carried == null:
+			player.carry(item)
+		else:
+			GameState.return_workpiece(item)
+			item.free()
+	GameState.pending_items = []
 
 
 ## Сон на лежанке: ночь под занавесом и утренняя заставка.

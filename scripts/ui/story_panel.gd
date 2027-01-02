@@ -90,6 +90,7 @@ func next() -> void:
 	if _typing and _typing.is_running():
 		_typing.kill()
 		_text.visible_ratio = 1.0
+		Voice.hush()
 		return
 	_page += 1
 	if _page < _pages.size():
@@ -162,11 +163,13 @@ func _show_text(speaker: String, text: String) -> void:
 	_box.visible = true
 	_choices.visible = false
 	_hint.visible = true
+	_hint.text = Controls.describe("[E] Дальше   [Esc] Пропустить")
 	_speaker.visible = not speaker.is_empty()
 	_speaker.text = speaker
 	_text.text = text
 	_text.visible_ratio = 0.0
 	_paper.play()
+	Voice.speak(speaker, text.length() / CHARS_PER_SECOND)
 	_typing = create_tween()
 	_typing.tween_property(_text, "visible_ratio", 1.0, text.length() / CHARS_PER_SECOND)
 
@@ -183,6 +186,7 @@ func _show_question() -> void:
 
 
 func _finish() -> void:
+	Voice.hush()
 	_box.visible = false
 	_choices.visible = false
 	hide_modal()
