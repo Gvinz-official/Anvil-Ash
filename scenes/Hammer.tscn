@@ -5,3 +5,4 @@
 [node name="Hammer" type="Node3D"]
 
 [node name="Body" parent="." instance=ExtResource("m_hammer")]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0.066, 0.029)

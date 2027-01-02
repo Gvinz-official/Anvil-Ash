@@ -82,11 +82,7 @@ func _lay_out(
 	for i in SEGMENTS + 1:
 		angles.append(angle)
 		var u := (i + 0.5) / SEGMENTS
-		if u > shape.bend_start:
-			angle += (
-				deg_to_rad(shape.bend_degrees) / (SEGMENTS * (1.0 - shape.bend_start))
-				* _progress_at(u, zones)
-			)
+		angle += deg_to_rad(shape.bend_degrees) * shape.get_bend_share(u, 1.0 / SEGMENTS) * _progress_at(u, zones)
 	# Середина заготовки смотрит вдоль X, концы расходятся симметрично.
 	# Если есть прямой хвостовик, вдоль X остаётся он.
 	var middle := angles[SEGMENTS / 2] if shape.bend_start == 0.0 else 0.0
@@ -151,6 +147,9 @@ func _cross_section(
 	var side := Vector3.BACK if shape.bend_down else Vector3(-sin(a), 0.0, cos(a))
 	var width := lerpf(shape.start_size.z, shape.end_size.z * shape.get_width_factor(u), p)
 	var thickness := lerpf(shape.start_size.y, shape.end_size.y * shape.get_thickness_factor(u), p)
+	if shape.edge_bevel > 0.0 and u > 0.5:
+		# К острию клинок сходит и по толщине, иначе кончик выглядит обрубленным.
+		thickness *= lerpf(1.0, clampf(shape.get_width_factor(u) / 0.4, 0.15, 1.0), p)
 	if shape.flat_base:
 		center += normal * thickness * 0.5
 	var bad := crooked * p * _flaw_mask(shape, u)
@@ -178,7 +177,7 @@ func _cross_section(
 			# К краям вмятины сходят на нет: там обод.
 			var inner := sin(PI * u) * cos(PI * v)
 			point += up * width * DENT_DEPTH * bad * inner * (_wave(u * 1.6 + v * 0.7, 4.0) + _wave(v * 2.2 - u * 0.5, 5.0))
-		var half := up * thickness * 0.5 * (1.0 - shape.edge_bevel * p * absf(v) * 2.0)
+		var half := up * thickness * 0.5 * (1.0 - shape.edge_bevel * p * shape.get_edge_share(v))
 		if absf(v) < 0.12 and shape.fuller > 0.0:
 			var ends := shape.fuller_range
 			var fade := smoothstep(ends.x, ends.x + 0.05, u) * (1.0 - smoothstep(ends.y - 0.08, ends.y, u))
@@ -218,7 +217,7 @@ func _triangulate(
 		var is_blade := shape.edge_bevel > 0.0 and (shape.get_width_factor(u) > 0.4 or u > 0.9)
 		var seam := _seam_at(u, zones)
 		for j in CROSS_SEGMENTS + 1:
-			var edge := absf(float(j) / CROSS_SEGMENTS - 0.5) * 2.0
+			var edge := shape.get_edge_share(float(j) / CROSS_SEGMENTS - 0.5)
 			row.append(Color(_progress_at(u, zones) * smoothstep(0.6, 1.0, edge) if is_blade else 0.0, 1.0, seam))
 		tints.append(row)
 	_add_face(top, tints, false, shape.cross_bend_degrees > 0.0)

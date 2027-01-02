@@ -30,12 +30,8 @@ const MIN_POWER := 0.35
 const SWING_TIME := 0.42
 
 ## Положение и наклон меча в руке, градусы.
-const SWORD_REST := [Vector3(0.34, -0.36, -0.62), Vector3(-28, 0, -14)]
 const SWORD_RAISED := [Vector3(0.46, -0.12, -0.5), Vector3(18, -10, -46)]
 const SWORD_LOW := [Vector3(-0.22, -0.4, -0.72), Vector3(-92, 0, 48)]
-## Плечо героя относительно камеры, за краем кадра: к нему всегда тянется рукав.
-const SHOULDER := Vector3(0.42, -0.55, 0.12)
-const WRIST_TO_SLEEVE := 0.21
 const SHIELD_REST := Vector3(-0.5, -0.52, -0.68)
 const SHIELD_RAISED := Vector3(-0.1, -0.24, -0.6)
 
@@ -53,6 +49,8 @@ var is_blocking := false
 ## 0, пока замаха нет.
 var charge := 0.0
 
+## Покой, замах, удар: копьём колют, остальным рубят.
+var _poses: Array = [WeaponGrip.SWORD_REST, SWORD_RAISED, SWORD_LOW]
 var _charging := false
 var _block_time := 0.0
 var _swing_left := 0.0
@@ -78,9 +76,13 @@ func setup(sword: float, shield: float) -> void:
 
 
 func _ready() -> void:
-	_sword.get_node("Hold").add_child(_make_item(weapon, _get_grip_offset()))
-	_shield.get_node("Hold").add_child(_make_item(SHIELD, Vector3.ZERO))
-	_pose(_sword, SWORD_REST, 1.0)
+	var held := _make_item(weapon)
+	held.transform = WeaponGrip.get_item_transform(weapon)
+	_sword.add_child(held)
+	_shield.get_node("Hold").add_child(_make_item(SHIELD))
+	if WeaponGrip.is_pole(weapon):
+		_poses = [WeaponGrip.POLE_REST, WeaponGrip.POLE_DRAWN, WeaponGrip.POLE_THRUST]
+	_pose(_sword, _poses[0], 1.0)
 	_reach_from_shoulder()
 	_shield.position = SHIELD_REST
 	_camera.fov = GameState.fov
@@ -241,11 +243,11 @@ func _land_strike() -> void:
 func _animate(delta: float) -> void:
 	var weight := minf(delta * 12.0, 1.0)
 	if _swing_left > 0.0:
-		_pose(_sword, SWORD_LOW, minf(delta * 22.0, 1.0))
+		_pose(_sword, _poses[2], minf(delta * 22.0, 1.0))
 	elif _charging:
-		_pose(_sword, SWORD_RAISED, weight)
+		_pose(_sword, _poses[1], weight)
 	else:
-		_pose(_sword, SWORD_REST, weight)
+		_pose(_sword, _poses[0], weight)
 	_reach_from_shoulder()
 	_shield.position = _shield.position.lerp(
 		SHIELD_RAISED if is_blocking else SHIELD_REST, minf(delta * 20.0, 1.0)
@@ -265,13 +267,7 @@ func _animate(delta: float) -> void:
 
 
 func _reach_from_shoulder() -> void:
-	var along := (SHOULDER - _sword.position).normalized()
-	var side := Vector3.UP.cross(along).normalized()
-	var arm := Transform3D(
-		Basis(side, along.cross(side), along), _sword.position + along * WRIST_TO_SLEEVE
-	)
-	for part: Node3D in [$Camera/Sword/Bracer, $Camera/Sword/Sleeve]:
-		part.transform = _sword.transform.affine_inverse() * arm
+	WeaponGrip.reach(_sword, [$Camera/Sword/Bracer, $Camera/Sword/Sleeve])
 
 
 func _pose(node: Node3D, pose: Array, weight: float) -> void:
@@ -286,21 +282,10 @@ func _play_impact(stream: AudioStream, pitch: float) -> void:
 	_impact.play()
 
 
-## Рукоять ложится в кулак, какой бы длины ни был клинок.
-func _get_grip_offset() -> Vector3:
-	for part in weapon.assembly_parts:
-		if part.id == &"grip":
-			return Vector3(-part.target.x, 0.0, -part.target.z if weapon.hold_turn else 0.0)
-	return Vector3.ZERO
-
-
-func _make_item(recipe: CraftRecipe, offset: Vector3) -> Workpiece:
+func _make_item(recipe: CraftRecipe) -> Workpiece:
 	var item: Workpiece = WORKPIECE.instantiate()
 	item.setup(recipe)
 	item.finish()
-	# Топор и копьё держат поперёк: боёк смотрит вперёд.
-	item.rotation.y = deg_to_rad(recipe.hold_turn)
-	item.position = offset.rotated(Vector3.UP, item.rotation.y)
 	# Это не заготовка в кузнице, подсказки её учитывать не должны.
 	item.remove_from_group("workpieces")
 	return item

@@ -134,5 +134,6 @@ size = Vector3(9, 0.5, 7)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 
 [node name="Hand" parent="Hammer" instance=ExtResource("m_smith_hammer_hand")]
+position = Vector3(0, 0.037, 0)
 
 [node name="Hand" parent="Tongs" instance=ExtResource("m_smith_tongs_hand")]

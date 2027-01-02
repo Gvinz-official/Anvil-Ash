@@ -35,9 +35,6 @@ rotation = Vector3(-0.2443, 0.1396, 0)
 
 [node name="Hand" parent="Camera/Sword" instance=ExtResource("m_fighter_hand")]
 
-[node name="Hold" type="Node3D" parent="Camera/Sword"]
-rotation = Vector3(0, 0, 1.571)
-
 [node name="Shield" type="Node3D" parent="Camera"]
 rotation = Vector3(0.05, 0.22, 0)
 

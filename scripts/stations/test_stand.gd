@@ -4,16 +4,32 @@ extends Station
 ## и испытывает молотом. Три выдержанных удара — изделие проверено.
 ## Отсюда же с испытанным оружием или доспехом выходят на боевую проверку.
 
-const HAMMER_REST := 0.35
+## Молот ждёт над вещью, перед ударом взлетает выше и откидывается.
+const HAMMER_REST := 0.1
+const HAMMER_RAISED := 0.3
+const RAISE_TILT := 0.6
+## Где у молота кончается рукав и откуда растёт плечо игрока, м.
+const SLEEVE_END := Vector3(0.58, 0.17, 0.39)
+const SHOULDER := Vector3(0.32, 1.25, 0.1)
 const RING := preload("res://assets/audio/test_ring.wav")
 const THUD := preload("res://assets/audio/hammer_cold.wav")
 
 var _feedback := ""
 var _swing: Tween
+## Кто стоит у стенда и держит молот.
+var _smith: Player
 
 @onready var _hammer: Node3D = $Hammer
+@onready var _sleeve: MeshInstance3D = $Sleeve
 @onready var _dummy: Node3D = $Dummy
 @onready var _sound: AudioStreamPlayer3D = $HitSound
+
+
+func _process(_delta: float) -> void:
+	_hammer.visible = workpiece != null and _smith != null
+	_sleeve.visible = _hammer.visible
+	if _hammer.visible:
+		_hold_hammer()
 
 
 func interact(player: Player) -> void:
@@ -29,8 +45,9 @@ func interact(player: Player) -> void:
 		return
 	_feedback = ""
 	super(player)
-	_hammer.visible = workpiece != null
-	_hammer.position = _slot.position + Vector3.UP * HAMMER_REST
+	_hammer.rotation.z = 0.0
+	if workpiece:
+		_hammer.position = _get_hit_point() + Vector3.UP * HAMMER_REST
 
 
 func get_prompt(player: Player) -> String:
@@ -49,6 +66,7 @@ func get_status() -> String:
 
 
 func while_targeted(player: Player, _delta: float) -> void:
+	_smith = player
 	if Input.is_action_just_pressed("strike"):
 		test(player)
 
@@ -56,6 +74,7 @@ func while_targeted(player: Player, _delta: float) -> void:
 func on_target_lost() -> void:
 	if not _is_busy():
 		_feedback = ""
+		_smith = null
 
 
 func test(player: Player) -> void:
@@ -67,13 +86,32 @@ func test(player: Player) -> void:
 		_feedback = blocker
 		return
 	if item == workpiece:
-		var hit_position := _slot.position + Vector3.UP * item.get_zone_point(item.zones.size() / 2).y
+		var hit_position := _get_hit_point()
 		_swing = create_tween()
-		_swing.tween_property(_hammer, "position", hit_position, 0.08)
+		_swing.tween_property(_hammer, "position", hit_position + Vector3.UP * HAMMER_RAISED, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		_swing.parallel().tween_property(_hammer, "rotation:z", -RAISE_TILT, 0.16)
+		_swing.tween_property(_hammer, "position", hit_position, 0.08).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		_swing.parallel().tween_property(_hammer, "rotation:z", 0.0, 0.08)
 		_swing.tween_callback(_impact.bind(player))
-		_swing.tween_property(_hammer, "position", _slot.position + Vector3.UP * HAMMER_REST, 0.2)
+		_swing.tween_property(_hammer, "position", hit_position + Vector3.UP * HAMMER_REST, 0.2)
 	else:
 		_swing = player.thrust_carried(_impact.bind(player))
+
+
+## Бьют по самому металлу: посередине подковы пусто.
+func _get_hit_point() -> Vector3:
+	return to_local(workpiece.to_global(workpiece.get_zone_point(workpiece.zones.size() / 2)))
+
+
+## Рука тянется к молоту от плеча игрока, где бы он ни стоял.
+func _hold_hammer() -> void:
+	var shoulder := to_local(_smith.to_global(SHOULDER))
+	var away := shoulder - _hammer.position
+	_hammer.rotation.y = atan2(SLEEVE_END.z, SLEEVE_END.x) - atan2(away.z, away.x)
+	var cuff := _hammer.transform * SLEEVE_END
+	var along := shoulder - cuff
+	_sleeve.position = (cuff + shoulder) * 0.5
+	_sleeve.basis = Basis(Quaternion(Vector3.UP, along.normalized())) * Basis.from_scale(Vector3(1.0, along.length(), 1.0))
 
 
 func _impact(player: Player) -> void:

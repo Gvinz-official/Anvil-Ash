@@ -21,8 +21,11 @@ const GROUND_STEPS: Array[AudioStream] = [
 const INDOORS := Rect2(-5.0, -4.0, 10.0, 8.0)
 ## Горячее этого заготовку держат клещами.
 const TONGS_TEMP := 60.0
+const LINEN := preload("res://assets/materials/models/linen.tres")
 
 var carried: Workpiece
+
+var _thrust: Tween
 var _target: Station
 ## Станция, за которой закреплена камера; ходьба и обзор на это время отключены.
 var _focused_station: Station
@@ -39,12 +42,17 @@ var _was_captured := false
 @onready var _carry_slot: Marker3D = $Camera/CarrySlot
 @onready var _errand_hand: ErrandHand = $Camera/ErrandHand
 @onready var _tongs: Node3D = $Camera/CarrySlot/Tongs
+@onready var _fist: Node3D = $Camera/CarrySlot/Fist
+@onready var _open_pose := _carry_slot.transform
 @onready var _steps: AudioStreamPlayer = $Steps
 @onready var _hud: HUD = $HUD
 
 
 func _ready() -> void:
 	_tongs.visible = false
+	# Рубаха у кузнеца льняная, красный рукав — у бойцов.
+	for mesh: MeshInstance3D in _fist.get_node("Sleeve").find_children("*", "MeshInstance3D", true, false):
+		mesh.material_override = LINEN
 	_camera.fov = GameState.fov
 	GameState.fov_changed.connect(_on_fov_changed)
 
@@ -155,13 +163,15 @@ func shake(strength: float) -> void:
 
 ## Выпад изделием в руках; on_hit вызывается в момент удара.
 func thrust_carried(on_hit: Callable) -> Tween:
-	var rest := _carry_slot.transform
+	var is_pole := WeaponGrip.is_pole(carried.recipe)
+	var drawn := WeaponGrip.get_pose(WeaponGrip.POLE_DRAWN if is_pole else WeaponGrip.SWORD_DRAWN)
+	var thrust := WeaponGrip.get_pose(WeaponGrip.POLE_THRUST if is_pole else WeaponGrip.SWORD_THRUST)
 	var tween := create_tween()
-	tween.tween_property(_carry_slot, "rotation:y", PI * 0.5, 0.12)
-	tween.parallel().tween_property(_carry_slot, "position:z", -0.6, 0.12)
-	tween.tween_property(_carry_slot, "position:z", -1.3, 0.08)
+	_thrust = tween
+	tween.tween_property(_carry_slot, "transform", drawn, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tween.tween_property(_carry_slot, "transform", thrust, 0.08).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tween.tween_callback(on_hit)
-	tween.tween_property(_carry_slot, "transform", rest, 0.25)
+	tween.tween_property(_carry_slot, "transform", _get_rest_pose(carried), 0.25)
 	return tween
 
 
@@ -181,12 +191,36 @@ func carry(item: Workpiece) -> void:
 	# Мелкую вещь подносят ближе к глазам.
 	var closeness := 1.0 - item.recipe.work_scale
 	item.transform = Transform3D(Basis.IDENTITY, Vector3(-0.14, 0.12, 0.4) * closeness)
+	_fist.visible = _is_held_by_grip(item)
+	if _fist.visible:
+		item.transform = WeaponGrip.get_item_transform(item.recipe)
+	_carry_slot.transform = _get_rest_pose(item)
+
+
+## Собранную вещь держат за рукоять, заготовку — клещами.
+func _is_held_by_grip(item: Workpiece) -> bool:
+	return item.is_assembled and WeaponGrip.get_grip(item.recipe) != null
+
+
+func _get_rest_pose(item: Workpiece) -> Transform3D:
+	if not _is_held_by_grip(item):
+		return _open_pose
+	return WeaponGrip.get_pose(WeaponGrip.POLE_REST if WeaponGrip.is_pole(item.recipe) else WeaponGrip.SWORD_REST)
+
+
+func _process(_delta: float) -> void:
+	if _fist.visible:
+		WeaponGrip.reach(_carry_slot, [$Camera/CarrySlot/Fist/Bracer, $Camera/CarrySlot/Fist/Sleeve])
 
 
 func release() -> Workpiece:
 	var item := carried
 	carried = null
 	_carry_slot.remove_child(item)
+	if _thrust:
+		_thrust.kill()
+	_fist.visible = false
+	_carry_slot.transform = _open_pose
 	return item
 
 
@@ -205,7 +239,7 @@ func _update_target(delta: float) -> void:
 	var item := carried
 	if carried:
 		status = (status + "\n" + carried.get_status()).strip_edges()
-		_tongs.visible = carried.temperature > TONGS_TEMP
+		_tongs.visible = carried.temperature > TONGS_TEMP and not _fist.visible
 	else:
 		_tongs.visible = false
 		if station and station.workpiece and station.workpiece.is_in_group("workpieces"):

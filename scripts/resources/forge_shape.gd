@@ -12,6 +12,9 @@ extends Resource
 @export var bend_degrees: float = 0.0
 ## С какой доли длины начинается изгиб; до неё металл прямой (хвостовик серпа).
 @export_range(0.0, 0.9) var bend_start: float = 0.0
+## Как изгиб делится по гнутой части, через равные промежутки; пусто — поровну.
+## Отрицательное — отгиб в другую сторону.
+@export var bend_profile: PackedFloat32Array = []
 ## true — концы гнутся вниз (купол), false — в плоскости наковальни (подкова).
 @export var bend_down: bool = false
 ## Изгиб поперёк ширины (для листа).
@@ -20,6 +23,8 @@ extends Resource
 @export var width_profile: PackedFloat32Array = []
 ## Насколько утоньшаются края, 0..1 (спуски клинка).
 @export_range(0.0, 1.0) var edge_bevel: float = 0.0
+## Лезвие только с внутренней стороны изгиба, снаружи толстый обух.
+@export var single_edge := false
 ## Глубина жёлоба посередине в долях толщины (дол клинка) и участок длины, где он идёт.
 @export_range(0.0, 0.9) var fuller: float = 0.0
 @export var fuller_range: Vector2 = Vector2(0.32, 0.78)
@@ -41,6 +46,25 @@ func get_width_factor(u: float) -> float:
 
 func get_thickness_factor(u: float) -> float:
 	return _sample(thickness_profile, u)
+
+
+## Доля полного изгиба на отрезке длиной step с серединой в u.
+func get_bend_share(u: float, step: float) -> float:
+	if u <= bend_start:
+		return 0.0
+	var even := step / (1.0 - bend_start)
+	if bend_profile.is_empty():
+		return even
+	var total := 0.0
+	for i in bend_profile.size():
+		# Крайние точки отвечают за половину промежутка.
+		total += bend_profile[i] * (0.5 if i == 0 or i == bend_profile.size() - 1 else 1.0)
+	return even * _sample(bend_profile, (u - bend_start) / (1.0 - bend_start)) * (bend_profile.size() - 1) / total
+
+
+## Насколько близко к лезвию точка поперёк ширины; v: -0.5..0.5, ответ 0..1.
+func get_edge_share(v: float) -> float:
+	return clampf((0.3 - v) / 0.8, 0.0, 1.0) if single_edge else absf(v) * 2.0
 
 
 func _sample(profile: PackedFloat32Array, u: float) -> float:

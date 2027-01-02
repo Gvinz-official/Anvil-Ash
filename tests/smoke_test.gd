@@ -991,7 +991,20 @@ func _test_radim(village: Village, player: Player, panel: StoryPanel) -> void:
 	sickle.setup(Errands.ALL[-1].recipe)
 	player.add_child(sickle)
 	_check(Errands.get_expected("Агафья", sickle) != null, "Агафья узнаёт свой серп")
+	sickle.finish(60.0)
+	player.remove_child(sickle)
+	player.carry(sickle)
+	_check(player.get_node("Camera/CarrySlot/Fist").visible, "готовую вещь держат за рукоять")
+	player.release()
+	_check(not player.get_node("Camera/CarrySlot/Fist").visible, "без вещи кулака нет")
 	sickle.free()
+	var spear: CraftRecipe = load("res://data/recipes/spear.tres")
+	_check(WeaponGrip.is_pole(spear) and not WeaponGrip.is_pole(load("res://data/recipes/axe.tres")), "копьё — древковое, топор нет")
+	var ahead := WeaponGrip.get_pose(WeaponGrip.POLE_REST) * WeaponGrip.get_item_transform(spear) * Vector3(0.17, 0, 0)
+	_check(ahead.z < -1.0, "остриё копья смотрит вперёд")
+	var axe_hold := WeaponGrip.get_item_transform(load("res://data/recipes/axe.tres")).basis
+	_check((axe_hold * Vector3.RIGHT).z < -0.9, "лезвие топора смотрит от игрока")
+	_check(spear.assembly_parts[0].get_joint().x > -0.1, "стык древка — у наконечника")
 	Errands.complete(Errands.ALL[-1])
 
 

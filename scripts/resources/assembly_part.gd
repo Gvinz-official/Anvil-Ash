@@ -43,6 +43,19 @@ func get_extents() -> Vector3:
 	return box.size
 
 
+## Длинная деталь вдоль своей оси X: рукоять, древко, топорище.
+func is_shaft() -> bool:
+	return shape in [Shape.ROD, Shape.HAFT]
+
+
+## Место стыка с изделием в его координатах: у древка это ближний к изделию конец.
+func get_joint() -> Vector3:
+	if not is_shaft():
+		return target
+	var axis := Basis.from_euler(turn * PI / 180.0).x
+	return target + axis * clampf(-target.dot(axis), -size.x * 0.5, size.x * 0.5)
+
+
 func _get_own_extents() -> Vector3:
 	match shape:
 		Shape.ROD, Shape.HAFT:

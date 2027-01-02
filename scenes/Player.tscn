@@ -1,10 +1,13 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/people/crowd_agent.gd" id="crowd"]
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="script"]
 [ext_resource type="Script" path="res://scripts/player/errand_hand.gd" id="errand_hand"]
 [ext_resource type="PackedScene" path="res://scenes/ui/HUD.tscn" id="hud"]
 [ext_resource type="PackedScene" path="res://scenes/models/Tongs.tscn" id="tongs"]
+[ext_resource type="PackedScene" path="res://assets/models/fighter_hand.glb" id="m_hand"]
+[ext_resource type="PackedScene" path="res://assets/models/fighter_sleeve.glb" id="m_sleeve"]
+[ext_resource type="PackedScene" path="res://assets/models/fighter_bracer.glb" id="m_bracer"]
 
 [sub_resource type="CapsuleShape3D" id="shape"]
 radius = 0.35
@@ -29,6 +32,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, -0.3, -0.8)
 
 [node name="Tongs" parent="Camera/CarrySlot" instance=ExtResource("tongs")]
 visible = false
+
+[node name="Fist" type="Node3D" parent="Camera/CarrySlot"]
+visible = false
+
+[node name="Hand" parent="Camera/CarrySlot/Fist" instance=ExtResource("m_hand")]
+
+[node name="Bracer" parent="Camera/CarrySlot/Fist" instance=ExtResource("m_bracer")]
+
+[node name="Sleeve" parent="Camera/CarrySlot/Fist" instance=ExtResource("m_sleeve")]
 
 [node name="ErrandHand" type="Node3D" parent="Camera"]
 transform = Transform3D(1, 0, 0, 0, 0.94, -0.342, 0, 0.342, 0.94, -0.36, -0.42, -0.75)

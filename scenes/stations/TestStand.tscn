@@ -2,8 +2,18 @@
 
 [ext_resource type="Script" path="res://scripts/stations/test_stand.gd" id="script"]
 [ext_resource type="PackedScene" path="res://scenes/Hammer.tscn" id="hammer"]
+[ext_resource type="PackedScene" path="res://assets/models/smith_hammer_hand.glb" id="m_smith_hammer_hand"]
 [ext_resource type="PackedScene" path="res://assets/models/test_stump.glb" id="m_test_stump"]
 [ext_resource type="PackedScene" path="res://assets/models/dummy.glb" id="m_dummy"]
+
+[ext_resource type="Material" path="res://assets/materials/models/linen.tres" id="linen"]
+
+[sub_resource type="CylinderMesh" id="sleeve"]
+top_radius = 0.075
+bottom_radius = 0.066
+height = 1.0
+radial_segments = 16
+rings = 1
 
 [sub_resource type="CylinderShape3D" id="stump_shape"]
 height = 0.9
@@ -37,6 +47,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.902, 0)
 
 [node name="Hammer" parent="." instance=ExtResource("hammer")]
 visible = false
+
+[node name="Hand" parent="Hammer" instance=ExtResource("m_smith_hammer_hand")]
+position = Vector3(0, 0.037, 0)
+
+[node name="Sleeve" type="MeshInstance3D" parent="."]
+visible = false
+mesh = SubResource("sleeve")
+material_override = ExtResource("linen")
 
 [node name="HitSound" type="AudioStreamPlayer3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)

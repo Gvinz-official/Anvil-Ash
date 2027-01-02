@@ -9,6 +9,11 @@ const PITCH := 50.0
 ## Деталь занимает эту долю кадра: видно и посадку, и место вокруг.
 const PART_FILL := Vector2(0.3, 0.42)
 const MIN_PART_WIDTH := 0.3
+## От длинной детали показывают только стык: целиком она увела бы камеру далеко.
+const MAX_PART_LENGTH := 0.25
+const JOINT_VIEW := 0.1
+## Возле места посадки рука замирает: остаётся эта доля дрожи.
+const STEADY_DRIFT := 0.35
 ## Где появляется деталь относительно места посадки, в долях ширины кадра.
 const START_OFFSET := Vector2(0.17, 0.1)
 const GHOST_FAR := Color(0.25, 0.65, 1.0, 0.3)
@@ -164,7 +169,12 @@ func _get_view() -> Transform3D:
 		var bounds := workpiece.get_bounds()
 		return _frame(bounds.get_center(), bounds.size, PITCH, Vector2(0.62, 0.55), 0.4 * workpiece.recipe.work_scale)
 	var part := workpiece.get_next_part()
-	var view := _frame(part.target, part.get_extents(), PITCH, PART_FILL, MIN_PART_WIDTH * workpiece.recipe.work_scale)
+	var center := part.target
+	var extents := part.get_extents()
+	if extents[extents.max_axis_index()] > MAX_PART_LENGTH:
+		center = part.get_joint()
+		extents = extents.min(Vector3.ONE * JOINT_VIEW)
+	var view := _frame(center, extents, PITCH, PART_FILL, MIN_PART_WIDTH * workpiece.recipe.work_scale)
 	var width := aim_speed * MOUSE_TRAVEL
 	aim_center = Vector2(part.target.x, part.target.z)
 	aim_limit = Vector2(0.4, 0.2) * width
@@ -210,9 +220,11 @@ func _clear_held() -> void:
 
 
 func _held_point() -> Vector3:
-	var drift := _get_drift()
-	var height := workpiece.get_next_part().target.y
-	return Vector3(aim.x + drift.x, height, aim.y + drift.y)
+	var target := workpiece.get_next_part().target
+	var distance := aim.distance_to(Vector2(target.x, target.z))
+	var near := clampf(distance / (Workpiece.FIT_TOLERANCE * workpiece.recipe.work_scale * 1.5), 0.0, 1.0)
+	var drift := _get_drift() * lerpf(STEADY_DRIFT, 1.0, near)
+	return Vector3(aim.x + drift.x, target.y, aim.y + drift.y)
 
 
 func _get_drift() -> Vector2:

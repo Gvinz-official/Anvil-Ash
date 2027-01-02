@@ -53,6 +53,9 @@ const CROOKED_QUALITY := 50.0
 const CROOKED_FLAW := 0.55
 ## Насколько криво сидит плохо поставленная деталь, градусы.
 const PART_TILT := 16.0
+## Для рукояти и древка: доля наклона и доля промаха, которую видно.
+const SHAFT_TILT := 0.4
+const SHAFT_SLIP := 0.25
 ## Что переживает сохранение (см. get_state).
 const STATE_KEYS: Array[String] = [
 	"temperature", "zones", "stress", "burn", "overwork", "is_melted", "is_cracked", "is_quenched",
@@ -121,6 +124,8 @@ var _pending_quench_score: float = -1.0
 var _temper_peak: float = 0.0
 var _parts: Array[MeshInstance3D] = []
 var _part_scores: PackedFloat32Array = []
+## Куда деталь ставили; видимое место у древка отличается.
+var _part_places := PackedVector3Array()
 var _hit_quality_sum: float = 0.0
 var _hit_count: int = 0
 var _seed: float = randf()
@@ -156,7 +161,12 @@ func _ready() -> void:
 	_material.set_shader_parameter("mark_at", recipe.mark_at)
 	_material.set_shader_parameter("mark_size", recipe.mark_size)
 	for saved: Array in _saved_parts:
-		_attach_part(saved[0], saved[1])
+		# Форму вещи могли поправить после сохранения: деталь встаёт туда, где её место теперь.
+		var place: Vector3 = saved[0]
+		var target := get_next_part().target
+		if _flat_distance(place, target) > FIT_TOLERANCE * recipe.work_scale:
+			place = target
+		_attach_part(place, saved[1])
 	is_assembled = get_next_part() == null and not _parts.is_empty()
 	_rebuild_mesh()
 	_update_glow()
@@ -692,14 +702,23 @@ func place_part(local_point: Vector3) -> float:
 	return score
 
 
-## Плохо посаженная деталь ещё и сидит косо.
+## Плохо посаженная деталь ещё и сидит косо, но древко и рукоять всегда на хвостовике:
+## они поворачиваются вокруг стыка и съезжают лишь чуть-чуть.
 func _attach_part(place: Vector3, score: float) -> void:
-	var instance := get_next_part().create_instance(style)
-	instance.position = place
+	var part := get_next_part()
+	var instance := part.create_instance(style)
 	var tilt := deg_to_rad(PART_TILT) * (1.0 - score / 100.0) * (1.0 if _parts.size() % 2 == 0 else -1.0)
-	instance.basis = Basis.from_euler(Vector3(tilt * 0.4, tilt, 0.0)) * instance.basis
+	if part.is_shaft():
+		tilt *= SHAFT_TILT
+	var lean := Basis.from_euler(Vector3(tilt * 0.4, tilt, 0.0))
+	instance.basis = lean * instance.basis
+	instance.position = place
+	if part.is_shaft():
+		var joint := part.get_joint()
+		instance.position = joint + lean * (part.target - joint) + (place - part.target) * SHAFT_SLIP
 	add_child(instance)
 	_parts.append(instance)
+	_part_places.append(place)
 	_part_scores.append(score)
 
 
@@ -707,6 +726,7 @@ func clear_parts() -> void:
 	for part in _parts:
 		part.queue_free()
 	_parts.clear()
+	_part_places.clear()
 	_part_scores.clear()
 	is_assembled = false
 	is_tested = false
@@ -726,7 +746,7 @@ func get_state() -> Dictionary:
 		state[key] = get(key)
 	var parts := []
 	for i in _parts.size():
-		parts.append([_parts[i].position, _part_scores[i]])
+		parts.append([_part_places[i], _part_scores[i]])
 	state["parts"] = parts
 	return state.duplicate(true)
 
