@@ -56,6 +56,12 @@ func _ready() -> void:
 		var house: Node3D = HOUSE_MODELS[i].instantiate()
 		house.transform = VillageMap.get_house_transform(i)
 		add_child(house)
+		# Что стоит за домом, видеокарта не рисует. Открытая дверь и комната остаются снаружи короба.
+		var wall := OccluderInstance3D.new()
+		wall.occluder = BoxOccluder3D.new()
+		(wall.occluder as BoxOccluder3D).size = Vector3(3.3, 2.1, 0.1)
+		wall.position = Vector3(0.0, 1.15, -1.3)
+		house.add_child(wall)
 		var door: Node3D = DOOR_MODEL.instantiate()
 		door.transform = VillageMap.get_house_transform(i) * Transform3D(
 			Basis.IDENTITY, VillageMap.DOOR + Vector3(-0.43, 0.02, 0.0)

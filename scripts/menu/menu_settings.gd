@@ -15,15 +15,17 @@ func _ready() -> void:
 	_add_slider("Общая громкость", GameState, &"volume", 0.0, 1.0, 0.05, _percent)
 	_add_slider("Музыка", Music, &"volume", 0.0, 1.0, 0.05, _percent)
 	_add_heading("Изображение")
+	_add_note("Видеокарта", Graphics.get_card_name())
 	_add_choice("Качество графики", Graphics, &"quality", ["Низкое", "Среднее", "Высокое", "Ультра"])
 	_add_slider("Чёткость картинки", Graphics, &"render_scale", 0.5, 1.0, 0.05, _percent)
+	_add_toggle("Держать 60 кадров", Graphics, &"auto_scale")
 	_add_slider("Угол обзора", GameState, &"fov", 60.0, 100.0, 1.0, func(v: float) -> String: return "%d°" % v)
 	_add_toggle("Полный экран", Graphics, &"fullscreen")
 	_add_toggle("Вертикальная синхронизация", Graphics, &"vsync")
+	_add_toggle("Счётчик кадров", Graphics, &"show_fps")
 	_add_heading("Игра")
 	_add_toggle("Обучение", GameState, &"tutorial_enabled")
-	_add_heading("Мышь и стик")
-	_add_slider("Чувствительность", GameState, &"mouse_sensitivity", 0.2, 3.0, 0.05, _percent)
+	_add_slider("Чувствительность мыши", GameState, &"mouse_sensitivity", 0.2, 3.0, 0.05, _percent)
 	_add_toggle("Перевернуть по вертикали", GameState, &"invert_mouse")
 
 
@@ -49,6 +51,15 @@ func _add_label(text: String) -> void:
 	var label := UIKit.label(text, 18)
 	label.custom_minimum_size.x = LABEL_WIDTH
 	add_child(label)
+
+
+func _add_note(text: String, value: String) -> void:
+	_add_label(text)
+	var note := UIKit.label(value, 16, UIKit.MUTED)
+	note.custom_minimum_size.x = CONTROL_WIDTH
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(note)
+	add_child(Control.new())
 
 
 func _add_slider(

@@ -74,6 +74,7 @@ func _ready() -> void:
 	_test_renown(world, player, stations)
 	_test_tutorial(world, player, stations)
 	_test_controls()
+	_test_graphics(world)
 	_test_sky(world)
 	await _test_destruction(world, player)
 	_test_menus(world)
@@ -1635,3 +1636,28 @@ func _test_controls() -> void:
 	key.physical_keycode = KEY_W
 	Controls._input(key)
 	_check(not Controls.uses_gamepad, "снова клавиатура")
+
+
+## Автоподстройка чёткости, участки травы и леса, уровни качества.
+func _test_graphics(world: Node) -> void:
+	var viewport := get_viewport()
+	Graphics.render_scale = 1.0
+	Graphics.adapt(30.0)
+	_check(is_equal_approx(viewport.scaling_3d_scale, 0.9), "видеокарта не успевает — чёткость ниже")
+	for i in 10:
+		Graphics.adapt(30.0)
+	_check(is_equal_approx(viewport.scaling_3d_scale, Graphics.MIN_EASED), "но не ниже предела")
+	for i in 3:
+		Graphics.adapt(5.0)
+	_check(is_equal_approx(viewport.scaling_3d_scale, Graphics.MIN_EASED), "один спокойный миг чёткость не возвращает")
+	for i in Graphics.CALM_SAMPLES * 5:
+		Graphics.adapt(5.0)
+	_check(is_equal_approx(viewport.scaling_3d_scale, 1.0), "запас есть — чёткость вернулась")
+	var turf: Grass = world.find_children("*", "Grass", true, false)[0]
+	_check(turf._patches.size() > 20, "трава разложена по участкам")
+	var kept := Graphics.quality
+	Graphics.quality = Graphics.Quality.LOW
+	_check(not turf._patches[0].visible, "на низком качестве травы нет")
+	Graphics.quality = Graphics.Quality.HIGH
+	_check(turf._patches[0].visible, "на высоком трава вернулась")
+	Graphics.quality = kept

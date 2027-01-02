@@ -30,7 +30,7 @@ void fragment() {
 	vec2 dx = dFdx(uv);
 	vec2 dy = dFdy(uv);
 	float sun_shade = 1.0;
-	float near = relief_depth > 0.0 ? smoothstep(13.0, 6.0, -VERTEX.z) * min(relief_quality, 1.0) : 0.0;
+	float near = relief_depth > 0.0 ? smoothstep(4.0 + 9.0 * step(1.5, relief_quality) + 5.0, 5.0, -VERTEX.z) * min(relief_quality, 1.0) : 0.0;
 	if (near > 0.01) {
 		mat3 frame = mat3(TANGENT, -BINORMAL, NORMAL);
 		float depth = relief_depth * tiles * near;

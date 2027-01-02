@@ -566,6 +566,8 @@ func save_game() -> void:
 	file.set_value("settings", "graphics", Graphics.quality)
 	file.set_value("settings", "fullscreen", Graphics.fullscreen)
 	file.set_value("settings", "render_scale", Graphics.render_scale)
+	file.set_value("settings", "auto_scale", Graphics.auto_scale)
+	file.set_value("settings", "show_fps", Graphics.show_fps)
 	file.set_value("settings", "vsync", Graphics.vsync)
 	file.save(SAVE_PATH)
 
@@ -632,6 +634,8 @@ func load_game() -> void:
 	Music.volume = file.get_value("settings", "music_volume", Music.volume)
 	Graphics.quality = file.get_value("settings", "graphics", Graphics.quality)
 	Graphics.fullscreen = file.get_value("settings", "fullscreen", Graphics.fullscreen)
+	Graphics.auto_scale = file.get_value("settings", "auto_scale", Graphics.auto_scale)
+	Graphics.show_fps = file.get_value("settings", "show_fps", Graphics.show_fps)
 	Graphics.render_scale = file.get_value("settings", "render_scale", Graphics.render_scale)
 	Graphics.vsync = file.get_value("settings", "vsync", Graphics.vsync)
 	for key: String in SAVED_KEYS:

@@ -5,7 +5,7 @@ global uniform float relief_quality;
 
 // Сдвинутая развёртка. eye — взгляд в осях поверхности, depth — глубина в долях плитки.
 vec2 trace_relief(sampler2D orm, vec2 uv, vec3 eye, float depth, vec2 dx, vec2 dy) {
-	float layers = mix(28.0, 10.0, clamp(eye.z, 0.0, 1.0)) * (0.5 + 0.5 * relief_quality);
+	float layers = mix(28.0, 10.0, clamp(eye.z, 0.0, 1.0)) * (0.2 + 0.5 * relief_quality);
 	float step_ = 1.0 / layers;
 	// У самого края взгляд почти касается поверхности: сдвиг ограничен.
 	vec2 pace = eye.xy / max(eye.z, 0.35) * depth * step_;

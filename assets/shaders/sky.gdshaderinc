@@ -143,7 +143,7 @@ const float CLOUD_DEPTH = 0.56;
 
 // Луч идёт сквозь слой облаков; из каждой точки второй луч ищет солнце. Цвет уже умножен на непрозрачность.
 vec4 march_clouds(vec3 dir, float seed, float time) {
-	int steps = sky_detail > 2.5 ? 36 : 20;
+	int steps = sky_detail > 2.5 ? 36 : 16;
 	float dk = 1.0 / float(steps);
 	float slant = 1.0 / (dir.y + 0.09);
 	float reach = min(CLOUD_DEPTH * slant, 2.6) * dk;

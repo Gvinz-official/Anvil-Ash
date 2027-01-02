@@ -3,6 +3,12 @@ extends MultiMeshInstance3D
 ## Густая трава на прямоугольном участке; ветер качает её в шейдере.
 
 const BLADES := 6
+## Ширина участка в метрах.
+const CELL := 7.0
+## Дальше этого травинка — один треугольник вместо трёх.
+const NEAR := 15.0
+## Дальше трава неотличима от луга.
+const FAR := 70.0
 
 ## Участок в плоскости XZ.
 @export var area := Rect2(-10, -10, 20, 20)
@@ -12,7 +18,7 @@ const BLADES := 6
 @export var clearings: PackedVector3Array = []
 @export var count := 22000
 
-var _flowers := MultiMeshInstance3D.new()
+var _patches: Array[MultiMeshInstance3D] = []
 
 
 func _ready() -> void:
@@ -28,42 +34,39 @@ func _ready() -> void:
 		size.y *= rng.randf_range(0.7, 1.5)
 		if _is_free(spot):
 			spots.append(Transform3D(turn.scaled(size), Vector3(spot.x, 0.0, spot.y)))
-	multimesh = MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = _build_tuft(rng)
-	multimesh.instance_count = spots.size()
-	for i in spots.size():
-		multimesh.set_instance_transform(i, spots[i])
-	_add_flowers(rng)
+	var turf_seed := rng.randi()
+	for is_near: bool in [true, false]:
+		rng.seed = turf_seed
+		for patch in Patchwork.lay(self, _build_tuft(rng, is_near), spots, CELL):
+			if is_near:
+				patch.visibility_range_end = NEAR
+			else:
+				patch.visibility_range_begin = NEAR
+				patch.visibility_range_end = FAR
+			_patches.append(patch)
+	_add_flowers(rng, spots)
 	Graphics.changed.connect(_apply_quality)
 	_apply_quality()
 
 
 ## Пучки стоят в случайном порядке, поэтому хвост списка можно просто не рисовать.
 func _apply_quality() -> void:
-	for patch: MultiMesh in [multimesh, _flowers.multimesh]:
-		patch.visible_instance_count = int(patch.instance_count * Graphics.grass_density())
+	Patchwork.thin(_patches, Graphics.grass_density())
 
 
 ## Полевые цветы растут куртинами среди травы; цвет выбирает шейдер по месту.
-func _add_flowers(rng: RandomNumberGenerator) -> void:
+func _add_flowers(rng: RandomNumberGenerator, turf: Array[Transform3D]) -> void:
 	var patches := FastNoiseLite.new()
 	patches.frequency = 0.16
 	var spots: Array[Transform3D] = []
-	for i in multimesh.instance_count / 5:
-		var spot := multimesh.get_instance_transform(rng.randi_range(0, multimesh.instance_count - 1))
+	for i in turf.size() / 5:
+		var spot := turf[rng.randi_range(0, turf.size() - 1)]
 		if patches.get_noise_2d(spot.origin.x, spot.origin.z) > rng.randf_range(0.1, 0.5):
 			spot.origin += Vector3(rng.randf_range(-0.1, 0.1), 0.0, rng.randf_range(-0.1, 0.1))
 			spots.append(spot)
-	_flowers.multimesh = MultiMesh.new()
-	_flowers.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	_flowers.multimesh.mesh = _build_flower(rng)
-	_flowers.multimesh.instance_count = spots.size()
-	for i in spots.size():
-		_flowers.multimesh.set_instance_transform(i, spots[i])
-	_flowers.material_override = material_override
-	_flowers.cast_shadow = cast_shadow
-	add_child(_flowers)
+	for patch in Patchwork.lay(self, _build_flower(rng), spots, CELL):
+		patch.visibility_range_end = FAR
+		_patches.append(patch)
 
 
 func _is_free(spot: Vector2) -> bool:
@@ -76,7 +79,7 @@ func _is_free(spot: Vector2) -> bool:
 
 
 ## UV.y — высота на травинке: 0 у земли, 1 на кончике.
-func _build_tuft(rng: RandomNumberGenerator) -> ArrayMesh:
+func _build_tuft(rng: RandomNumberGenerator, is_near: bool) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in BLADES:
@@ -89,11 +92,16 @@ func _build_tuft(rng: RandomNumberGenerator) -> ArrayMesh:
 			Vector3(0.0045, height * 0.6, lean * 0.4),
 			Vector3(0.0, height, lean),
 		]
-		for corner: Vector2i in [
-			Vector2i(0, -1), Vector2i(0, 1), Vector2i(1, 1),
-			Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1),
-			Vector2i(1, -1), Vector2i(1, 1), Vector2i(2, 1),
-		]:
+		var corners: Array[Vector2i] = [Vector2i(0, -1), Vector2i(0, 1), Vector2i(2, 1)]
+		if is_near:
+			corners = [
+				Vector2i(0, -1), Vector2i(0, 1), Vector2i(1, 1),
+				Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1),
+				Vector2i(1, -1), Vector2i(1, 1), Vector2i(2, 1),
+			]
+		else:
+			rows[0].x = 0.0085
+		for corner in corners:
 			var row := rows[corner.x]
 			tool.set_normal(Vector3.UP)
 			tool.set_uv(Vector2(0.0, row.y / height))

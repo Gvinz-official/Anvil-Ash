@@ -1,6 +1,6 @@
 class_name Forest
 extends MultiMeshInstance3D
-## Дальний лес на холмах: тысячи копий одного дерева рисуются одной командой.
+## Дальний лес на холмах: тысячи копий одного дерева, разложенные по участкам.
 
 ## Модель с одним мешем.
 @export var tree: PackedScene
@@ -18,7 +18,12 @@ extends MultiMeshInstance3D
 ## Вырубка (x, z): здесь остаётся только редкая молодая поросль, чтобы не заслонять замок.
 @export var glade := Rect2()
 
+## Ширина участка в метрах.
+const CELL := 28.0
 const VILLAGE := Rect2(-31, -13, 62, 50)
+
+
+var _patches: Array[MultiMeshInstance3D] = []
 
 
 func _ready() -> void:
@@ -63,16 +68,11 @@ func _ready() -> void:
 		spots[i] = spots[j]
 		spots[j] = kept
 	var model := tree.instantiate()
-	multimesh = MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = (model.find_children("*", "MeshInstance3D")[0] as MeshInstance3D).mesh
+	_patches = Patchwork.lay(self, (model.find_children("*", "MeshInstance3D")[0] as MeshInstance3D).mesh, spots, CELL)
 	model.free()
-	multimesh.instance_count = spots.size()
-	for i in spots.size():
-		multimesh.set_instance_transform(i, spots[i])
 	Graphics.changed.connect(_apply_quality)
 	_apply_quality()
 
 
 func _apply_quality() -> void:
-	multimesh.visible_instance_count = int(multimesh.instance_count * [0.35, 0.7, 1.0, 1.0][Graphics.quality])
+	Patchwork.thin(_patches, [0.35, 0.7, 1.0, 1.0][Graphics.quality])
