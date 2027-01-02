@@ -180,7 +180,7 @@ func carry(item: Workpiece) -> void:
 	_carry_slot.add_child(item)
 	# Мелкую вещь подносят ближе к глазам.
 	var closeness := 1.0 - item.recipe.work_scale
-	item.transform = Transform3D(Basis.IDENTITY, Vector3(-0.12, 0.1, 0.3) * closeness)
+	item.transform = Transform3D(Basis.IDENTITY, Vector3(-0.14, 0.12, 0.4) * closeness)
 
 
 func release() -> Workpiece:
