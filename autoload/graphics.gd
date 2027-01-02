@@ -7,12 +7,17 @@ enum Quality { LOW, MEDIUM, HIGH, ULTRA }
 
 ## Столько миллисекунд есть у видеокарты на кадр при 60 кадрах в секунду, с запасом на вывод.
 const FRAME_BUDGET := 15.0
-## Ниже этой доли картинка уже заметно мылит.
-const MIN_EASED := 0.6
-const EASE_STEP := 0.1
+## Меньше стольких кадров в секунду — уже рывки.
+const LOW_FPS := 55.0
+## Ниже этой доли картинка заметно мылит.
+const MIN_EASED := 0.8
+const EASE_STEP := 0.05
 const SAMPLE_TIME := 0.5
-## Возвращать чёткость можно, только если запас держится столько замеров подряд.
-const CALM_SAMPLES := 8
+## Столько медленных замеров подряд — не случайная заминка.
+const SLOW_SAMPLES := 3
+## Столько спокойных замеров подряд нужно, чтобы вернуть шаг чёткости.
+const CALM_SAMPLES := 6
+const MAX_PATIENCE := 96
 
 var quality: int = Quality.HIGH:
 	set(value):
@@ -58,6 +63,10 @@ var _gpu_time := 0.0
 var _frames := 0
 var _left := SAMPLE_TIME
 var _calm := 0
+var _slow := 0
+var _patience := CALM_SAMPLES
+var _has_raised := false
+var _has_warned := false
 var _counter := Label.new()
 
 
@@ -86,31 +95,44 @@ func _process(delta: float) -> void:
 		return
 	var average := _gpu_time / _frames
 	if show_fps:
-		_counter.text = "%d к/с   видеокарта %.1f мс   чёткость %d%%" % [
-			Engine.get_frames_per_second(), average, roundi(render_scale * _eased * 100.0)
+		_counter.text = "%d к/с   видеокарта %.1f мс   чёткость %d%%   %s" % [
+			Engine.get_frames_per_second(), average, roundi(get_sharpness() * 100.0),
+			RenderingServer.get_video_adapter_name()
 		]
 	# Программный рендер и запись видео в реальном времени не идут.
 	if auto_scale and not is_software() and not OS.has_feature("movie"):
-		adapt(average)
+		adapt(average, _frames / (SAMPLE_TIME - _left))
 	_left = SAMPLE_TIME
 	_gpu_time = 0.0
 	_frames = 0
 
 
-## Один шаг автоподстройки; gpu_time — сколько миллисекунд видеокарта рисует кадр.
-func adapt(gpu_time: float) -> void:
-	if gpu_time > FRAME_BUDGET:
+## Один шаг автоподстройки: gpu_time — миллисекунды видеокарты на кадр, fps — кадров в секунду.
+## Одного времени мало: без нагрузки видеокарта сбрасывает частоту и рисует дольше, но всё успевает.
+func adapt(gpu_time: float, fps: float) -> void:
+	if fps < LOW_FPS and gpu_time > FRAME_BUDGET:
 		_calm = 0
+		_slow += 1
+		if _slow < SLOW_SAMPLES:
+			return
+		_slow = 0
 		if _eased > MIN_EASED + 0.01:
+			# Прибавка не прижилась: следующую пробуем позже.
+			if _has_raised:
+				_patience = mini(_patience * 2, MAX_PATIENCE)
+			_has_raised = false
 			_eased = maxf(_eased - EASE_STEP, MIN_EASED)
 			_apply_scale()
+		elif not _has_warned and quality > Quality.LOW:
+			_has_warned = true
+			GameState.notified.emit("Видеокарта не успевает. Убавьте качество графики в настройках")
 		return
-	# Время растёт вместе с числом пикселей: прикидываем, хватит ли его на шаг вверх.
-	var next := minf(_eased + EASE_STEP, 1.0)
-	_calm = _calm + 1 if gpu_time * pow(next / _eased, 2.0) < FRAME_BUDGET * 0.85 else 0
-	if _calm >= CALM_SAMPLES and _eased < 1.0:
+	_slow = 0
+	_calm = _calm + 1 if fps >= LOW_FPS else 0
+	if _calm >= _patience and _eased < 1.0:
 		_calm = 0
-		_eased = next
+		_has_raised = true
+		_eased = minf(_eased + EASE_STEP, 1.0)
 		_apply_scale()
 
 
@@ -181,16 +203,21 @@ func grass_density() -> float:
 	return [0.0, 0.45, 1.0, 1.0][quality]
 
 
+## Если игрок сам убавил чёткость, автоподстройка не уводит её ещё ниже предела.
+func get_sharpness() -> float:
+	return maxf(render_scale * _eased, minf(render_scale, MIN_EASED))
+
+
 func _apply_scale() -> void:
 	var viewport := get_viewport()
 	# FSR восстанавливает резкость после увеличения; в Compatibility его нет.
-	var is_scaled := render_scale * _eased < 0.99
+	var is_scaled := get_sharpness() < 0.99
 	viewport.scaling_3d_mode = (
 		Viewport.SCALING_3D_MODE_FSR if is_scaled and RenderingServer.get_rendering_device()
 		else Viewport.SCALING_3D_MODE_BILINEAR
 	)
-	viewport.fsr_sharpness = 0.6
-	viewport.scaling_3d_scale = render_scale * _eased
+	viewport.fsr_sharpness = 0.2
+	viewport.scaling_3d_scale = get_sharpness()
 
 
 func _apply_viewport() -> void:

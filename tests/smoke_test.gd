@@ -1642,17 +1642,26 @@ func _test_controls() -> void:
 func _test_graphics(world: Node) -> void:
 	var viewport := get_viewport()
 	Graphics.render_scale = 1.0
-	Graphics.adapt(30.0)
-	_check(is_equal_approx(viewport.scaling_3d_scale, 0.9), "видеокарта не успевает — чёткость ниже")
-	for i in 10:
-		Graphics.adapt(30.0)
+	for i in 30:
+		Graphics.adapt(30.0, 60.0)
+	_check(is_equal_approx(viewport.scaling_3d_scale, 1.0), "кадры идут ровно — чёткость не трогаем")
+	Graphics.adapt(30.0, 30.0)
+	Graphics.adapt(5.0, 60.0)
+	_check(is_equal_approx(viewport.scaling_3d_scale, 1.0), "случайная заминка не в счёт")
+	for i in Graphics.SLOW_SAMPLES:
+		Graphics.adapt(30.0, 30.0)
+	_check(is_equal_approx(viewport.scaling_3d_scale, 0.95), "видеокарта не успевает — чёткость ниже")
+	for i in 60:
+		Graphics.adapt(30.0, 30.0)
 	_check(is_equal_approx(viewport.scaling_3d_scale, Graphics.MIN_EASED), "но не ниже предела")
-	for i in 3:
-		Graphics.adapt(5.0)
-	_check(is_equal_approx(viewport.scaling_3d_scale, Graphics.MIN_EASED), "один спокойный миг чёткость не возвращает")
+	Graphics.render_scale = 0.7
+	for i in 60:
+		Graphics.adapt(30.0, 30.0)
+	_check(is_equal_approx(viewport.scaling_3d_scale, 0.7), "выбор игрока и автоподстройка не перемножаются")
+	Graphics.render_scale = 1.0
 	for i in Graphics.CALM_SAMPLES * 5:
-		Graphics.adapt(5.0)
-	_check(is_equal_approx(viewport.scaling_3d_scale, 1.0), "запас есть — чёткость вернулась")
+		Graphics.adapt(14.0, 60.0)
+	_check(is_equal_approx(viewport.scaling_3d_scale, 1.0), "кадры снова ровные — чёткость вернулась")
 	var turf: Grass = world.find_children("*", "Grass", true, false)[0]
 	_check(turf._patches.size() > 20, "трава разложена по участкам")
 	var kept := Graphics.quality
